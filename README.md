@@ -1,6 +1,6 @@
 # Velynk - Production Backend (Supabase + Cloudflare Pages)
 
-This folder contains the complete, production-ready database layer for Velynk.
+This repository contains the Velynk SaaS frontend, Supabase data layer and Cloudflare Pages Functions.
 
 ## 1. Create your Supabase project
 
@@ -56,13 +56,12 @@ uses the `anon` key, and RLS policies do the rest of the security work.
    - `VITE_SUPABASE_ANON_KEY`
 5. Deploy. Cloudflare will rebuild on every push to your main branch.
 
-The app auto-detects these environment variables at build time
-(`src/lib/supabaseClient.ts`). If they are not present, Velynk gracefully
+The app auto-detects these environment variables at build time (`supabaseClient.ts`). If they are not present, Velynk gracefully
 falls back to 100%-local mode (localStorage only, no account required) -
 so the same codebase works both as a private local-only PWA and as a
 fully authenticated, multi-tenant SaaS backed by Postgres.
 
-## 5. Security model summary
+## 6. Security model summary
 
 | Layer | Mechanism |
 |---|---|
@@ -73,7 +72,7 @@ fully authenticated, multi-tenant SaaS backed by Postgres.
 | Auditing | `audit_logs` table records insert/update/delete on invoices, payroll, inventory |
 | Data isolation | Every business table is namespaced by `user_id`; no cross-tenant queries are possible even with a compromised client |
 
-## 6. Extending the schema
+## 7. Extending the schema
 
 All child tables (`invoice_items`, `estimate_items`, `tasks`,
 `payroll_deductions`) are denormalized with their own `user_id` for
