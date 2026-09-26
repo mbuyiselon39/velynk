@@ -21,7 +21,7 @@ export async function onRequestPost(context: any): Promise<Response> {
   // /api/ai-generate) for the actual "don't let someone hammer this for
   // free" protection - see functions/api/_auth.ts for why that belongs
   // at the edge rather than in this function.
-  const user = await verifyUser(request, env);
+  await verifyUser(request, env);
 
   try {
     const { promptText } = await request.json();
