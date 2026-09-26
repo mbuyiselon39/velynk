@@ -6,69 +6,23 @@
 -- database instead of hardcoding them client-side.
 -- =====================================================================
 
--- Free tier is MINIMAL by design: just enough to send a few invoices, then
--- upgrade prompts kick in. This mirrors src/lib/plans.ts exactly.
+-- Pricing catalogue (September 2026). Keep this in sync with plans.ts.
 insert into public.plan_limits (
   tier, display_name, price_zar, max_clients, max_employees, max_invoices,
   max_projects, max_inventory_items, allow_recurring, allow_multi_currency,
   allow_advanced_reports, allow_data_export, features
 ) values
 (
-  'free', 'Free Tier', 0,
-  3,        -- max_clients
-  0,        -- max_employees (no payroll/time module on free tier)
-  5,        -- max_invoices per month (very restrictive - drives upgrades)
-  1,        -- max_projects
-  10,       -- max_inventory_items
-  false, false, false, true,
-  '[
-    "Basic invoicing (up to 3 active clients)",
-    "Up to 5 invoices / 3 estimates per month",
-    "Standard expense and income logging",
-    "2 free invoice templates",
-    "Local device storage (50 MB)",
-    "PDF & CSV export"
-  ]'::jsonb
+  'free', 'Free', 0, 3, 0, 5, 1, 10, false, false, false, true,
+  '["Professional invoicing for up to 3 clients","5 invoices + 3 estimates per month","Expense & income tracking","2 invoice templates","Local device storage (50 MB)","PDF & CSV export","Public invoice viewing"]'::jsonb
 ),
 (
-  'growth', 'Growth Plan', 89,
-  null,     -- unlimited clients
-  5,        -- up to 5 employees
-  null,     -- unlimited invoices
-  25,       -- up to 25 projects
-  250,      -- inventory slots
-  true, false, true, true,
-  '[
-    "Everything in Free, plus:",
-    "Unlimited clients, invoices & estimates",
-    "Time & Attendance + Payroll (up to 5 employees)",
-    "Automated recurring invoices & payment reminders",
-    "Custom branding & logo on invoices",
-    "Basic P&L and tax reports",
-    "7 premium invoice templates",
-    "Cloud sync + automated daily backups (5 GB)",
-    "GPS-verified clock in/out",
-    "Receipt photo capture"
-  ]'::jsonb
+  'growth', 'Starter', 59, null, 5, null, 25, 250, true, false, true, true,
+  '["Everything in Free","Unlimited clients, invoices & estimates","Recurring invoices + automated payment reminders","Custom branding & 7 professional templates","Time, GPS attendance & payroll for up to 5 employees","Projects, tasks, expenses & receipt capture","Inventory with low-stock alerts (250 items)","P&L + VAT/tax reporting","Cloud sync + automated daily backups (5 GB)","Bulk PDF/CSV export"]'::jsonb
 ),
 (
-  'pro', 'Pro / Enterprise', 119,
-  null, null, null, null, null,
-  true, true, true, true,
-  '[
-    "Everything in Growth, plus:",
-    "Unlimited employees, projects, clients & inventory",
-    "Advanced inventory tracking with low-stock alerts",
-    "Barcode scanning & SKU management",
-    "Multi-currency support with live FX rates",
-    "Advanced tax reporting (VAT, GST, Sales Tax)",
-    "Cash-flow forecasts & financial projections",
-    "One-click PDF / CSV / QuickBooks exports",
-    "API access for custom integrations",
-    "All 10 premium invoice templates",
-    "Priority support + dedicated account manager",
-    "Unlimited cloud storage"
-  ]'::jsonb
+  'pro', 'Pro', 149, null, null, null, null, null, true, true, true, true,
+  '["Everything in Starter","Unlimited employees, projects, clients & inventory","Barcode/SKU inventory controls","Multi-currency + live FX support","Advanced VAT/tax, P&L & cash-flow forecasting","QuickBooks-ready + bulk data exports","REST API access","All 10 professional invoice templates","Priority support + team access","Unlimited cloud storage"]'::jsonb
 )
 on conflict (tier) do update set
   display_name = excluded.display_name,
