@@ -2471,7 +2471,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                   <h3 className="text-2xl sm:text-3xl font-extrabold mt-3 tracking-tight">Grow at your own pace.</h3>
                   <p className="text-sm text-white/70 mt-1 max-w-xl">Start free. Upgrade the moment your business needs more. Downgrade anytime. No lock-in, no hidden fees.</p>
                   <div className="flex flex-wrap items-center gap-4 mt-4 text-[11px] text-white/60">
-                    <span className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-emerald-400" /> 7-day free trial on Starter &amp; Pro</span>
+                    <span className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-emerald-400" /> Try the full workflow before you upgrade</span>
                     <span className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-emerald-400" /> Cancel or switch anytime</span>
                     <span className="flex items-center gap-1.5"><Shield className="w-3.5 h-3.5 text-emerald-400" /> Bank-grade security</span>
                   </div>
@@ -2929,7 +2929,7 @@ function FeatureGate({
                 className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-500 to-violet-500 px-8 py-3.5 text-sm font-semibold text-white shadow-lg shadow-indigo-200 hover:shadow-xl active:scale-[0.98] transition-all"
               >
                 <Crown className="w-4 h-4 animate-bounce" />
-                Activate Your 7-Day Free Trial To Automation Tools
+                Upgrade to unlock automation
               </button>
               <span className="text-[10px] text-slate-400 uppercase tracking-widest font-mono mt-1">
                 ZAR {requiredPlan.priceZAR}/mo &middot; Cancel or switch plan anytime
