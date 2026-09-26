@@ -1,5 +1,9 @@
+import { verifyUser, unauthorized } from './_auth';
+
 export async function onRequestPost(context: any): Promise<Response> {
   const { request, env } = context;
+  const user = await verifyUser(request, env);
+  if (!user) return unauthorized();
   const json = (body: any, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   try {
     const body = await request.json().catch(() => ({}));
