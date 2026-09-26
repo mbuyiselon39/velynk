@@ -1,8 +1,8 @@
 import { verifyUser, unauthorized } from './_auth';
 
 const PLANS = {
-  growth: { amount: 8900, planEnv: 'PAYSTACK_GROWTH_PLAN_CODE', name: 'Growth Plan' },
-  pro: { amount: 11900, planEnv: 'PAYSTACK_PRO_PLAN_CODE', name: 'Pro Plan' },
+  growth: { amount: 5900, planEnv: 'PAYSTACK_GROWTH_PLAN_CODE', name: 'Starter Plan' },
+  pro: { amount: 14900, planEnv: 'PAYSTACK_PRO_PLAN_CODE', name: 'Pro Plan' },
 } as const;
 
 export async function onRequestPost(context: any): Promise<Response> {
