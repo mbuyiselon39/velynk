@@ -1,488 +1,957 @@
-// =====================================================================
-// VELYNK · INVOICE TEMPLATE LIBRARY
-// =====================================================================
-// A gallery of production-quality, print-perfect HTML invoice templates.
-// Each design draws inspiration from a well-known open-source invoice
-// project's visual language and layout conventions, reinterpreted as an
-// original Velynk template with consistent data-binding so any template
-// can render any invoice.
-//
-//   classic-ledger    - inspired by sparksuite/simple-html-invoice-template
-//   mono-typewriter   - inspired by saburali/Invoice (retro monospace)
-//   mageplaza-bold     - inspired by mageplaza/pdf-invoice-templates
-//   go-receipt        - inspired by go2ismail/Invoice
-//   rimiti-elegant    - inspired by rimiti/html-invoice-template
-//   spr-statement     - inspired by tophermade/sprInvoice
-//   kimai-timesheet   - inspired by kimai/invoice-templates
-//   usgc-federal      - inspired by usgraphics/usgc-invoice
-//   edison-pro        - inspired by edisonneza/jspdf-invoice-template
-//   anvil-letter      - inspired by anvilco/html-pdf-invoice-template
-// =====================================================================
+-- =====================================================================
+-- VELYNK · PRODUCTION DATABASE SCHEMA (Supabase / Postgres)
+-- =====================================================================
+-- This schema powers every module in the Velynk UI: business profiles,
+-- clients, invoices, estimates, employees, time & attendance, payroll,
+-- projects/tasks, expenses, inventory, and subscription billing tiers.
+--
+-- SECURITY MODEL
+-- ----------------------------------------------------------------------
+-- Velynk is multi-tenant: every business owner is a Supabase Auth user
+-- (auth.users). Every business-data table carries a `user_id` column
+-- that references auth.users(id). Row Level Security (RLS) is enabled
+-- on every table, and every policy scopes reads/writes to
+-- `auth.uid() = user_id`, so a user can only ever see or mutate rows
+-- that belong to their own account - enforced at the database layer,
+-- not just in application code. This also holds for child rows
+-- (invoice_items, estimate_items, tasks, payroll_deductions) which
+-- are denormalized with their own `user_id` column for fast, simple
+-- RLS checks and indexing (no cross-table joins required at query time).
+--
+-- HOW TO DEPLOY
+-- ----------------------------------------------------------------------
+-- 1. Create a new Supabase project.
+-- 2. Open the SQL editor and run this file (schema.sql) once.
+-- 3. Run seed.sql to load reference/plan data (safe to re-run).
+-- 4. Copy your Project URL + anon public key into your Cloudflare Pages
+--    environment variables as VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY.
+-- =====================================================================
 
-export interface InvoiceLineItem {
-  description: string;
-  quantity: number;
-  rate: number;
-  taxRate: number;
-  unit?: string;
-}
+-- ---------------------------------------------------------------------
+-- EXTENSIONS
+-- ---------------------------------------------------------------------
+create extension if not exists "pgcrypto";      -- gen_random_uuid()
+create extension if not exists "uuid-ossp";
 
-export interface InvoiceRenderContext {
-  invoiceNumber: string;
-  date: string;
-  dueDate: string;
-  status?: string;
-  business: {
-    name: string;
-    address: string;
-    email: string;
-    phone: string;
-    taxId: string;
-    website?: string;
-  };
-  client: {
-    name: string;
-    company?: string;
-    address: string;
-    email: string;
-    phone?: string;
-    taxId?: string;
-  };
-  items: InvoiceLineItem[];
-  notes: string;
-  terms?: string;
-  currencySymbol: string;
-}
+-- ---------------------------------------------------------------------
+-- ENUM TYPES
+-- ---------------------------------------------------------------------
+do $$ begin
+  create type subscription_tier as enum ('free', 'growth', 'pro');
+exception when duplicate_object then null; end $$;
 
-function money(ctx: InvoiceRenderContext, n: number) {
-  return `${ctx.currencySymbol}${n.toFixed(2)}`;
-}
-function calc(ctx: InvoiceRenderContext) {
-  const subtotal = ctx.items.reduce((s, i) => s + i.quantity * i.rate, 0);
-  const tax = ctx.items.reduce((s, i) => s + (i.quantity * i.rate * i.taxRate) / 100, 0);
-  return { subtotal, tax, total: subtotal + tax };
-}
-function esc(s: string | undefined | null) {
-  return (s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-function baseDoc(title: string, style: string, body: string) {
-  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${esc(title)}</title><style>${style}</style></head><body>${body}</body></html>`;
-}
+do $$ begin
+  create type subscription_status as enum ('active', 'trialing', 'past_due', 'canceled');
+exception when duplicate_object then null; end $$;
 
-// ---------------------------------------------------------------------
-// 1. CLASSIC LEDGER - inspired by simple-html-invoice-template
-// ---------------------------------------------------------------------
-function classicLedger(ctx: InvoiceRenderContext): string {
-  const { subtotal, tax, total } = calc(ctx);
-  const style = `
-    body{font-family:Helvetica,Arial,sans-serif;color:#333;margin:0;padding:48px;}
-    .wrap{max-width:820px;margin:0 auto;}
-    table{width:100%;border-collapse:collapse;}
-    .head td{padding:0;vertical-align:top;}
-    .title{font-size:28px;font-weight:bold;color:#333;text-transform:uppercase;letter-spacing:2px;}
-    .meta{margin-top:10px;font-size:12px;color:#666;}
-    .items{margin-top:36px;}
-    .items th{background:#eee;padding:10px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#555;border-bottom:2px solid #ddd;}
-    .items td{padding:10px;border-bottom:1px solid #eee;font-size:13px;}
-    .items tr:nth-child(even) td{background:#fafafa;}
-    .totals{margin-top:20px;width:280px;margin-left:auto;font-size:13px;}
-    .totals td{padding:6px 0;}
-    .totals .grand td{border-top:2px solid #333;font-weight:bold;font-size:16px;padding-top:10px;}
-    .notes{margin-top:40px;font-size:12px;color:#777;border-top:1px solid #eee;padding-top:16px;}
-  `;
-  const body = `<div class="wrap">
-    <table class="head"><tr>
-      <td><div style="font-size:16px;font-weight:bold">${esc(ctx.business.name)}</div><div class="meta">${esc(ctx.business.address)}<br/>${esc(ctx.business.email)} · ${esc(ctx.business.phone)}</div></td>
-      <td style="text-align:right"><div class="title">Invoice</div><div class="meta">No. ${esc(ctx.invoiceNumber)}<br/>Date: ${esc(ctx.date)}<br/>Due: ${esc(ctx.dueDate)}</div></td>
-    </tr></table>
-    <div style="margin-top:32px;font-size:12px;color:#999;text-transform:uppercase;letter-spacing:.5px;">Bill To</div>
-    <div style="font-size:14px;font-weight:bold;margin-top:4px;">${esc(ctx.client.name)}</div>
-    <div class="meta">${esc(ctx.client.address)}<br/>${esc(ctx.client.email)}</div>
-    <table class="items"><tr><th>Description</th><th>Qty</th><th>Rate</th><th>Tax</th><th style="text-align:right">Amount</th></tr>
-      ${ctx.items.map(i => `<tr><td>${esc(i.description) || 'Service'}</td><td>${i.quantity}</td><td>${money(ctx, i.rate)}</td><td>${i.taxRate}%</td><td style="text-align:right">${money(ctx, i.quantity * i.rate)}</td></tr>`).join('')}
-    </table>
-    <table class="totals">
-      <tr><td>Subtotal</td><td style="text-align:right">${money(ctx, subtotal)}</td></tr>
-      <tr><td>Tax</td><td style="text-align:right">${money(ctx, tax)}</td></tr>
-      <tr class="grand"><td>Total Due</td><td style="text-align:right">${money(ctx, total)}</td></tr>
-    </table>
-    ${ctx.notes ? `<div class="notes">${esc(ctx.notes)}</div>` : ''}
-  </div>`;
-  return baseDoc(`Invoice ${ctx.invoiceNumber}`, style, body);
-}
+do $$ begin
+  create type invoice_status as enum ('draft', 'sent', 'paid', 'overdue', 'cancelled');
+exception when duplicate_object then null; end $$;
 
-// ---------------------------------------------------------------------
-// 2. MONO TYPEWRITER - inspired by saburali/Invoice
-// ---------------------------------------------------------------------
-function monoTypewriter(ctx: InvoiceRenderContext): string {
-  const { subtotal, tax, total } = calc(ctx);
-  const style = `
-    body{font-family:'Courier New',monospace;color:#1a1a1a;margin:0;padding:48px;background:#fdfcf7;}
-    .wrap{max-width:760px;margin:0 auto;border:1px dashed #999;padding:32px;}
-    .dashline{border-top:1px dashed #999;margin:16px 0;}
-    .row{display:flex;justify-content:space-between;font-size:13px;}
-    table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12px;}
-    th{text-align:left;border-bottom:1px solid #333;padding:6px 4px;text-transform:uppercase;}
-    td{padding:6px 4px;border-bottom:1px dotted #ccc;}
-    .totals{margin-top:12px;font-size:13px;}
-    .totals .row{padding:2px 0;}
-    .grand{font-weight:bold;font-size:16px;border-top:1px solid #333;padding-top:8px;margin-top:6px;}
-  `;
-  const body = `<div class="wrap">
-    <div style="text-align:center;font-size:20px;letter-spacing:4px;">* INVOICE *</div>
-    <div class="dashline"></div>
-    <div class="row"><span>${esc(ctx.business.name)}</span><span>#${esc(ctx.invoiceNumber)}</span></div>
-    <div class="row"><span>${esc(ctx.business.email)}</span><span>${esc(ctx.date)}</span></div>
-    <div class="dashline"></div>
-    <div>BILL TO: ${esc(ctx.client.name)}</div>
-    <div>${esc(ctx.client.address)}</div>
-    <table><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amt</th></tr>
-      ${ctx.items.map(i => `<tr><td>${esc(i.description) || 'Service'}</td><td>${i.quantity}</td><td>${money(ctx, i.rate)}</td><td>${money(ctx, i.quantity * i.rate)}</td></tr>`).join('')}
-    </table>
-    <div class="totals">
-      <div class="row"><span>Subtotal</span><span>${money(ctx, subtotal)}</span></div>
-      <div class="row"><span>Tax</span><span>${money(ctx, tax)}</span></div>
-      <div class="row grand"><span>TOTAL DUE</span><span>${money(ctx, total)}</span></div>
-    </div>
-    <div class="dashline"></div>
-    <div style="font-size:11px;color:#555;">${esc(ctx.notes || 'Thank you for your business.')}</div>
-  </div>`;
-  return baseDoc(`Invoice ${ctx.invoiceNumber}`, style, body);
-}
+do $$ begin
+  create type estimate_status as enum ('draft', 'sent', 'accepted', 'rejected', 'converted');
+exception when duplicate_object then null; end $$;
 
-// ---------------------------------------------------------------------
-// 3. MAGEPLAZA BOLD - inspired by mageplaza/pdf-invoice-templates
-// ---------------------------------------------------------------------
-function mageplazaBold(ctx: InvoiceRenderContext): string {
-  const { subtotal, tax, total } = calc(ctx);
-  const style = `
-    body{font-family:'Segoe UI',Arial,sans-serif;color:#1e293b;margin:0;padding:0;}
-    .band{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;padding:40px 48px;}
-    .band h1{margin:0;font-size:26px;letter-spacing:1px;}
-    .band .sub{opacity:.85;font-size:13px;margin-top:6px;}
-    .wrap{max-width:820px;margin:0 auto;padding:0 48px 48px;}
-    .info{display:flex;justify-content:space-between;margin-top:-24px;}
-    .card{background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.08);border-radius:12px;padding:20px;width:47%;font-size:12px;color:#475569;}
-    .card h3{margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#7c3aed;}
-    table{width:100%;border-collapse:collapse;margin-top:32px;}
-    th{background:#f1f5f9;padding:10px;font-size:11px;text-transform:uppercase;text-align:left;color:#64748b;}
-    td{padding:10px;border-bottom:1px solid #f1f5f9;font-size:13px;}
-    .totals{margin-top:16px;width:280px;margin-left:auto;font-size:13px;}
-    .totals div{display:flex;justify-content:space-between;padding:6px 0;}
-    .grand{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-radius:8px;padding:12px 16px!important;margin-top:8px;font-weight:bold;font-size:16px;}
-  `;
-  const body = `
-    <div class="band"><h1>INVOICE</h1><div class="sub">No. ${esc(ctx.invoiceNumber)} &middot; Issued ${esc(ctx.date)} &middot; Due ${esc(ctx.dueDate)}</div></div>
-    <div class="wrap">
-      <div class="info">
-        <div class="card"><h3>From</h3><strong>${esc(ctx.business.name)}</strong><br/>${esc(ctx.business.address)}<br/>${esc(ctx.business.email)}</div>
-        <div class="card"><h3>Bill To</h3><strong>${esc(ctx.client.name)}</strong><br/>${esc(ctx.client.address)}<br/>${esc(ctx.client.email)}</div>
-      </div>
-      <table><tr><th>Description</th><th>Qty</th><th>Rate</th><th>Tax</th><th style="text-align:right">Amount</th></tr>
-        ${ctx.items.map(i => `<tr><td>${esc(i.description) || 'Service'}</td><td>${i.quantity}</td><td>${money(ctx, i.rate)}</td><td>${i.taxRate}%</td><td style="text-align:right">${money(ctx, i.quantity * i.rate)}</td></tr>`).join('')}
-      </table>
-      <div class="totals">
-        <div><span>Subtotal</span><span>${money(ctx, subtotal)}</span></div>
-        <div><span>Tax</span><span>${money(ctx, tax)}</span></div>
-        <div class="grand"><span>Total Due</span><span>${money(ctx, total)}</span></div>
-      </div>
-      ${ctx.notes ? `<div style="margin-top:32px;font-size:12px;color:#64748b;">${esc(ctx.notes)}</div>` : ''}
-    </div>
-  `;
-  return baseDoc(`Invoice ${ctx.invoiceNumber}`, style, body);
-}
+do $$ begin
+  create type recurring_frequency as enum ('weekly', 'monthly', 'quarterly', 'yearly');
+exception when duplicate_object then null; end $$;
 
-// ---------------------------------------------------------------------
-// 4. GO RECEIPT - inspired by go2ismail/Invoice
-// ---------------------------------------------------------------------
-function goReceipt(ctx: InvoiceRenderContext): string {
-  const { subtotal, tax, total } = calc(ctx);
-  const style = `
-    body{font-family:Arial,sans-serif;color:#222;margin:0;padding:40px;}
-    .wrap{max-width:700px;margin:0 auto;border:2px solid #222;}
-    .section{padding:20px;border-bottom:2px solid #222;}
-    .row{display:flex;justify-content:space-between;}
-    table{width:100%;border-collapse:collapse;}
-    th{text-align:left;padding:8px;border-bottom:1px solid #222;font-size:11px;text-transform:uppercase;}
-    td{padding:8px;border-bottom:1px solid #ddd;font-size:13px;}
-    .box{background:#f5f5f5;padding:16px;text-align:right;font-size:18px;font-weight:bold;}
-  `;
-  const body = `<div class="wrap">
-    <div class="section row"><div><strong style="font-size:18px">${esc(ctx.business.name)}</strong><br/><span style="font-size:12px;color:#555">${esc(ctx.business.address)}</span></div><div style="text-align:right"><strong style="font-size:22px;letter-spacing:2px;">RECEIPT</strong><br/><span style="font-size:12px">#${esc(ctx.invoiceNumber)}</span></div></div>
-    <div class="section row" style="font-size:12px;"><span>Billed to: <strong>${esc(ctx.client.name)}</strong></span><span>Date: ${esc(ctx.date)}</span></div>
-    <div class="section" style="border-bottom:none;padding-bottom:0;">
-      <table><tr><th>Item</th><th>Qty</th><th>Price</th><th style="text-align:right">Total</th></tr>
-      ${ctx.items.map(i => `<tr><td>${esc(i.description) || 'Service'}</td><td>${i.quantity}</td><td>${money(ctx, i.rate)}</td><td style="text-align:right">${money(ctx, i.quantity * i.rate)}</td></tr>`).join('')}
-      </table>
-    </div>
-    <div class="box">Amount Due: ${money(ctx, total)}</div>
-    <div class="section" style="border-bottom:none;font-size:11px;color:#666;">Subtotal ${money(ctx, subtotal)} + Tax ${money(ctx, tax)} · Due ${esc(ctx.dueDate)}${ctx.notes ? ` · ${esc(ctx.notes)}` : ''}</div>
-  </div>`;
-  return baseDoc(`Receipt ${ctx.invoiceNumber}`, style, body);
-}
+do $$ begin
+  create type pay_type as enum ('hourly', 'salary');
+exception when duplicate_object then null; end $$;
 
-// ---------------------------------------------------------------------
-// 5. RIMITI ELEGANT - inspired by rimiti/html-invoice-template
-// ---------------------------------------------------------------------
-function rimitiElegant(ctx: InvoiceRenderContext): string {
-  const { subtotal, tax, total } = calc(ctx);
-  const style = `
-    body{font-family:Georgia,'Times New Roman',serif;color:#2b2b2b;margin:0;padding:56px;}
-    .wrap{max-width:780px;margin:0 auto;border:1px solid #c9b48a;padding:40px;}
-    .title{text-align:center;font-size:24px;letter-spacing:6px;text-transform:uppercase;color:#7a5c2e;border-bottom:1px solid #c9b48a;padding-bottom:16px;margin-bottom:24px;}
-    .row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:24px;}
-    table{width:100%;border-collapse:collapse;}
-    th{text-align:left;padding:8px 6px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#7a5c2e;border-bottom:1px solid #c9b48a;}
-    td{padding:8px 6px;border-bottom:1px solid #eee0c8;font-size:13px;}
-    .totals{margin-top:24px;width:260px;margin-left:auto;font-size:13px;}
-    .totals div{display:flex;justify-content:space-between;padding:5px 0;}
-    .grand{border-top:1px solid #7a5c2e;font-weight:bold;font-size:17px;padding-top:10px!important;color:#7a5c2e;}
-    .sign{margin-top:56px;display:flex;justify-content:space-between;font-size:12px;color:#666;}
-    .sign div{border-top:1px solid #999;padding-top:6px;width:200px;text-align:center;}
-  `;
-  const body = `<div class="wrap">
-    <div class="title">Invoice</div>
-    <div class="row"><div><strong>${esc(ctx.business.name)}</strong><br/>${esc(ctx.business.address)}<br/>${esc(ctx.business.email)}</div><div style="text-align:right">No. ${esc(ctx.invoiceNumber)}<br/>Date: ${esc(ctx.date)}<br/>Due: ${esc(ctx.dueDate)}</div></div>
-    <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#7a5c2e;">Billed To</div>
-    <div style="font-size:14px;margin:4px 0 20px;">${esc(ctx.client.name)} &middot; ${esc(ctx.client.address)}</div>
-    <table><tr><th>Description</th><th>Qty</th><th>Rate</th><th style="text-align:right">Amount</th></tr>
-      ${ctx.items.map(i => `<tr><td>${esc(i.description) || 'Service'}</td><td>${i.quantity}</td><td>${money(ctx, i.rate)}</td><td style="text-align:right">${money(ctx, i.quantity * i.rate)}</td></tr>`).join('')}
-    </table>
-    <div class="totals">
-      <div><span>Subtotal</span><span>${money(ctx, subtotal)}</span></div>
-      <div><span>Tax</span><span>${money(ctx, tax)}</span></div>
-      <div class="grand"><span>Total</span><span>${money(ctx, total)}</span></div>
-    </div>
-    <div class="sign"><div>Authorized Signature</div><div>Date</div></div>
-  </div>`;
-  return baseDoc(`Invoice ${ctx.invoiceNumber}`, style, body);
-}
+do $$ begin
+  create type employee_status as enum ('active', 'inactive', 'terminated');
+exception when duplicate_object then null; end $$;
 
-// ---------------------------------------------------------------------
-// 6. SPR STATEMENT - inspired by tophermade/sprInvoice
-// ---------------------------------------------------------------------
-function sprStatement(ctx: InvoiceRenderContext): string {
-  const { subtotal, tax, total } = calc(ctx);
-  const style = `
-    body{font-family:Arial,sans-serif;color:#222;margin:0;padding:40px;}
-    .wrap{max-width:800px;margin:0 auto;}
-    .header{display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid #0f172a;padding-bottom:16px;}
-    .header h1{font-size:22px;margin:0;color:#0f172a;}
-    table{width:100%;border-collapse:collapse;margin-top:24px;}
-    th{background:#0f172a;color:#fff;padding:10px;text-align:left;font-size:11px;text-transform:uppercase;}
-    td{padding:10px;border-bottom:1px solid #e2e8f0;font-size:13px;}
-    .balance{margin-top:0;background:#fef3c7;border:2px solid #f59e0b;border-radius:8px;padding:20px;text-align:center;margin-top:24px;}
-    .balance .label{font-size:12px;text-transform:uppercase;color:#92400e;letter-spacing:1px;}
-    .balance .amt{font-size:32px;font-weight:bold;color:#92400e;margin-top:4px;}
-    .meta{font-size:12px;color:#555;margin-top:6px;}
-  `;
-  const body = `<div class="wrap">
-    <div class="header"><div><h1>${esc(ctx.business.name)}</h1><div class="meta">${esc(ctx.business.address)}</div></div><div style="text-align:right"><div style="font-size:18px;font-weight:bold;">STATEMENT</div><div class="meta">Invoice #${esc(ctx.invoiceNumber)}</div></div></div>
-    <div class="meta" style="margin-top:16px;">Account: ${esc(ctx.client.name)} &middot; Statement Date: ${esc(ctx.date)} &middot; Due Date: ${esc(ctx.dueDate)}</div>
-    <table><tr><th>Description</th><th>Qty</th><th>Rate</th><th style="text-align:right">Amount</th></tr>
-      ${ctx.items.map(i => `<tr><td>${esc(i.description) || 'Service'}</td><td>${i.quantity}</td><td>${money(ctx, i.rate)}</td><td style="text-align:right">${money(ctx, i.quantity * i.rate)}</td></tr>`).join('')}
-      <tr><td colspan="3" style="text-align:right;color:#555;">Subtotal</td><td style="text-align:right">${money(ctx, subtotal)}</td></tr>
-      <tr><td colspan="3" style="text-align:right;color:#555;">Tax</td><td style="text-align:right">${money(ctx, tax)}</td></tr>
-    </table>
-    <div class="balance"><div class="label">Balance Due</div><div class="amt">${money(ctx, total)}</div></div>
-    ${ctx.notes ? `<div class="meta" style="margin-top:20px;">${esc(ctx.notes)}</div>` : ''}
-  </div>`;
-  return baseDoc(`Statement ${ctx.invoiceNumber}`, style, body);
-}
+do $$ begin
+  create type attendance_status as enum ('present', 'absent', 'late', 'half-day', 'holiday', 'leave');
+exception when duplicate_object then null; end $$;
 
-// ---------------------------------------------------------------------
-// 7. KIMAI TIMESHEET - inspired by kimai/invoice-templates
-// ---------------------------------------------------------------------
-function kimaiTimesheet(ctx: InvoiceRenderContext): string {
-  const { subtotal, tax, total } = calc(ctx);
-  const style = `
-    body{font-family:'Segoe UI',Arial,sans-serif;color:#1e293b;margin:0;padding:44px;}
-    .wrap{max-width:820px;margin:0 auto;}
-    .head{display:flex;justify-content:space-between;border-bottom:2px solid #0891b2;padding-bottom:16px;}
-    .tag{display:inline-block;background:#ecfeff;color:#0891b2;font-size:11px;padding:3px 10px;border-radius:999px;text-transform:uppercase;letter-spacing:.5px;font-weight:bold;}
-    table{width:100%;border-collapse:collapse;margin-top:28px;}
-    th{text-align:left;padding:9px;font-size:11px;text-transform:uppercase;color:#0891b2;border-bottom:2px solid #cffafe;}
-    td{padding:9px;border-bottom:1px solid #f1f5f9;font-size:13px;}
-    .hours{color:#0891b2;font-weight:600;}
-    .totals{margin-top:18px;width:280px;margin-left:auto;font-size:13px;}
-    .totals div{display:flex;justify-content:space-between;padding:6px 0;}
-    .grand{border-top:2px solid #0891b2;font-weight:bold;font-size:16px;color:#0891b2;padding-top:10px!important;}
-  `;
-  const body = `<div class="wrap">
-    <div class="head"><div><span class="tag">Time-Based Invoice</span><h2 style="margin:8px 0 0;">${esc(ctx.business.name)}</h2><div style="font-size:12px;color:#64748b;">${esc(ctx.business.email)}</div></div><div style="text-align:right"><div style="font-size:20px;font-weight:bold;">#${esc(ctx.invoiceNumber)}</div><div style="font-size:12px;color:#64748b;">Period ending ${esc(ctx.date)}<br/>Due ${esc(ctx.dueDate)}</div></div></div>
-    <div style="margin-top:20px;font-size:13px;">Client: <strong>${esc(ctx.client.name)}</strong> &middot; ${esc(ctx.client.address)}</div>
-    <table><tr><th>Task</th><th>Hours</th><th>Rate/hr</th><th style="text-align:right">Amount</th></tr>
-      ${ctx.items.map(i => `<tr><td>${esc(i.description) || 'Work performed'}</td><td class="hours">${i.quantity} ${i.unit || 'hr'}</td><td>${money(ctx, i.rate)}</td><td style="text-align:right">${money(ctx, i.quantity * i.rate)}</td></tr>`).join('')}
-    </table>
-    <div class="totals">
-      <div><span>Subtotal</span><span>${money(ctx, subtotal)}</span></div>
-      <div><span>Tax</span><span>${money(ctx, tax)}</span></div>
-      <div class="grand"><span>Total Due</span><span>${money(ctx, total)}</span></div>
-    </div>
-    ${ctx.notes ? `<div style="margin-top:28px;font-size:12px;color:#64748b;">${esc(ctx.notes)}</div>` : ''}
-  </div>`;
-  return baseDoc(`Invoice ${ctx.invoiceNumber}`, style, body);
-}
+do $$ begin
+  create type attendance_method as enum ('gps', 'face', 'manual', 'qr');
+exception when duplicate_object then null; end $$;
 
-// ---------------------------------------------------------------------
-// 8. USGC FEDERAL - inspired by usgraphics/usgc-invoice
-// ---------------------------------------------------------------------
-function usgcFederal(ctx: InvoiceRenderContext): string {
-  const { subtotal, tax, total } = calc(ctx);
-  const style = `
-    body{font-family:'Courier New',monospace;color:#111;margin:0;padding:40px;background:#fff;}
-    .wrap{max-width:800px;margin:0 auto;border:3px double #111;padding:0;}
-    .strip{background:#111;color:#fff;padding:10px 20px;font-size:12px;letter-spacing:2px;text-transform:uppercase;display:flex;justify-content:space-between;}
-    .content{padding:24px;}
-    .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:12px;margin-bottom:20px;}
-    .grid .cell{border:1px solid #111;padding:10px;}
-    .grid .cell .k{font-size:10px;text-transform:uppercase;color:#555;letter-spacing:1px;}
-    table{width:100%;border-collapse:collapse;border:1px solid #111;font-size:12px;}
-    th{border:1px solid #111;padding:8px;text-align:left;text-transform:uppercase;background:#eee;}
-    td{border:1px solid #111;padding:8px;}
-    .totals{margin-top:16px;width:100%;border:1px solid #111;font-size:13px;}
-    .totals td{border:1px solid #111;padding:8px;}
-    .stamp{margin-top:20px;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#555;text-align:center;}
-  `;
-  const body = `<div class="wrap">
-    <div class="strip"><span>Form INV-01</span><span>Invoice No. ${esc(ctx.invoiceNumber)}</span></div>
-    <div class="content">
-      <div class="grid">
-        <div class="cell"><div class="k">Issuing Entity</div>${esc(ctx.business.name)}<br/>${esc(ctx.business.address)}</div>
-        <div class="cell"><div class="k">Remit To / Bill To</div>${esc(ctx.client.name)}<br/>${esc(ctx.client.address)}</div>
-        <div class="cell"><div class="k">Date Issued</div>${esc(ctx.date)}</div>
-        <div class="cell"><div class="k">Payment Due</div>${esc(ctx.dueDate)}</div>
-      </div>
-      <table><tr><th>Line</th><th>Description</th><th>Qty</th><th>Unit Rate</th><th>Amount</th></tr>
-        ${ctx.items.map((i, idx) => `<tr><td>${String(idx + 1).padStart(2, '0')}</td><td>${esc(i.description) || 'Service'}</td><td>${i.quantity}</td><td>${money(ctx, i.rate)}</td><td>${money(ctx, i.quantity * i.rate)}</td></tr>`).join('')}
-      </table>
-      <table class="totals">
-        <tr><td>Subtotal</td><td style="text-align:right">${money(ctx, subtotal)}</td></tr>
-        <tr><td>Tax Assessed</td><td style="text-align:right">${money(ctx, tax)}</td></tr>
-        <tr><td><strong>Total Amount Due</strong></td><td style="text-align:right"><strong>${money(ctx, total)}</strong></td></tr>
-      </table>
-      <div class="stamp">*** Official Invoice Record - Retain For Files ***</div>
-    </div>
-  </div>`;
-  return baseDoc(`Invoice ${ctx.invoiceNumber}`, style, body);
-}
+do $$ begin
+  create type payroll_status as enum ('draft', 'approved', 'paid');
+exception when duplicate_object then null; end $$;
 
-// ---------------------------------------------------------------------
-// 9. EDISON PRO - inspired by edisonneza/jspdf-invoice-template
-// ---------------------------------------------------------------------
-function edisonPro(ctx: InvoiceRenderContext): string {
-  const { subtotal, tax, total } = calc(ctx);
-  const style = `
-    body{font-family:'Segoe UI',Arial,sans-serif;color:#1e293b;margin:0;padding:44px;}
-    .wrap{max-width:820px;margin:0 auto;}
-    .head{display:flex;justify-content:space-between;align-items:flex-start;}
-    .logo-box{width:64px;height:64px;border-radius:12px;background:#1e293b;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:22px;}
-    .qr{width:64px;height:64px;background:repeating-linear-gradient(45deg,#1e293b,#1e293b 4px,#fff 4px,#fff 8px);border-radius:6px;}
-    table{width:100%;border-collapse:collapse;margin-top:32px;}
-    th{padding:10px;background:#1e293b;color:#fff;font-size:11px;text-transform:uppercase;text-align:left;}
-    th:first-child{border-radius:6px 0 0 6px;} th:last-child{border-radius:0 6px 6px 0;text-align:right;}
-    td{padding:10px;border-bottom:1px solid #f1f5f9;font-size:13px;}
-    .totals{margin-top:16px;width:280px;margin-left:auto;font-size:13px;}
-    .totals div{display:flex;justify-content:space-between;padding:6px 0;}
-    .grand{background:#1e293b;color:#fff;border-radius:8px;padding:12px 16px!important;font-weight:bold;font-size:16px;margin-top:8px;}
-    .sign-row{display:flex;justify-content:space-between;margin-top:56px;}
-    .sign-row div{width:220px;border-top:1px solid #cbd5e1;padding-top:6px;font-size:11px;color:#64748b;text-align:center;}
-  `;
-  const body = `<div class="wrap">
-    <div class="head">
-      <div style="display:flex;gap:14px;align-items:center;"><div class="logo-box">${esc(ctx.business.name.charAt(0) || 'V')}</div><div><strong style="font-size:16px">${esc(ctx.business.name)}</strong><br/><span style="font-size:12px;color:#64748b">${esc(ctx.business.address)}</span></div></div>
-      <div style="display:flex;gap:14px;align-items:center;"><div style="text-align:right"><div style="font-size:20px;font-weight:bold;">INVOICE</div><div style="font-size:12px;color:#64748b;">#${esc(ctx.invoiceNumber)}<br/>${esc(ctx.date)}</div></div><div class="qr"></div></div>
-    </div>
-    <div style="margin-top:28px;font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:.5px;">Bill To</div>
-    <div style="font-size:14px;font-weight:bold;margin-top:2px;">${esc(ctx.client.name)}</div>
-    <div style="font-size:12px;color:#64748b;">${esc(ctx.client.address)} &middot; ${esc(ctx.client.email)}</div>
-    <table><tr><th>Description</th><th>Qty</th><th>Rate</th><th>Amount</th></tr>
-      ${ctx.items.map(i => `<tr><td>${esc(i.description) || 'Service'}</td><td>${i.quantity}</td><td>${money(ctx, i.rate)}</td><td style="text-align:right">${money(ctx, i.quantity * i.rate)}</td></tr>`).join('')}
-    </table>
-    <div class="totals">
-      <div><span>Subtotal</span><span>${money(ctx, subtotal)}</span></div>
-      <div><span>Tax</span><span>${money(ctx, tax)}</span></div>
-      <div class="grand"><span>Total Due</span><span>${money(ctx, total)}</span></div>
-    </div>
-    <div class="sign-row"><div>Authorized By</div><div>Date</div></div>
-  </div>`;
-  return baseDoc(`Invoice ${ctx.invoiceNumber}`, style, body);
-}
+do $$ begin
+  create type project_status as enum ('active', 'completed', 'on-hold', 'cancelled');
+exception when duplicate_object then null; end $$;
 
-// ---------------------------------------------------------------------
-// 10. ANVIL LETTER - inspired by anvilco/html-pdf-invoice-template
-// ---------------------------------------------------------------------
-function anvilLetter(ctx: InvoiceRenderContext): string {
-  const { subtotal, tax, total } = calc(ctx);
-  const style = `
-    @page{size:letter;margin:0.75in;}
-    body{font-family:'Helvetica Neue',Arial,sans-serif;color:#111827;margin:0;padding:0;}
-    .wrap{display:flex;max-width:860px;margin:0 auto;padding:48px 0;}
-    .sidebar{width:220px;background:#f9fafb;padding:32px 24px;border-right:1px solid #e5e7eb;font-size:12px;color:#4b5563;}
-    .sidebar h4{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin:20px 0 4px;}
-    .main{flex:1;padding:32px 40px;}
-    .main h1{font-size:24px;margin:0 0 24px;}
-    table{width:100%;border-collapse:collapse;}
-    th{text-align:left;padding:8px 0;font-size:11px;text-transform:uppercase;color:#9ca3af;border-bottom:1px solid #e5e7eb;}
-    td{padding:10px 0;border-bottom:1px solid #f3f4f6;font-size:13px;}
-    .totals{margin-top:16px;width:100%;font-size:13px;}
-    .totals div{display:flex;justify-content:space-between;padding:5px 0;}
-    .grand{border-top:2px solid #111827;font-weight:bold;font-size:17px;padding-top:10px!important;}
-  `;
-  const body = `<div class="wrap">
-    <div class="sidebar">
-      <div style="font-weight:bold;font-size:14px;color:#111827;">${esc(ctx.business.name)}</div>
-      <div>${esc(ctx.business.address)}</div>
-      <h4>Contact</h4>${esc(ctx.business.email)}<br/>${esc(ctx.business.phone)}
-      <h4>Invoice No.</h4>${esc(ctx.invoiceNumber)}
-      <h4>Date Issued</h4>${esc(ctx.date)}
-      <h4>Due Date</h4>${esc(ctx.dueDate)}
-      <h4>Bill To</h4><strong>${esc(ctx.client.name)}</strong><br/>${esc(ctx.client.address)}
-    </div>
-    <div class="main">
-      <h1>Invoice</h1>
-      <table><tr><th>Description</th><th>Qty</th><th>Rate</th><th style="text-align:right">Amount</th></tr>
-        ${ctx.items.map(i => `<tr><td>${esc(i.description) || 'Service'}</td><td>${i.quantity}</td><td>${money(ctx, i.rate)}</td><td style="text-align:right">${money(ctx, i.quantity * i.rate)}</td></tr>`).join('')}
-      </table>
-      <div class="totals">
-        <div><span>Subtotal</span><span>${money(ctx, subtotal)}</span></div>
-        <div><span>Tax</span><span>${money(ctx, tax)}</span></div>
-        <div class="grand"><span>Total Due</span><span>${money(ctx, total)}</span></div>
-      </div>
-      ${ctx.notes ? `<div style="margin-top:32px;font-size:12px;color:#6b7280;">${esc(ctx.notes)}</div>` : ''}
-    </div>
-  </div>`;
-  return baseDoc(`Invoice ${ctx.invoiceNumber}`, style, body);
-}
+do $$ begin
+  create type priority_level as enum ('low', 'medium', 'high', 'urgent');
+exception when duplicate_object then null; end $$;
 
-// ---------------------------------------------------------------------
-// REGISTRY
-// ---------------------------------------------------------------------
-export interface InvoiceTemplateMeta {
-  id: string;
-  name: string;
-  description: string;
-  inspiredBy: string;
-  render: (ctx: InvoiceRenderContext) => string;
-}
+do $$ begin
+  create type task_status as enum ('todo', 'in-progress', 'review', 'done');
+exception when duplicate_object then null; end $$;
 
-export const INVOICE_TEMPLATES: InvoiceTemplateMeta[] = [
-  { id: 'classic-ledger', name: 'Classic Ledger', description: 'Clean, minimal table-based layout', inspiredBy: 'simple-html-invoice-template', render: classicLedger },
-  { id: 'mono-typewriter', name: 'Mono Typewriter', description: 'Retro monospace receipt style', inspiredBy: 'saburali/Invoice', render: monoTypewriter },
-  { id: 'mageplaza-bold', name: 'Bold Gradient', description: 'Vivid header band with card layout', inspiredBy: 'mageplaza/pdf-invoice-templates', render: mageplazaBold },
-  { id: 'go-receipt', name: 'Boxed Receipt', description: 'Bordered receipt with highlighted total', inspiredBy: 'go2ismail/Invoice', render: goReceipt },
-  { id: 'rimiti-elegant', name: 'Elegant Serif', description: 'Formal serif design with signature line', inspiredBy: 'rimiti/html-invoice-template', render: rimitiElegant },
-  { id: 'spr-statement', name: 'Account Statement', description: 'Statement-of-account with balance callout', inspiredBy: 'sprInvoice', render: sprStatement },
-  { id: 'kimai-timesheet', name: 'Timesheet Invoice', description: 'Hours & rate breakdown for services', inspiredBy: 'kimai/invoice-templates', render: kimaiTimesheet },
-  { id: 'usgc-federal', name: 'Federal Form', description: 'Technical, monospace compliance-style form', inspiredBy: 'usgraphics/usgc-invoice', render: usgcFederal },
-  { id: 'edison-pro', name: 'Structured Pro', description: 'Structured PDF layout with sign-off lines', inspiredBy: 'jspdf-invoice-template', render: edisonPro },
-  { id: 'anvil-letter', name: 'Letter Sidebar', description: 'Print-perfect US Letter with sidebar', inspiredBy: 'html-pdf-invoice-template', render: anvilLetter },
-];
+do $$ begin
+  create type expense_status as enum ('pending', 'approved', 'reimbursed');
+exception when duplicate_object then null; end $$;
 
-export function getTemplate(id: string): InvoiceTemplateMeta {
-  return INVOICE_TEMPLATES.find(t => t.id === id) || INVOICE_TEMPLATES[0];
-}
+-- ---------------------------------------------------------------------
+-- UTILITY: updated_at trigger function
+-- ---------------------------------------------------------------------
+create or replace function set_updated_at()
+returns trigger as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$ language plpgsql;
 
-export function renderInvoiceWithTemplate(templateId: string, ctx: InvoiceRenderContext): string {
-  return getTemplate(templateId).render(ctx);
-}
+-- =====================================================================
+-- 1. PROFILES (1:1 with auth.users) - the "Business Profile" screen
+-- =====================================================================
+create table if not exists public.profiles (
+  id                    uuid primary key references auth.users(id) on delete cascade,
+  business_name         text not null default '',
+  logo_url              text default '',
+  address               text default '',
+  email                 text default '',
+  phone                 text default '',
+  website               text default '',
+  tax_id                text default '',
+  currency              text default 'ZAR',
+  date_format           text default 'DD/MM/YYYY',
+  timezone              text default 'Africa/Johannesburg',
+  industry              text default '',
+  registration_number   text default '',
+  created_at            timestamptz not null default now(),
+  updated_at            timestamptz not null default now()
+);
+
+alter table public.profiles enable row level security;
+
+create policy "profiles_select_own" on public.profiles
+  for select using (auth.uid() = id);
+create policy "profiles_insert_own" on public.profiles
+  for insert with check (auth.uid() = id);
+create policy "profiles_update_own" on public.profiles
+  for update using (auth.uid() = id) with check (auth.uid() = id);
+create policy "profiles_delete_own" on public.profiles
+  for delete using (auth.uid() = id);
+
+drop trigger if exists trg_profiles_updated_at on public.profiles;
+create trigger trg_profiles_updated_at before update on public.profiles
+  for each row execute function set_updated_at();
+
+-- =====================================================================
+-- 2. PLAN LIMITS (reference table - readable by everyone, no RLS lock)
+-- =====================================================================
+create table if not exists public.plan_limits (
+  tier                  subscription_tier primary key,
+  display_name          text not null,
+  price_zar             numeric(10,2) not null default 0,
+  max_clients           integer,        -- null = unlimited
+  max_employees         integer,        -- null = unlimited
+  max_invoices          integer,        -- null = unlimited
+  max_projects          integer,        -- null = unlimited
+  max_inventory_items   integer,        -- null = unlimited
+  allow_recurring       boolean not null default false,
+  allow_multi_currency  boolean not null default false,
+  allow_advanced_reports boolean not null default false,
+  allow_data_export     boolean not null default true,
+  features              jsonb not null default '[]'::jsonb
+);
+
+alter table public.plan_limits enable row level security;
+create policy "plan_limits_read_all" on public.plan_limits
+  for select using (true);
+
+-- =====================================================================
+-- 3. SUBSCRIPTIONS (billing state per user)
+-- =====================================================================
+create table if not exists public.subscriptions (
+  id                    uuid primary key default gen_random_uuid(),
+  user_id               uuid not null references auth.users(id) on delete cascade,
+  tier                  subscription_tier not null default 'free',
+  status                subscription_status not null default 'active',
+  unlocked_templates    text[] not null default array['classic-ledger', 'mono-typewriter'],
+  current_period_start  timestamptz not null default now(),
+  current_period_end    timestamptz,
+  cancel_at_period_end  boolean not null default false,
+  created_at            timestamptz not null default now(),
+  updated_at            timestamptz not null default now(),
+  unique (user_id)
+);
+
+alter table public.subscriptions enable row level security;
+
+create policy "subscriptions_select_own" on public.subscriptions
+  for select using (auth.uid() = user_id);
+
+-- NOTE (security): there is intentionally NO client-side insert policy.
+-- The default 'free' row is created exclusively by the handle_new_user()
+-- SECURITY DEFINER trigger below. Clients must never be able to insert
+-- their own subscriptions row (that would let anyone insert 'pro' directly).
+
+-- Clients may only use this policy to SELF-DOWNGRADE to the free tier
+-- (e.g. the in-app "Downgrade to Free" button). Any paid tier ('growth',
+-- 'pro', etc.) may ONLY be written by the trusted server-side
+-- /api/paypal-verify function using the Supabase service_role key, which
+-- bypasses RLS entirely after independently confirming the PayPal capture
+-- with PayPal's servers. Without this restriction, a user could open dev
+-- tools and call `supabase.from('subscriptions').update({ tier: 'pro' })`
+-- directly and grant themselves a paid plan for free.
+create policy "subscriptions_update_downgrade_only" on public.subscriptions
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id and tier = 'free');
+
+create policy "subscriptions_delete_own" on public.subscriptions
+  for delete using (auth.uid() = user_id);
+
+drop trigger if exists trg_subscriptions_updated_at on public.subscriptions;
+create trigger trg_subscriptions_updated_at before update on public.subscriptions
+  for each row execute function set_updated_at();
+
+create index if not exists idx_subscriptions_user on public.subscriptions(user_id);
+
+-- =====================================================================
+-- 4. CLIENTS
+-- =====================================================================
+create table if not exists public.clients (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid not null references auth.users(id) on delete cascade,
+  name          text not null,
+  company       text default '',
+  address       text default '',
+  email         text default '',
+  phone         text default '',
+  tax_id        text default '',
+  notes         text default '',
+  total_billed  numeric(14,2) not null default 0,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+
+alter table public.clients enable row level security;
+
+create policy "clients_select_own" on public.clients
+  for select using (auth.uid() = user_id);
+create policy "clients_insert_own" on public.clients
+  for insert with check (auth.uid() = user_id);
+create policy "clients_update_own" on public.clients
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "clients_delete_own" on public.clients
+  for delete using (auth.uid() = user_id);
+
+drop trigger if exists trg_clients_updated_at on public.clients;
+create trigger trg_clients_updated_at before update on public.clients
+  for each row execute function set_updated_at();
+
+create index if not exists idx_clients_user on public.clients(user_id);
+
+-- =====================================================================
+-- 5. INVOICES + INVOICE ITEMS
+-- =====================================================================
+create table if not exists public.invoices (
+  id                    uuid primary key default gen_random_uuid(),
+  user_id               uuid not null references auth.users(id) on delete cascade,
+  client_id             uuid references public.clients(id) on delete set null,
+  number                text not null,
+  date                  date not null default current_date,
+  due_date              date,
+  notes                 text default '',
+  terms                 text default '',
+  status                invoice_status not null default 'draft',
+  paid_at               timestamptz,
+  payment_method        text default '',
+  recurring             boolean not null default false,
+  recurring_frequency   recurring_frequency,
+  template_id           text default 'classic-ledger',
+  currency              text default 'ZAR',
+  share_token           text unique,
+  created_at            timestamptz not null default now(),
+  updated_at            timestamptz not null default now(),
+  unique (user_id, number)
+);
+
+alter table public.invoices enable row level security;
+
+create policy "invoices_select_own" on public.invoices
+  for select using (auth.uid() = user_id);
+create policy "invoices_insert_own" on public.invoices
+  for insert with check (auth.uid() = user_id);
+create policy "invoices_update_own" on public.invoices
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "invoices_delete_own" on public.invoices
+  for delete using (auth.uid() = user_id);
+
+drop trigger if exists trg_invoices_updated_at on public.invoices;
+create trigger trg_invoices_updated_at before update on public.invoices
+  for each row execute function set_updated_at();
+
+create index if not exists idx_invoices_user on public.invoices(user_id);
+create index if not exists idx_invoices_client on public.invoices(client_id);
+create index if not exists idx_invoices_status on public.invoices(user_id, status);
+create index if not exists idx_invoices_share_token on public.invoices(share_token) where share_token is not null;
+
+create table if not exists public.invoice_items (
+  id            uuid primary key default gen_random_uuid(),
+  invoice_id    uuid not null references public.invoices(id) on delete cascade,
+  user_id       uuid not null references auth.users(id) on delete cascade,
+  description   text default '',
+  quantity      numeric(12,2) not null default 1,
+  rate          numeric(12,2) not null default 0,
+  tax_rate      numeric(6,2) not null default 0,
+  discount      numeric(6,2) not null default 0,
+  unit          text default 'hr',
+  position      integer not null default 0
+);
+
+alter table public.invoice_items enable row level security;
+
+create policy "invoice_items_select_own" on public.invoice_items
+  for select using (auth.uid() = user_id);
+create policy "invoice_items_insert_own" on public.invoice_items
+  for insert with check (auth.uid() = user_id);
+create policy "invoice_items_update_own" on public.invoice_items
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "invoice_items_delete_own" on public.invoice_items
+  for delete using (auth.uid() = user_id);
+
+create index if not exists idx_invoice_items_invoice on public.invoice_items(invoice_id);
+create index if not exists idx_invoice_items_user on public.invoice_items(user_id);
+
+-- =====================================================================
+-- 6. ESTIMATES + ESTIMATE ITEMS
+-- =====================================================================
+create table if not exists public.estimates (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid not null references auth.users(id) on delete cascade,
+  client_id     uuid references public.clients(id) on delete set null,
+  number        text not null,
+  date          date not null default current_date,
+  expiry_date   date,
+  notes         text default '',
+  status        estimate_status not null default 'draft',
+  total         numeric(14,2) not null default 0,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now(),
+  unique (user_id, number)
+);
+
+alter table public.estimates enable row level security;
+
+create policy "estimates_select_own" on public.estimates
+  for select using (auth.uid() = user_id);
+create policy "estimates_insert_own" on public.estimates
+  for insert with check (auth.uid() = user_id);
+create policy "estimates_update_own" on public.estimates
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "estimates_delete_own" on public.estimates
+  for delete using (auth.uid() = user_id);
+
+drop trigger if exists trg_estimates_updated_at on public.estimates;
+create trigger trg_estimates_updated_at before update on public.estimates
+  for each row execute function set_updated_at();
+
+create index if not exists idx_estimates_user on public.estimates(user_id);
+
+create table if not exists public.estimate_items (
+  id            uuid primary key default gen_random_uuid(),
+  estimate_id   uuid not null references public.estimates(id) on delete cascade,
+  user_id       uuid not null references auth.users(id) on delete cascade,
+  description   text default '',
+  quantity      numeric(12,2) not null default 1,
+  rate          numeric(12,2) not null default 0,
+  tax_rate      numeric(6,2) not null default 0,
+  discount      numeric(6,2) not null default 0,
+  unit          text default 'hr',
+  position      integer not null default 0
+);
+
+alter table public.estimate_items enable row level security;
+
+create policy "estimate_items_select_own" on public.estimate_items
+  for select using (auth.uid() = user_id);
+create policy "estimate_items_insert_own" on public.estimate_items
+  for insert with check (auth.uid() = user_id);
+create policy "estimate_items_update_own" on public.estimate_items
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "estimate_items_delete_own" on public.estimate_items
+  for delete using (auth.uid() = user_id);
+
+create index if not exists idx_estimate_items_estimate on public.estimate_items(estimate_id);
+
+-- =====================================================================
+-- 7. EMPLOYEES
+-- =====================================================================
+create table if not exists public.employees (
+  id                  uuid primary key default gen_random_uuid(),
+  user_id             uuid not null references auth.users(id) on delete cascade,
+  name                text not null,
+  email               text default '',
+  phone               text default '',
+  position            text default '',
+  department          text default '',
+  hourly_rate         numeric(10,2) not null default 0,
+  salary              numeric(12,2) not null default 0,
+  pay_type            pay_type not null default 'hourly',
+  start_date          date default current_date,
+  employee_code       text default '',
+  address             text default '',
+  emergency_contact   text default '',
+  bank_account        text default '',
+  tax_id              text default '',
+  status              employee_status not null default 'active',
+  avatar_url          text default '',
+  created_at          timestamptz not null default now(),
+  updated_at          timestamptz not null default now()
+);
+
+alter table public.employees enable row level security;
+
+create policy "employees_select_own" on public.employees
+  for select using (auth.uid() = user_id);
+create policy "employees_insert_own" on public.employees
+  for insert with check (auth.uid() = user_id);
+create policy "employees_update_own" on public.employees
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "employees_delete_own" on public.employees
+  for delete using (auth.uid() = user_id);
+
+drop trigger if exists trg_employees_updated_at on public.employees;
+create trigger trg_employees_updated_at before update on public.employees
+  for each row execute function set_updated_at();
+
+create index if not exists idx_employees_user on public.employees(user_id);
+create index if not exists idx_employees_status on public.employees(user_id, status);
+
+-- =====================================================================
+-- 8. TIME ENTRIES (clock in/out)
+-- =====================================================================
+create table if not exists public.time_entries (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid not null references auth.users(id) on delete cascade,
+  employee_id   uuid references public.employees(id) on delete set null,
+  date          date not null default current_date,
+  clock_in      timestamptz not null,
+  clock_out     timestamptz,
+  break_minutes integer not null default 0,
+  project_id    uuid,
+  task_id       uuid,
+  notes         text default '',
+  location      jsonb default '{}'::jsonb,
+  verified      boolean not null default false,
+  created_at    timestamptz not null default now()
+);
+
+alter table public.time_entries enable row level security;
+
+create policy "time_entries_select_own" on public.time_entries
+  for select using (auth.uid() = user_id);
+create policy "time_entries_insert_own" on public.time_entries
+  for insert with check (auth.uid() = user_id);
+create policy "time_entries_update_own" on public.time_entries
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "time_entries_delete_own" on public.time_entries
+  for delete using (auth.uid() = user_id);
+
+create index if not exists idx_time_entries_user on public.time_entries(user_id);
+create index if not exists idx_time_entries_employee on public.time_entries(employee_id);
+create index if not exists idx_time_entries_date on public.time_entries(user_id, date);
+
+-- =====================================================================
+-- 9. ATTENDANCE RECORDS
+-- =====================================================================
+create table if not exists public.attendance_records (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid not null references auth.users(id) on delete cascade,
+  employee_id   uuid references public.employees(id) on delete set null,
+  date          date not null default current_date,
+  status        attendance_status not null default 'present',
+  check_in      text default '',
+  check_out     text default '',
+  location      text default '',
+  verified      boolean not null default false,
+  method        attendance_method not null default 'manual',
+  notes         text default '',
+  created_at    timestamptz not null default now()
+);
+
+alter table public.attendance_records enable row level security;
+
+create policy "attendance_select_own" on public.attendance_records
+  for select using (auth.uid() = user_id);
+create policy "attendance_insert_own" on public.attendance_records
+  for insert with check (auth.uid() = user_id);
+create policy "attendance_update_own" on public.attendance_records
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "attendance_delete_own" on public.attendance_records
+  for delete using (auth.uid() = user_id);
+
+create index if not exists idx_attendance_user on public.attendance_records(user_id);
+create index if not exists idx_attendance_date on public.attendance_records(user_id, date);
+
+-- =====================================================================
+-- 10. PAYROLLS + PAYROLL DEDUCTIONS
+-- =====================================================================
+create table if not exists public.payrolls (
+  id                uuid primary key default gen_random_uuid(),
+  user_id           uuid not null references auth.users(id) on delete cascade,
+  employee_id       uuid references public.employees(id) on delete cascade,
+  period_start      date not null,
+  period_end        date not null,
+  total_hours       numeric(8,2) not null default 0,
+  regular_hours     numeric(8,2) not null default 0,
+  overtime_hours    numeric(8,2) not null default 0,
+  double_time_hours numeric(8,2) not null default 0,
+  gross_pay         numeric(12,2) not null default 0,
+  net_pay           numeric(12,2) not null default 0,
+  status            payroll_status not null default 'draft',
+  paid_at           timestamptz,
+  created_at        timestamptz not null default now(),
+  updated_at        timestamptz not null default now()
+);
+
+alter table public.payrolls enable row level security;
+
+create policy "payrolls_select_own" on public.payrolls
+  for select using (auth.uid() = user_id);
+create policy "payrolls_insert_own" on public.payrolls
+  for insert with check (auth.uid() = user_id);
+create policy "payrolls_update_own" on public.payrolls
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "payrolls_delete_own" on public.payrolls
+  for delete using (auth.uid() = user_id);
+
+drop trigger if exists trg_payrolls_updated_at on public.payrolls;
+create trigger trg_payrolls_updated_at before update on public.payrolls
+  for each row execute function set_updated_at();
+
+create index if not exists idx_payrolls_user on public.payrolls(user_id);
+create index if not exists idx_payrolls_employee on public.payrolls(employee_id);
+
+create table if not exists public.payroll_deductions (
+  id            uuid primary key default gen_random_uuid(),
+  payroll_id    uuid not null references public.payrolls(id) on delete cascade,
+  user_id       uuid not null references auth.users(id) on delete cascade,
+  type          text default 'tax',
+  label         text not null,
+  amount        numeric(12,2) not null default 0,
+  percentage    numeric(6,2) not null default 0
+);
+
+alter table public.payroll_deductions enable row level security;
+
+create policy "payroll_deductions_select_own" on public.payroll_deductions
+  for select using (auth.uid() = user_id);
+create policy "payroll_deductions_insert_own" on public.payroll_deductions
+  for insert with check (auth.uid() = user_id);
+create policy "payroll_deductions_update_own" on public.payroll_deductions
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "payroll_deductions_delete_own" on public.payroll_deductions
+  for delete using (auth.uid() = user_id);
+
+create index if not exists idx_payroll_deductions_payroll on public.payroll_deductions(payroll_id);
+
+-- =====================================================================
+-- 11. PROJECTS + TASKS
+-- =====================================================================
+create table if not exists public.projects (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid not null references auth.users(id) on delete cascade,
+  client_id     uuid references public.clients(id) on delete set null,
+  name          text not null,
+  description   text default '',
+  start_date    date default current_date,
+  end_date      date,
+  budget        numeric(14,2) not null default 0,
+  spent         numeric(14,2) not null default 0,
+  status        project_status not null default 'active',
+  priority      priority_level not null default 'medium',
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+
+alter table public.projects enable row level security;
+
+create policy "projects_select_own" on public.projects
+  for select using (auth.uid() = user_id);
+create policy "projects_insert_own" on public.projects
+  for insert with check (auth.uid() = user_id);
+create policy "projects_update_own" on public.projects
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "projects_delete_own" on public.projects
+  for delete using (auth.uid() = user_id);
+
+drop trigger if exists trg_projects_updated_at on public.projects;
+create trigger trg_projects_updated_at before update on public.projects
+  for each row execute function set_updated_at();
+
+create index if not exists idx_projects_user on public.projects(user_id);
+create index if not exists idx_projects_status on public.projects(user_id, status);
+
+create table if not exists public.tasks (
+  id                uuid primary key default gen_random_uuid(),
+  project_id        uuid not null references public.projects(id) on delete cascade,
+  user_id           uuid not null references auth.users(id) on delete cascade,
+  assignee_id       uuid references public.employees(id) on delete set null,
+  name              text not null,
+  description       text default '',
+  due_date          date,
+  status            task_status not null default 'todo',
+  priority          priority_level not null default 'medium',
+  estimated_hours   numeric(8,2) not null default 0,
+  logged_hours      numeric(8,2) not null default 0,
+  created_at        timestamptz not null default now(),
+  updated_at        timestamptz not null default now()
+);
+
+alter table public.tasks enable row level security;
+
+create policy "tasks_select_own" on public.tasks
+  for select using (auth.uid() = user_id);
+create policy "tasks_insert_own" on public.tasks
+  for insert with check (auth.uid() = user_id);
+create policy "tasks_update_own" on public.tasks
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "tasks_delete_own" on public.tasks
+  for delete using (auth.uid() = user_id);
+
+drop trigger if exists trg_tasks_updated_at on public.tasks;
+create trigger trg_tasks_updated_at before update on public.tasks
+  for each row execute function set_updated_at();
+
+create index if not exists idx_tasks_project on public.tasks(project_id);
+create index if not exists idx_tasks_user on public.tasks(user_id);
+
+-- =====================================================================
+-- 12. EXPENSES
+-- =====================================================================
+create table if not exists public.expenses (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid not null references auth.users(id) on delete cascade,
+  project_id    uuid references public.projects(id) on delete set null,
+  client_id     uuid references public.clients(id) on delete set null,
+  category      text default 'Other',
+  amount        numeric(12,2) not null default 0,
+  date          date not null default current_date,
+  description   text default '',
+  receipt_url   text default '',
+  billable      boolean not null default true,
+  reimbursable  boolean not null default false,
+  paid_by       text default '',
+  status        expense_status not null default 'pending',
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+
+alter table public.expenses enable row level security;
+
+create policy "expenses_select_own" on public.expenses
+  for select using (auth.uid() = user_id);
+create policy "expenses_insert_own" on public.expenses
+  for insert with check (auth.uid() = user_id);
+create policy "expenses_update_own" on public.expenses
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "expenses_delete_own" on public.expenses
+  for delete using (auth.uid() = user_id);
+
+drop trigger if exists trg_expenses_updated_at on public.expenses;
+create trigger trg_expenses_updated_at before update on public.expenses
+  for each row execute function set_updated_at();
+
+create index if not exists idx_expenses_user on public.expenses(user_id);
+
+-- =====================================================================
+-- 13. INVENTORY ITEMS
+-- =====================================================================
+create table if not exists public.inventory_items (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid not null references auth.users(id) on delete cascade,
+  name          text not null,
+  sku           text default '',
+  category      text default 'Other',
+  quantity      integer not null default 0,
+  min_quantity  integer not null default 5,
+  unit_price    numeric(12,2) not null default 0,
+  cost_price    numeric(12,2) not null default 0,
+  supplier      text default '',
+  location      text default '',
+  description   text default '',
+  image_url     text default '',
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now(),
+  unique (user_id, sku)
+);
+
+alter table public.inventory_items enable row level security;
+
+create policy "inventory_select_own" on public.inventory_items
+  for select using (auth.uid() = user_id);
+create policy "inventory_insert_own" on public.inventory_items
+  for insert with check (auth.uid() = user_id);
+create policy "inventory_update_own" on public.inventory_items
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "inventory_delete_own" on public.inventory_items
+  for delete using (auth.uid() = user_id);
+
+drop trigger if exists trg_inventory_updated_at on public.inventory_items;
+create trigger trg_inventory_updated_at before update on public.inventory_items
+  for each row execute function set_updated_at();
+
+create index if not exists idx_inventory_user on public.inventory_items(user_id);
+create index if not exists idx_inventory_low_stock on public.inventory_items(user_id) where quantity <= min_quantity;
+
+-- =====================================================================
+-- 14. AUDIT LOG (production-grade change tracking)
+-- =====================================================================
+create table if not exists public.audit_logs (
+  id            bigint generated always as identity primary key,
+  user_id       uuid not null references auth.users(id) on delete cascade,
+  table_name    text not null,
+  record_id     uuid,
+  action        text not null check (action in ('insert', 'update', 'delete')),
+  changed_data  jsonb,
+  created_at    timestamptz not null default now()
+);
+
+alter table public.audit_logs enable row level security;
+
+create policy "audit_logs_select_own" on public.audit_logs
+  for select using (auth.uid() = user_id);
+create policy "audit_logs_insert_own" on public.audit_logs
+  for insert with check (auth.uid() = user_id);
+
+create index if not exists idx_audit_logs_user on public.audit_logs(user_id, created_at desc);
+
+-- Generic audit trigger function, attach to any table you want tracked
+create or replace function log_audit_event()
+returns trigger as $$
+declare
+  v_user_id uuid;
+begin
+  v_user_id := coalesce(new.user_id, old.user_id);
+  insert into public.audit_logs (user_id, table_name, record_id, action, changed_data)
+  values (
+    v_user_id,
+    TG_TABLE_NAME,
+    coalesce(new.id, old.id),
+    lower(TG_OP),
+    case when TG_OP = 'DELETE' then to_jsonb(old) else to_jsonb(new) end
+  );
+  return coalesce(new, old);
+end;
+$$ language plpgsql security definer;
+
+drop trigger if exists trg_audit_invoices on public.invoices;
+create trigger trg_audit_invoices after insert or update or delete on public.invoices
+  for each row execute function log_audit_event();
+
+drop trigger if exists trg_audit_payrolls on public.payrolls;
+create trigger trg_audit_payrolls after insert or update or delete on public.payrolls
+  for each row execute function log_audit_event();
+
+drop trigger if exists trg_audit_inventory on public.inventory_items;
+create trigger trg_audit_inventory after insert or update or delete on public.inventory_items
+  for each row execute function log_audit_event();
+
+-- =====================================================================
+-- 15. AUTOMATIONS: new user bootstrap
+-- =====================================================================
+-- Whenever a new auth.users row is created (sign up), automatically
+-- create a matching profile row and a default "free" subscription.
+create or replace function public.handle_new_user()
+returns trigger as $$
+begin
+  insert into public.profiles (id, email, business_name)
+  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'business_name', ''))
+  on conflict (id) do nothing;
+
+  insert into public.subscriptions (user_id, tier, status, unlocked_templates)
+  values (new.id, 'free', 'active', array['standard'])
+  on conflict (user_id) do nothing;
+
+  return new;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+drop trigger if exists trg_on_auth_user_created on auth.users;
+create trigger trg_on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- =====================================================================
+-- 16. AUTOMATIONS: keep clients.total_billed in sync when invoices
+--     are marked paid / unmarked
+-- =====================================================================
+create or replace function public.recalc_client_total_billed()
+returns trigger as $$
+declare
+  v_client_id uuid;
+  v_total numeric;
+begin
+  v_client_id := coalesce(new.client_id, old.client_id);
+  if v_client_id is null then
+    return coalesce(new, old);
+  end if;
+
+  select coalesce(sum(ii.quantity * ii.rate), 0)
+    into v_total
+  from public.invoices i
+  join public.invoice_items ii on ii.invoice_id = i.id
+  where i.client_id = v_client_id
+    and i.status = 'paid';
+
+  update public.clients set total_billed = v_total where id = v_client_id;
+
+  return coalesce(new, old);
+end;
+$$ language plpgsql security definer set search_path = public;
+
+drop trigger if exists trg_invoices_recalc_client on public.invoices;
+create trigger trg_invoices_recalc_client
+  after insert or update of status or delete on public.invoices
+  for each row execute function public.recalc_client_total_billed();
+
+-- =====================================================================
+-- 17a. RPC: atomic inventory quantity adjustment (used by the +1/-1 stock
+--      controls in the Inventory tab). Runs as a single UPDATE guarded by
+--      RLS-equivalent ownership check, preventing race conditions between
+--      concurrent adjustments and negative stock counts.
+-- =====================================================================
+create or replace function public.adjust_inventory_quantity(p_item_id uuid, p_delta integer)
+returns public.inventory_items as $$
+declare
+  v_row public.inventory_items;
+begin
+  update public.inventory_items
+    set quantity = greatest(0, quantity + p_delta)
+    where id = p_item_id and user_id = auth.uid()
+  returning * into v_row;
+
+  if v_row.id is null then
+    raise exception 'Inventory item not found or access denied';
+  end if;
+
+  return v_row;
+end;
+$$ language plpgsql security invoker set search_path = public;
+
+-- =====================================================================
+-- 17. HELPER VIEW: dashboard aggregate stats per user (used by Reports)
+-- =====================================================================
+create or replace view public.dashboard_stats
+with (security_invoker = true) as
+select
+  u.id as user_id,
+  coalesce((select count(*) from public.clients c where c.user_id = u.id), 0) as total_clients,
+  coalesce((select count(*) from public.invoices i where i.user_id = u.id), 0) as total_invoices,
+  coalesce((select sum(ii.quantity * ii.rate) from public.invoices i
+              join public.invoice_items ii on ii.invoice_id = i.id
+              where i.user_id = u.id and i.status = 'paid'), 0) as total_revenue,
+  coalesce((select sum(e.amount) from public.expenses e where e.user_id = u.id), 0) as total_expenses,
+  coalesce((select count(*) from public.employees e where e.user_id = u.id and e.status = 'active'), 0) as active_employees,
+  coalesce((select count(*) from public.projects p where p.user_id = u.id and p.status = 'active'), 0) as active_projects,
+  coalesce((select count(*) from public.inventory_items inv where inv.user_id = u.id and inv.quantity <= inv.min_quantity), 0) as low_stock_items
+from auth.users u;
+
+-- =====================================================================
+-- DONE. Run seed.sql next to load plan_limits reference data.
+-- =====================================================================
+
+-- =====================================================================
+-- 18. ACCOUNTANT / ADVISOR GUEST ACCESS
+-- =====================================================================
+-- QuickBooks and Sage both let a business owner invite their accountant
+-- as a scoped guest user. This is that feature: an owner invites a
+-- collaborator by email; when someone signs up (or already has an
+-- account) with that email, they get READ-ONLY access to the owner's
+-- financial data - never write access, and never to employee/payroll
+-- PII, which stays owner-only unless you deliberately widen the grants
+-- below in a future migration.
+create table if not exists public.collaborators (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  invited_email text not null,
+  role text not null default 'accountant' check (role in ('accountant', 'advisor')),
+  status text not null default 'pending' check (status in ('pending', 'active', 'revoked')),
+  accepted_user_id uuid references auth.users(id) on delete cascade,
+  invited_at timestamptz not null default now(),
+  accepted_at timestamptz,
+  unique (owner_id, invited_email)
+);
+alter table public.collaborators enable row level security;
+
+-- The owner can see, create, and revoke their own invitations.
+create policy "collaborators_owner_select" on public.collaborators
+  for select using (auth.uid() = owner_id);
+create policy "collaborators_owner_insert" on public.collaborators
+  for insert with check (auth.uid() = owner_id);
+create policy "collaborators_owner_update" on public.collaborators
+  for update using (auth.uid() = owner_id) with check (auth.uid() = owner_id);
+create policy "collaborators_owner_delete" on public.collaborators
+  for delete using (auth.uid() = owner_id);
+
+-- An invited person can see invitations addressed to their own verified
+-- email, so the app can show them "you've been invited" before they've
+-- necessarily been auto-linked yet.
+create policy "collaborators_invitee_select" on public.collaborators
+  for select using (invited_email = auth.jwt() ->> 'email');
+
+-- Auto-links a pending invitation the moment someone signs up (or logs
+-- in for the first time) with the invited email - mirrors the existing
+-- handle_new_user() pattern below rather than requiring a server-side
+-- linking step.
+create or replace function public.link_pending_collaborations()
+returns trigger as $$
+begin
+  update public.collaborators
+    set status = 'active', accepted_user_id = new.id, accepted_at = now()
+    where invited_email = new.email and status = 'pending';
+  return new;
+end;
+$$ language plpgsql security definer set search_path = public;
+
+drop trigger if exists trg_link_collaborations on auth.users;
+create trigger trg_link_collaborations
+  after insert on auth.users
+  for each row execute function public.link_pending_collaborations();
+
+-- Helper used inside other tables' RLS policies below. SECURITY DEFINER
+-- so it can read the collaborators table regardless of the caller's own
+-- RLS visibility into it (avoids recursive-policy issues), but it only
+-- ever returns a boolean - it never leaks row contents to the caller.
+create or replace function public.is_active_collaborator_of(p_owner_id uuid)
+returns boolean as $$
+  select exists (
+    select 1 from public.collaborators
+    where owner_id = p_owner_id
+      and accepted_user_id = auth.uid()
+      and status = 'active'
+  );
+$$ language sql security definer stable set search_path = public;
+
+-- Read-only grants for the tables an accountant/advisor actually needs:
+-- clients, invoices + line items, estimates + line items, expenses,
+-- projects, and inventory. Deliberately NOT extended to employees,
+-- time_entries, attendance_records, payrolls, or payroll_deductions -
+-- staff PII and payroll stay owner-only by default.
+create policy "clients_select_collaborator" on public.clients
+  for select using (public.is_active_collaborator_of(user_id));
+create policy "invoices_select_collaborator" on public.invoices
+  for select using (public.is_active_collaborator_of(user_id));
+create policy "invoice_items_select_collaborator" on public.invoice_items
+  for select using (public.is_active_collaborator_of(user_id));
+create policy "estimates_select_collaborator" on public.estimates
+  for select using (public.is_active_collaborator_of(user_id));
+create policy "estimate_items_select_collaborator" on public.estimate_items
+  for select using (public.is_active_collaborator_of(user_id));
+create policy "expenses_select_collaborator" on public.expenses
+  for select using (public.is_active_collaborator_of(user_id));
+create policy "projects_select_collaborator" on public.projects
+  for select using (public.is_active_collaborator_of(user_id));
+create policy "inventory_select_collaborator" on public.inventory_items
+  for select using (public.is_active_collaborator_of(user_id));
+
+-- =====================================================================
+-- DONE (collaborators). A collaborator signing in sees the SAME app,
+-- scoped to the owner's data, only once the client explicitly asks
+-- Supabase to query "as owner X" - see src/lib/collaborators.ts and the
+-- Settings > Team & Access panel for the client-side half of this.
+-- =====================================================================

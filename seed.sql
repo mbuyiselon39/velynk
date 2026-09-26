@@ -1,230 +1,143 @@
-// =====================================================================
-// VELYNK · CRUD SERVICE LAYER
-// =====================================================================
-// Thin, typed wrappers around Supabase queries for every business
-// entity in the app. Every function scopes queries to the current
-// authenticated user - Row Level Security on the database enforces
-// this server-side regardless, but scoping client-side too keeps
-// query plans efficient and payloads small.
-//
-// When Supabase is not configured (local-only/offline mode), every
-// function is a safe no-op that resolves immediately so calling code
-// never needs to branch on connection state.
-// =====================================================================
-import { supabase, isSupabaseConfigured } from './supabaseClient';
-import type {
-  ProfileRow, SubscriptionRow, ClientRow, InvoiceRow, InvoiceItemRow,
-  EstimateRow, EstimateItemRow, EmployeeRow, TimeEntryRow, AttendanceRecordRow,
-  PayrollRow, PayrollDeductionRow, ProjectRow, TaskRow, ExpenseRow,
-  InventoryItemRow, PlanLimitRow, DashboardStatsRow,
-} from './database.types';
+-- =====================================================================
+-- VELYNK · SEED DATA
+-- =====================================================================
+-- Safe to re-run (uses upsert semantics). Loads the three pricing tiers
+-- into plan_limits so the app can read live plan definitions from the
+-- database instead of hardcoding them client-side.
+-- =====================================================================
 
-// Table names are passed as plain strings in the generic CRUD factory below,
-// which is more flexible than Supabase's strict generated-table-union typing.
-// We intentionally relax to `any` at this single boundary so every call site
-// elsewhere in the app keeps full compile-time type safety via the exported
-// `Row` generics (ClientRow, InvoiceRow, etc).
-function requireClient(): any {
-  if (!supabase) throw new Error('Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.');
-  return supabase as any;
-}
+-- Free tier is MINIMAL by design: just enough to send a few invoices, then
+-- upgrade prompts kick in. This mirrors src/lib/plans.ts exactly.
+insert into public.plan_limits (
+  tier, display_name, price_zar, max_clients, max_employees, max_invoices,
+  max_projects, max_inventory_items, allow_recurring, allow_multi_currency,
+  allow_advanced_reports, allow_data_export, features
+) values
+(
+  'free', 'Free Tier', 0,
+  3,        -- max_clients
+  0,        -- max_employees (no payroll/time module on free tier)
+  5,        -- max_invoices per month (very restrictive - drives upgrades)
+  1,        -- max_projects
+  10,       -- max_inventory_items
+  false, false, false, true,
+  '[
+    "Basic invoicing (up to 3 active clients)",
+    "Up to 5 invoices / 3 estimates per month",
+    "Standard expense and income logging",
+    "2 free invoice templates",
+    "Local device storage (50 MB)",
+    "PDF & CSV export"
+  ]'::jsonb
+),
+(
+  'growth', 'Growth Plan', 89,
+  null,     -- unlimited clients
+  5,        -- up to 5 employees
+  null,     -- unlimited invoices
+  25,       -- up to 25 projects
+  250,      -- inventory slots
+  true, false, true, true,
+  '[
+    "Everything in Free, plus:",
+    "Unlimited clients, invoices & estimates",
+    "Time & Attendance + Payroll (up to 5 employees)",
+    "Automated recurring invoices & payment reminders",
+    "Custom branding & logo on invoices",
+    "Basic P&L and tax reports",
+    "7 premium invoice templates",
+    "Cloud sync + automated daily backups (5 GB)",
+    "GPS-verified clock in/out",
+    "Receipt photo capture"
+  ]'::jsonb
+),
+(
+  'pro', 'Pro / Enterprise', 119,
+  null, null, null, null, null,
+  true, true, true, true,
+  '[
+    "Everything in Growth, plus:",
+    "Unlimited employees, projects, clients & inventory",
+    "Advanced inventory tracking with low-stock alerts",
+    "Barcode scanning & SKU management",
+    "Multi-currency support with live FX rates",
+    "Advanced tax reporting (VAT, GST, Sales Tax)",
+    "Cash-flow forecasts & financial projections",
+    "One-click PDF / CSV / QuickBooks exports",
+    "API access for custom integrations",
+    "All 10 premium invoice templates",
+    "Priority support + dedicated account manager",
+    "Unlimited cloud storage"
+  ]'::jsonb
+)
+on conflict (tier) do update set
+  display_name = excluded.display_name,
+  price_zar = excluded.price_zar,
+  max_clients = excluded.max_clients,
+  max_employees = excluded.max_employees,
+  max_invoices = excluded.max_invoices,
+  max_projects = excluded.max_projects,
+  max_inventory_items = excluded.max_inventory_items,
+  allow_recurring = excluded.allow_recurring,
+  allow_multi_currency = excluded.allow_multi_currency,
+  allow_advanced_reports = excluded.allow_advanced_reports,
+  allow_data_export = excluded.allow_data_export,
+  features = excluded.features;
 
-async function currentUserId(): Promise<string | null> {
-  if (!supabase) return null;
-  const { data } = await supabase.auth.getUser();
-  return data.user?.id ?? null;
-}
+-- =====================================================================
+-- OPTIONAL: demo data generator for a given user id.
+-- Run manually after creating a test account, e.g.:
+--   select public.seed_demo_data('11111111-1111-1111-1111-111111111111');
+-- =====================================================================
+create or replace function public.seed_demo_data(p_user_id uuid)
+returns void as $$
+declare
+  v_client_1 uuid;
+  v_client_2 uuid;
+  v_invoice_1 uuid;
+  v_project_1 uuid;
+begin
+  insert into public.clients (user_id, name, company, email, phone, address)
+  values (p_user_id, 'Amara Okafor', 'Lagos Digital Co.', 'amara@lagosdigital.com', '+234 801 234 5678', '12 Marina Rd, Lagos')
+  returning id into v_client_1;
 
-// ---------------------------------------------------------------------
-// PROFILE
-// ---------------------------------------------------------------------
-export const profileApi = {
-  async get(): Promise<ProfileRow | null> {
-    if (!isSupabaseConfigured) return null;
-    const uid = await currentUserId();
-    if (!uid) return null;
-    const { data, error } = await requireClient().from('profiles').select('*').eq('id', uid).maybeSingle();
-    if (error) throw error;
-    return data;
-  },
-  async upsert(patch: Partial<ProfileRow>): Promise<ProfileRow | null> {
-    if (!isSupabaseConfigured) return null;
-    const uid = await currentUserId();
-    if (!uid) return null;
-    const { data, error } = await requireClient().from('profiles').upsert({ id: uid, ...patch }).select().single();
-    if (error) throw error;
-    return data;
-  },
-};
+  insert into public.clients (user_id, name, company, email, phone, address)
+  values (p_user_id, 'Liam Carter', 'Carter & Partners', 'liam@carterpartners.co.uk', '+44 20 7946 0958', '221B Baker Street, London')
+  returning id into v_client_2;
 
-// ---------------------------------------------------------------------
-// SUBSCRIPTION / PLAN
-// ---------------------------------------------------------------------
-export const subscriptionApi = {
-  async get(): Promise<SubscriptionRow | null> {
-    if (!isSupabaseConfigured) return null;
-    const uid = await currentUserId();
-    if (!uid) return null;
-    const { data, error } = await requireClient().from('subscriptions').select('*').eq('user_id', uid).maybeSingle();
-    if (error) throw error;
-    return data;
-  },
-  async setTier(tier: SubscriptionRow['tier'], unlockedTemplates: string[]): Promise<SubscriptionRow | null> {
-    if (!isSupabaseConfigured) return null;
-    const uid = await currentUserId();
-    if (!uid) return null;
-    const { data, error } = await requireClient()
-      .from('subscriptions')
-      .upsert({ user_id: uid, tier, unlocked_templates: unlockedTemplates, status: 'active' })
-      .select()
-      .single();
-    if (error) throw error;
-    return data;
-  },
-  async listPlans(): Promise<PlanLimitRow[]> {
-    if (!isSupabaseConfigured) return [];
-    const { data, error } = await requireClient().from('plan_limits').select('*');
-    if (error) throw error;
-    return data ?? [];
-  },
-};
+  insert into public.invoices (user_id, client_id, number, date, due_date, status, notes)
+  values (p_user_id, v_client_1, 'INV-2025-001', current_date - 14, current_date + 16, 'paid', 'Thank you for your business!')
+  returning id into v_invoice_1;
 
-// ---------------------------------------------------------------------
-// GENERIC CRUD FACTORY
-// ---------------------------------------------------------------------
-function makeCrud<Row extends { id: string; user_id: string }>(table: string) {
-  return {
-    async list(orderBy = 'created_at', ascending = false): Promise<Row[]> {
-      if (!isSupabaseConfigured) return [];
-      const uid = await currentUserId();
-      if (!uid) return [];
-      const { data, error } = await requireClient()
-        .from(table)
-        .select('*')
-        .eq('user_id', uid)
-        .order(orderBy, { ascending });
-      if (error) throw error;
-      return (data ?? []) as unknown as Row[];
-    },
-    async create(payload: Partial<Row>): Promise<Row | null> {
-      if (!isSupabaseConfigured) return null;
-      const uid = await currentUserId();
-      if (!uid) return null;
-      const { data, error } = await requireClient()
-        .from(table)
-        .insert({ ...payload, user_id: uid })
-        .select()
-        .single();
-      if (error) throw error;
-      return data as unknown as Row;
-    },
-    async update(id: string, patch: Partial<Row>): Promise<Row | null> {
-      if (!isSupabaseConfigured) return null;
-      const uid = await currentUserId();
-      if (!uid) return null;
-      const { data, error } = await requireClient()
-        .from(table)
-        .update(patch)
-        .eq('id', id)
-        .eq('user_id', uid)
-        .select()
-        .single();
-      if (error) throw error;
-      return data as unknown as Row;
-    },
-    async remove(id: string): Promise<void> {
-      if (!isSupabaseConfigured) return;
-      const uid = await currentUserId();
-      if (!uid) return;
-      const { error } = await requireClient().from(table).delete().eq('id', id).eq('user_id', uid);
-      if (error) throw error;
-    },
-  };
-}
+  insert into public.invoice_items (invoice_id, user_id, description, quantity, rate, tax_rate)
+  values
+    (v_invoice_1, p_user_id, 'Brand identity design', 1, 1800, 0),
+    (v_invoice_1, p_user_id, 'Website build (5 pages)', 1, 3200, 15);
 
-// ---------------------------------------------------------------------
-// ENTITY APIS
-// ---------------------------------------------------------------------
-export const clientsApi = makeCrud<ClientRow>('clients');
-export const invoicesApi = makeCrud<InvoiceRow>('invoices');
-export const invoiceItemsApi = makeCrud<InvoiceItemRow>('invoice_items');
-export const estimatesApi = makeCrud<EstimateRow>('estimates');
-export const estimateItemsApi = makeCrud<EstimateItemRow>('estimate_items');
-export const employeesApi = makeCrud<EmployeeRow>('employees');
-export const timeEntriesApi = makeCrud<TimeEntryRow>('time_entries');
-export const attendanceApi = makeCrud<AttendanceRecordRow>('attendance_records');
-export const payrollsApi = makeCrud<PayrollRow>('payrolls');
-export const payrollDeductionsApi = makeCrud<PayrollDeductionRow>('payroll_deductions');
-export const projectsApi = makeCrud<ProjectRow>('projects');
-export const tasksApi = makeCrud<TaskRow>('tasks');
-export const expensesApi = makeCrud<ExpenseRow>('expenses');
-export const inventoryApi = makeCrud<InventoryItemRow>('inventory_items');
+  insert into public.invoices (user_id, client_id, number, date, due_date, status, notes)
+  values (p_user_id, v_client_2, 'INV-2025-002', current_date - 3, current_date + 27, 'sent', 'Net 30 terms');
 
-// ---------------------------------------------------------------------
-// COMPOSITE OPERATIONS (multi-table transactions done client-side via
-// sequential calls - Postgres FK cascades handle cleanup on delete)
-// ---------------------------------------------------------------------
-export const invoiceCompositeApi = {
-  /** Creates an invoice header row plus all of its line items in one call. */
-  async createWithItems(
-    invoice: Partial<InvoiceRow>,
-    items: Array<Partial<InvoiceItemRow>>
-  ): Promise<{ invoice: InvoiceRow; items: InvoiceItemRow[] } | null> {
-    if (!isSupabaseConfigured) return null;
-    const created = await invoicesApi.create(invoice);
-    if (!created) return null;
-    const uid = await currentUserId();
-    const rows = items.map((it, idx) => ({ ...it, invoice_id: created.id, user_id: uid!, position: idx }));
-    const { data, error } = await requireClient().from('invoice_items').insert(rows).select();
-    if (error) throw error;
-    return { invoice: created, items: (data ?? []) as unknown as InvoiceItemRow[] };
-  },
+  insert into public.projects (user_id, client_id, name, description, budget, spent, status, priority)
+  values (p_user_id, v_client_1, 'Lagos Digital Rebrand', 'Full brand refresh + new marketing site', 8000, 3200, 'active', 'high')
+  returning id into v_project_1;
 
-  /** Marks an invoice paid; a DB trigger recalculates clients.total_billed automatically. */
-  async markPaid(id: string): Promise<InvoiceRow | null> {
-    return invoicesApi.update(id, { status: 'paid', paid_at: new Date().toISOString() } as Partial<InvoiceRow>);
-  },
-};
+  insert into public.tasks (project_id, user_id, name, status, priority, estimated_hours, logged_hours)
+  values
+    (v_project_1, p_user_id, 'Logo concepts', 'done', 'high', 8, 9),
+    (v_project_1, p_user_id, 'Homepage wireframes', 'in-progress', 'medium', 12, 6),
+    (v_project_1, p_user_id, 'Copywriting pass', 'todo', 'low', 6, 0);
 
-export const inventoryCompositeApi = {
-  /** Atomically adjusts stock quantity up or down (used by the +1 / -1 controls). */
-  async adjustQuantity(id: string, delta: number): Promise<InventoryItemRow | null> {
-    if (!isSupabaseConfigured) return null;
-    const uid = await currentUserId();
-    if (!uid) return null;
-    const { data, error } = await requireClient().rpc('adjust_inventory_quantity' as never, {
-      p_item_id: id,
-      p_delta: delta,
-    } as never);
-    if (error) {
-      // Fallback if the RPC helper hasn't been created: read-then-write.
-      const { data: current } = await requireClient().from('inventory_items').select('quantity').eq('id', id).eq('user_id', uid).single();
-      const nextQty = Math.max(0, (current?.quantity ?? 0) + delta);
-      return inventoryApi.update(id, { quantity: nextQty } as Partial<InventoryItemRow>);
-    }
-    return data as unknown as InventoryItemRow;
-  },
-};
+  insert into public.expenses (user_id, category, amount, date, description, status)
+  values
+    (p_user_id, 'Software', 49.99, current_date - 5, 'Design tool subscription', 'approved'),
+    (p_user_id, 'Travel', 120.00, current_date - 2, 'Client site visit', 'pending');
 
-export const taskCompositeApi = {
-  /** Updates a task's status/progress and rolls the logged hours into project.spent tracking. */
-  async updateStatus(taskId: string, status: TaskRow['status'], loggedHours?: number): Promise<TaskRow | null> {
-    const patch: Partial<TaskRow> = { status };
-    if (loggedHours !== undefined) patch.logged_hours = loggedHours;
-    return tasksApi.update(taskId, patch);
-  },
-};
+  insert into public.inventory_items (user_id, name, sku, category, quantity, min_quantity, unit_price, cost_price)
+  values
+    (p_user_id, 'Branded USB Drives', 'SKU-1001', 'Marketing', 42, 20, 8.50, 3.10),
+    (p_user_id, 'Presentation Folders', 'SKU-1002', 'Office Supplies', 6, 15, 2.75, 1.05);
 
-// ---------------------------------------------------------------------
-// DASHBOARD AGGREGATE (reads the `dashboard_stats` SQL view)
-// ---------------------------------------------------------------------
-export const dashboardApi = {
-  async getStats(): Promise<DashboardStatsRow | null> {
-    if (!isSupabaseConfigured) return null;
-    const uid = await currentUserId();
-    if (!uid) return null;
-    const { data, error } = await requireClient().from('dashboard_stats').select('*').eq('user_id', uid).maybeSingle();
-    if (error) throw error;
-    return data;
-  },
-};
+  insert into public.employees (user_id, name, email, position, department, pay_type, hourly_rate, status)
+  values (p_user_id, 'Zanele Dlamini', 'zanele@velynk.demo', 'Project Coordinator', 'Operations', 'hourly', 28.50, 'active');
+end;
+$$ language plpgsql security definer set search_path = public;

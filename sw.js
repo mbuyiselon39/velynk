@@ -1,82 +1,36 @@
-// =====================================================================
-// VELYNK · NATURAL LANGUAGE AI INVOICE GENERATION PIPELINE
-// =====================================================================
-// Mapped as a Cloudflare Pages Function at /api/ai-generate.
-// Edge-native, runs on the V8 runtime engine with zero Node.js native filesystem access.
-// Converts raw prompt texts like "Bill ABC Corp R4500 for copywriting..."
-// into structured Velynk invoice and client data payloads.
-// =====================================================================
+const CACHE_NAME = 'velynk-cache-v1';
+const CORE_ASSETS = ['/', '/manifest.json', '/icons/icon-512.png'];
 
-export async function onRequestPost(context: any): Promise<Response> {
-  const { request, env } = context;
+self.addEventListener('install', (event) => {
+  self.skipWaiting();
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).catch(() => {})
+  );
+});
 
-  try {
-    const { promptText } = await request.json();
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
 
-    if (!promptText || !promptText.trim()) {
-      return new Response(JSON.stringify({ success: false, error: 'Empty prompt text provided' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' }
-      });
-    }
-
-    const apiKey = env.GEMINI_API_KEY || 'AIzaSyFakeKeyPlaceholder_PleaseReplaceInCloudflareConsole';
-
-    // Call Gemini 1.5 Flash via standard fetch to extract structured fields.
-    // Extremely lightweight, edge-compatible.
-    const aiInferenceResponse = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{
-            parts: [{
-              text: `You are Velynk AI, a world-class financial assistant. Convert this user request into a structured invoice and customer profile: "${promptText}". 
-                     Return ONLY a valid, raw JSON dictionary. Do not wrap in markdown code blocks. 
-                     The JSON must contain these exact keys:
-                     - "clientName" (string, default "New Client")
-                     - "companyName" (string, default "")
-                     - "email" (string, default "")
-                     - "address" (string, default "")
-                     - "currency" (string, ISO 3-letter, default "ZAR")
-                     - "notes" (string, friendly payment instructions/thank you note)
-                     - "items" (list of dictionaries, each containing:
-                          - "description" (string, e.g. "Copywriting services")
-                          - "quantity" (number, default 1)
-                          - "rate" (number, default 0)
-                          - "taxRate" (number, default 15)
-                          - "unit" (string, default "hr")
-                       )`
-            }]
-          }]
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      const network = fetch(event.request)
+        .then((response) => {
+          if (response && response.status === 200 && response.type === 'basic') {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return response;
         })
-      }
-    );
-
-    if (!aiInferenceResponse.ok) {
-      const errText = await aiInferenceResponse.text();
-      throw new Error(`AI inference API returned status ${aiInferenceResponse.status}: ${errText}`);
-    }
-
-    const aiDataText = await aiInferenceResponse.json();
-    const rawText = aiDataText.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-    const cleanJsonString = rawText.replace(/```json|```/g, '').trim();
-    const parsedInvoiceData = JSON.parse(cleanJsonString);
-
-    return new Response(JSON.stringify({
-      success: true,
-      data: parsedInvoiceData
-    }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' }
-    });
-
-  } catch (error: any) {
-    console.error('AI Generator Pipeline breakdown:', error);
-    return new Response(JSON.stringify({ success: false, error: error.message }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' }
-    });
-  }
-}
+        .catch(() => cached);
+      return cached || network;
+    })
+  );
+});

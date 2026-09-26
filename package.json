@@ -1,28 +1,37 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { Database } from './database.types';
-
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-
-/**
- * Velynk runs in two modes:
- *  - "Connected" mode: VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY are set
- *    (e.g. via Cloudflare Pages environment variables). Full multi-tenant
- *    auth + Postgres persistence with Row Level Security is used.
- *  - "Local" mode: no env vars configured. The app runs 100% offline using
- *    localStorage only, exactly as a privacy-first local tool should.
- *
- * This lets the exact same codebase ship as a zero-backend privacy tool
- * AND a production-grade authenticated SaaS, depending on deployment.
- */
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
-
-export const supabase: SupabaseClient<Database> | null = isSupabaseConfigured
-  ? createClient<Database>(supabaseUrl as string, supabaseAnonKey as string, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
-      },
-    })
-  : null;
+{
+  "name": "react-vite-tailwind",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.109.0",
+    "@types/html2pdf.js": "^0.10.0",
+    "clsx": "2.1.1",
+    "date-fns": "^4.1.0",
+    "html2pdf.js": "^0.10.1",
+    "lucide-react": "^0.486.0",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "recharts": "^2.15.3",
+    "tailwind-merge": "3.4.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.1.17",
+    "@types/node": "22.19.17",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "5.1.1",
+    "tailwindcss": "4.1.17",
+    "typescript": "5.9.3",
+    "vite": "7.3.2",
+    "vite-plugin-singlefile": "2.3.0"
+  }
+}

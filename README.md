@@ -1,81 +1,100 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import type { User, Session } from '@supabase/supabase-js';
-import { supabase, isSupabaseConfigured } from './supabaseClient';
+# Velynk - Production Backend (Supabase + Cloudflare Pages)
 
-interface AuthContextValue {
-  user: User | null;
-  session: Session | null;
-  loading: boolean;
-  isConfigured: boolean;
-  signUp: (email: string, password: string, businessName: string) => Promise<{ error: string | null }>;
-  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
-  signOut: () => Promise<void>;
-  resetPassword: (email: string) => Promise<{ error: string | null }>;
-}
+This folder contains the complete, production-ready database layer for Velynk.
 
-const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+## 1. Create your Supabase project
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(isSupabaseConfigured);
+1. Go to [supabase.com](https://supabase.com) and create a new project.
+2. Open **SQL Editor** in the Supabase dashboard.
+3. Paste the contents of `schema.sql` and run it. This creates:
+   - All tables (profiles, subscriptions, clients, invoices, invoice_items,
+     estimates, estimate_items, employees, time_entries, attendance_records,
+     payrolls, payroll_deductions, projects, tasks, expenses,
+     inventory_items, audit_logs, plan_limits)
+   - Every enum type used by the app
+   - **Row Level Security (RLS)** on every business-data table, scoped to
+     `auth.uid() = user_id` - a user can only ever read/write their own rows
+   - Triggers: `updated_at` maintenance, new-user bootstrap
+     (auto-creates a `profiles` row + a `free` subscription the moment
+     someone signs up), automatic `clients.total_billed` recalculation
+     when invoices are paid, and audit logging on sensitive tables
+   - A `dashboard_stats` view for fast aggregate reads on the Dashboard tab
+4. Paste and run `seed.sql`. This loads the three pricing tiers into
+   `plan_limits` (Free / Growth / Pro) and defines an optional
+   `seed_demo_data(user_id)` helper you can call for any test account.
 
-  useEffect(() => {
-    if (!supabase) {
-      setLoading(false);
-      return;
-    }
+## 2. Configure authentication
 
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setUser(data.session?.user ?? null);
-      setLoading(false);
-    });
+In **Authentication -> Providers**, email/password sign-up is enabled by
+default. You can additionally enable Google/GitHub/Magic Link if desired -
+no schema changes are required, since `handle_new_user()` fires for any
+provider.
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      setSession(newSession);
-      setUser(newSession?.user ?? null);
-    });
+In **Authentication -> URL Configuration**, set your production URL
+(your Cloudflare Pages domain) as the Site URL and add it to the redirect
+allow-list.
 
-    return () => listener.subscription.unsubscribe();
-  }, []);
+## 3. Get your API keys
 
-  const signUp: AuthContextValue['signUp'] = async (email, password, businessName) => {
-    if (!supabase) return { error: 'Supabase is not configured for this deployment.' };
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { business_name: businessName } },
-    });
-    return { error: error?.message ?? null };
-  };
+In **Project Settings -> API**, copy:
+- `Project URL` -> `VITE_SUPABASE_URL`
+- `anon public` key -> `VITE_SUPABASE_ANON_KEY`
 
-  const signIn: AuthContextValue['signIn'] = async (email, password) => {
-    if (!supabase) return { error: 'Supabase is not configured for this deployment.' };
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return { error: error?.message ?? null };
-  };
+**Never expose your `service_role` key in client code.** The app only ever
+uses the `anon` key, and RLS policies do the rest of the security work.
 
-  const signOut = async () => {
-    if (!supabase) return;
-    await supabase.auth.signOut();
-  };
+## 4. Deploy to Cloudflare Pages
 
-  const resetPassword: AuthContextValue['resetPassword'] = async (email) => {
-    if (!supabase) return { error: 'Supabase is not configured for this deployment.' };
-    const { error } = await supabase.auth.resetPasswordForEmail(email);
-    return { error: error?.message ?? null };
-  };
+1. Push this repository to GitHub/GitLab.
+2. In the Cloudflare dashboard: **Workers & Pages -> Create -> Pages ->
+   Connect to Git**.
+3. Build settings:
+   - Build command: `npm run build`
+   - Build output directory: `dist`
+4. Under **Settings -> Environment variables**, add:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+5. Deploy. Cloudflare will rebuild on every push to your main branch.
 
-  return (
-    <AuthContext.Provider value={{ user, session, loading, isConfigured: isSupabaseConfigured, signUp, signIn, signOut, resetPassword }}>
-      {children}
-    </AuthContext.Provider>
-  );
-}
+The app auto-detects these environment variables at build time
+(`src/lib/supabaseClient.ts`). If they are not present, Velynk gracefully
+falls back to 100%-local mode (localStorage only, no account required) -
+so the same codebase works both as a private local-only PWA and as a
+fully authenticated, multi-tenant SaaS backed by Postgres.
 
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used within an AuthProvider');
-  return ctx;
-}
+## 5. Security model summary
+
+| Layer | Mechanism |
+|---|---|
+| Transport | HTTPS enforced by Supabase + Cloudflare |
+| AuthN | Supabase Auth (email/password, magic link, OAuth) |
+| AuthZ | Postgres Row Level Security on every table, `auth.uid() = user_id` |
+| Secrets | Only the `anon` public key ships to the browser; RLS prevents misuse |
+| Auditing | `audit_logs` table records insert/update/delete on invoices, payroll, inventory |
+| Data isolation | Every business table is namespaced by `user_id`; no cross-tenant queries are possible even with a compromised client |
+
+## 6. Extending the schema
+
+All child tables (`invoice_items`, `estimate_items`, `tasks`,
+`payroll_deductions`) are denormalized with their own `user_id` for
+fast RLS checks without joins. If you add new tables, follow the same
+pattern:
+
+```sql
+create table public.my_table (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  -- ...your columns
+);
+
+alter table public.my_table enable row level security;
+
+create policy "my_table_select_own" on public.my_table
+  for select using (auth.uid() = user_id);
+create policy "my_table_insert_own" on public.my_table
+  for insert with check (auth.uid() = user_id);
+create policy "my_table_update_own" on public.my_table
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "my_table_delete_own" on public.my_table
+  for delete using (auth.uid() = user_id);
+```

@@ -1,0 +1,5 @@
+# SPA fallback for Cloudflare Pages: any path not matched by a static
+# asset or a /api/* function (e.g. /invoice/<token> for the public
+# Client Portal link) falls back to index.html, and main.tsx decides
+# what to render client-side based on window.location.pathname.
+/*    /index.html   200

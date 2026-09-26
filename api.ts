@@ -1,259 +1,288 @@
-import { useEffect, useRef, useState } from 'react';
-import { CheckCircle, Loader2, ShieldCheck } from 'lucide-react';
-
-// ============================================================================
-// VELYNK - PayPal Checkout Button (Smart Payment Buttons v2)
-// ============================================================================
-// This component renders official PayPal buttons directly under a paid plan
-// card. When the user completes payment, the `onSuccess` callback fires and
-// the parent (SettingsSection) upgrades the account to the purchased tier.
+// =====================================================================
+// VELYNK · CRUD SERVICE LAYER
+// =====================================================================
+// Thin, typed wrappers around Supabase queries for every business
+// entity in the app. Every function scopes queries to the current
+// authenticated user - Row Level Security on the database enforces
+// this server-side regardless, but scoping client-side too keeps
+// query plans efficient and payloads small.
 //
-// -----  YOUR PAYPAL CREDENTIALS  --------------------------------------------
-//   1. Log in to https://developer.paypal.com/dashboard
-//   2. Create a REST API app - copy the *Client ID*
-//   3. Paste it into `.env.local` (Vite):
-//         VITE_PAYPAL_CLIENT_ID="AeXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
-//         VITE_PAYPAL_CURRENCY="ZAR"      # optional, defaults to plan currency
-//         VITE_PAYPAL_ENV="sandbox"       # or "live" when you go into production
-//   4. In production (Cloudflare Pages), add the same variables under
-//         Pages > Settings > Environment variables.
-//
-// If VITE_PAYPAL_CLIENT_ID is missing we render a hard-coded placeholder
-// string ("PASTE_YOUR_PAYPAL_CLIENT_ID_HERE") so you get a loud error in
-// the console and the checkout button will not appear.
-// ============================================================================
+// When Supabase is not configured (local-only/offline mode), every
+// function is a safe no-op that resolves immediately so calling code
+// never needs to branch on connection state.
+// =====================================================================
+import { supabase, isSupabaseConfigured } from './supabaseClient';
+import type {
+  ProfileRow, SubscriptionRow, ClientRow, InvoiceRow, InvoiceItemRow,
+  EstimateRow, EstimateItemRow, EmployeeRow, TimeEntryRow, AttendanceRecordRow,
+  PayrollRow, PayrollDeductionRow, ProjectRow, TaskRow, ExpenseRow,
+  InventoryItemRow, PlanLimitRow, DashboardStatsRow,
+} from './database.types';
 
-// Read from Vite env at build time, with an obvious fallback string.
-const PAYPAL_CLIENT_ID: string =
-  (import.meta.env.VITE_PAYPAL_CLIENT_ID as string | undefined) ||
-  'PASTE_YOUR_PAYPAL_CLIENT_ID_HERE';
-
-const PAYPAL_ENV: 'sandbox' | 'live' =
-  ((import.meta.env.VITE_PAYPAL_ENV as string | undefined) === 'live'
-    ? 'live'
-    : 'sandbox');
-
-// Global promise so the SDK <script> is only ever loaded once, even if
-// multiple PayPalCheckout instances mount at the same time.
-let sdkPromise: Promise<any> | null = null;
-
-function loadPayPalSdk(currency: string): Promise<any> {
-  if (typeof window === 'undefined') return Promise.reject(new Error('SSR'));
-  const w = window as any;
-  if (w.paypal) return Promise.resolve(w.paypal);
-  if (sdkPromise) return sdkPromise;
-
-  sdkPromise = new Promise((resolve, reject) => {
-    // Vault + subscription-friendly SDK params. `intent=capture` gives us
-    // one-off payments (safer default). Swap to `subscription` if you set
-    // up a real PayPal billing plan later.
-    const params = new URLSearchParams({
-      'client-id': PAYPAL_CLIENT_ID,
-      currency,
-      intent: 'capture',
-      components: 'buttons',
-      'enable-funding': 'card',
-      'disable-funding': 'credit,paylater',
-    });
-
-    const script = document.createElement('script');
-    script.src = `https://www.paypal.com/sdk/js?${params.toString()}`;
-    script.async = true;
-    script.dataset.env = PAYPAL_ENV;
-    script.onload = () => resolve((window as any).paypal);
-    script.onerror = () => {
-      sdkPromise = null;
-      reject(new Error('Failed to load PayPal SDK - check your internet connection or Client ID.'));
-    };
-    document.head.appendChild(script);
-  });
-
-  return sdkPromise;
+// Table names are passed as plain strings in the generic CRUD factory below,
+// which is more flexible than Supabase's strict generated-table-union typing.
+// We intentionally relax to `any` at this single boundary so every call site
+// elsewhere in the app keeps full compile-time type safety via the exported
+// `Row` generics (ClientRow, InvoiceRow, etc).
+function requireClient(): any {
+  if (!supabase) throw new Error('Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.');
+  return supabase as any;
 }
 
-export interface PayPalCheckoutProps {
-  /** Amount to charge (e.g. 89 for ZAR 89). */
-  amount: number;
-  /** ISO 4217 currency code shown to PayPal (e.g. "ZAR", "USD"). */
-  currency: string;
-  /** Human-readable plan name for the payment description (e.g. "Growth Plan"). */
-  planName: string;
-  /** Fires the moment PayPal confirms a successful capture. */
-  onSuccess: (details: { orderID: string; payerName: string; email: string }) => void;
-  /** Optional: fires when the user closes the popup without paying. */
-  onCancel?: () => void;
-  /** Optional: fires on any PayPal-side error. */
-  onError?: (err: unknown) => void;
-  /** Optional: 'dark' inverts the wrapper text for dark plan cards (e.g. Pro). */
-  variant?: 'light' | 'dark';
+async function currentUserId(): Promise<string | null> {
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getUser();
+  return data.user?.id ?? null;
 }
 
-export default function PayPalCheckout({
-  amount,
-  currency,
-  planName,
-  onSuccess,
-  onCancel,
-  onError,
-  variant = 'light',
-}: PayPalCheckoutProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'paying' | 'success' | 'error'>('loading');
-  const [errorMsg, setErrorMsg] = useState<string>('');
+// ---------------------------------------------------------------------
+// PROFILE
+// ---------------------------------------------------------------------
+export const profileApi = {
+  async get(): Promise<ProfileRow | null> {
+    if (!isSupabaseConfigured) return null;
+    const uid = await currentUserId();
+    if (!uid) return null;
+    const { data, error } = await requireClient().from('profiles').select('*').eq('id', uid).maybeSingle();
+    if (error) throw error;
+    return data;
+  },
+  async upsert(patch: Partial<ProfileRow>): Promise<ProfileRow | null> {
+    if (!isSupabaseConfigured) return null;
+    const uid = await currentUserId();
+    if (!uid) return null;
+    const { data, error } = await requireClient().from('profiles').upsert({ id: uid, ...patch }).select().single();
+    if (error) throw error;
+    return data;
+  },
+};
 
-  // Guard against missing credentials up front - PayPal will silently 401
-  // otherwise, which is a confusing UX.
-  const missingCreds = PAYPAL_CLIENT_ID === 'PASTE_YOUR_PAYPAL_CLIENT_ID_HERE';
+// ---------------------------------------------------------------------
+// SUBSCRIPTION / PLAN
+// ---------------------------------------------------------------------
+export const subscriptionApi = {
+  async get(): Promise<SubscriptionRow | null> {
+    if (!isSupabaseConfigured) return null;
+    const uid = await currentUserId();
+    if (!uid) return null;
+    const { data, error } = await requireClient().from('subscriptions').select('*').eq('user_id', uid).maybeSingle();
+    if (error) throw error;
+    return data;
+  },
+  async setTier(tier: SubscriptionRow['tier'], unlockedTemplates: string[]): Promise<SubscriptionRow | null> {
+    if (!isSupabaseConfigured) return null;
+    const uid = await currentUserId();
+    if (!uid) return null;
+    const { data, error } = await requireClient()
+      .from('subscriptions')
+      .upsert({ user_id: uid, tier, unlocked_templates: unlockedTemplates, status: 'active' })
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  },
+  async listPlans(): Promise<PlanLimitRow[]> {
+    if (!isSupabaseConfigured) return [];
+    const { data, error } = await requireClient().from('plan_limits').select('*');
+    if (error) throw error;
+    return data ?? [];
+  },
+};
 
-  useEffect(() => {
-    if (missingCreds) {
-      setStatus('error');
-      setErrorMsg('PayPal Client ID is not set. Add VITE_PAYPAL_CLIENT_ID to your environment.');
-      return;
+// ---------------------------------------------------------------------
+// GENERIC CRUD FACTORY
+// ---------------------------------------------------------------------
+function makeCrud<Row extends { id: string; user_id: string }>(table: string) {
+  return {
+    async list(orderBy = 'created_at', ascending = false): Promise<Row[]> {
+      if (!isSupabaseConfigured) return [];
+      const uid = await currentUserId();
+      if (!uid) return [];
+      const { data, error } = await requireClient()
+        .from(table)
+        .select('*')
+        .eq('user_id', uid)
+        .order(orderBy, { ascending });
+      if (error) throw error;
+      return (data ?? []) as unknown as Row[];
+    },
+    async create(payload: Partial<Row>): Promise<Row | null> {
+      if (!isSupabaseConfigured) return null;
+      const uid = await currentUserId();
+      if (!uid) return null;
+      const { data, error } = await requireClient()
+        .from(table)
+        .insert({ ...payload, user_id: uid })
+        .select()
+        .single();
+      if (error) throw error;
+      return data as unknown as Row;
+    },
+    async update(id: string, patch: Partial<Row>): Promise<Row | null> {
+      if (!isSupabaseConfigured) return null;
+      const uid = await currentUserId();
+      if (!uid) return null;
+      const { data, error } = await requireClient()
+        .from(table)
+        .update(patch)
+        .eq('id', id)
+        .eq('user_id', uid)
+        .select()
+        .single();
+      if (error) throw error;
+      return data as unknown as Row;
+    },
+    async remove(id: string): Promise<void> {
+      if (!isSupabaseConfigured) return;
+      const uid = await currentUserId();
+      if (!uid) return;
+      const { error } = await requireClient().from(table).delete().eq('id', id).eq('user_id', uid);
+      if (error) throw error;
+    },
+  };
+}
+
+// ---------------------------------------------------------------------
+// COLLABORATORS (accountant / advisor guest access)
+// ---------------------------------------------------------------------
+export interface CollaboratorRow {
+  id: string;
+  owner_id: string;
+  invited_email: string;
+  role: 'accountant' | 'advisor';
+  status: 'pending' | 'active' | 'revoked';
+  accepted_user_id: string | null;
+  invited_at: string;
+  accepted_at: string | null;
+}
+
+export const collaboratorsApi = {
+  async list(): Promise<CollaboratorRow[]> {
+    if (!isSupabaseConfigured) return [];
+    const uid = await currentUserId();
+    if (!uid) return [];
+    const { data, error } = await requireClient()
+      .from('collaborators')
+      .select('*')
+      .eq('owner_id', uid)
+      .order('invited_at', { ascending: false });
+    if (error) throw error;
+    return (data ?? []) as CollaboratorRow[];
+  },
+  async invite(email: string, role: 'accountant' | 'advisor' = 'accountant'): Promise<CollaboratorRow | null> {
+    if (!isSupabaseConfigured) return null;
+    const uid = await currentUserId();
+    if (!uid) return null;
+    const { data, error } = await requireClient()
+      .from('collaborators')
+      .upsert({ owner_id: uid, invited_email: email.trim().toLowerCase(), role, status: 'pending' }, { onConflict: 'owner_id,invited_email' })
+      .select()
+      .single();
+    if (error) throw error;
+    return data as CollaboratorRow;
+  },
+  async revoke(id: string): Promise<void> {
+    if (!isSupabaseConfigured) return;
+    const uid = await currentUserId();
+    if (!uid) return;
+    const { error } = await requireClient().from('collaborators').update({ status: 'revoked' }).eq('id', id).eq('owner_id', uid);
+    if (error) throw error;
+  },
+  /** Businesses the CURRENT user has been invited into and accepted - lets a collaborator see which owners they can view. */
+  async myAcceptedInvitations(): Promise<CollaboratorRow[]> {
+    if (!isSupabaseConfigured) return [];
+    const { data, error } = await requireClient()
+      .from('collaborators')
+      .select('*')
+      .eq('status', 'active');
+    if (error) throw error;
+    return (data ?? []) as CollaboratorRow[];
+  },
+};
+
+// ---------------------------------------------------------------------
+// ENTITY APIS
+// ---------------------------------------------------------------------
+export const clientsApi = makeCrud<ClientRow>('clients');
+export const invoicesApi = makeCrud<InvoiceRow>('invoices');
+export const invoiceItemsApi = makeCrud<InvoiceItemRow>('invoice_items');
+export const estimatesApi = makeCrud<EstimateRow>('estimates');
+export const estimateItemsApi = makeCrud<EstimateItemRow>('estimate_items');
+export const employeesApi = makeCrud<EmployeeRow>('employees');
+export const timeEntriesApi = makeCrud<TimeEntryRow>('time_entries');
+export const attendanceApi = makeCrud<AttendanceRecordRow>('attendance_records');
+export const payrollsApi = makeCrud<PayrollRow>('payrolls');
+export const payrollDeductionsApi = makeCrud<PayrollDeductionRow>('payroll_deductions');
+export const projectsApi = makeCrud<ProjectRow>('projects');
+export const tasksApi = makeCrud<TaskRow>('tasks');
+export const expensesApi = makeCrud<ExpenseRow>('expenses');
+export const inventoryApi = makeCrud<InventoryItemRow>('inventory_items');
+
+// ---------------------------------------------------------------------
+// COMPOSITE OPERATIONS (multi-table transactions done client-side via
+// sequential calls - Postgres FK cascades handle cleanup on delete)
+// ---------------------------------------------------------------------
+export const invoiceCompositeApi = {
+  /** Creates an invoice header row plus all of its line items in one call. */
+  async createWithItems(
+    invoice: Partial<InvoiceRow>,
+    items: Array<Partial<InvoiceItemRow>>
+  ): Promise<{ invoice: InvoiceRow; items: InvoiceItemRow[] } | null> {
+    if (!isSupabaseConfigured) return null;
+    const created = await invoicesApi.create(invoice);
+    if (!created) return null;
+    const uid = await currentUserId();
+    const rows = items.map((it, idx) => ({ ...it, invoice_id: created.id, user_id: uid!, position: idx }));
+    const { data, error } = await requireClient().from('invoice_items').insert(rows).select();
+    if (error) throw error;
+    return { invoice: created, items: (data ?? []) as unknown as InvoiceItemRow[] };
+  },
+
+  /** Marks an invoice paid; a DB trigger recalculates clients.total_billed automatically. */
+  async markPaid(id: string): Promise<InvoiceRow | null> {
+    return invoicesApi.update(id, { status: 'paid', paid_at: new Date().toISOString() } as Partial<InvoiceRow>);
+  },
+};
+
+export const inventoryCompositeApi = {
+  /** Atomically adjusts stock quantity up or down (used by the +1 / -1 controls). */
+  async adjustQuantity(id: string, delta: number): Promise<InventoryItemRow | null> {
+    if (!isSupabaseConfigured) return null;
+    const uid = await currentUserId();
+    if (!uid) return null;
+    const { data, error } = await requireClient().rpc('adjust_inventory_quantity' as never, {
+      p_item_id: id,
+      p_delta: delta,
+    } as never);
+    if (error) {
+      // Fallback if the RPC helper hasn't been created: read-then-write.
+      const { data: current } = await requireClient().from('inventory_items').select('quantity').eq('id', id).eq('user_id', uid).single();
+      const nextQty = Math.max(0, (current?.quantity ?? 0) + delta);
+      return inventoryApi.update(id, { quantity: nextQty } as Partial<InventoryItemRow>);
     }
+    return data as unknown as InventoryItemRow;
+  },
+};
 
-    let cancelled = false;
+export const taskCompositeApi = {
+  /** Updates a task's status/progress and rolls the logged hours into project.spent tracking. */
+  async updateStatus(taskId: string, status: TaskRow['status'], loggedHours?: number): Promise<TaskRow | null> {
+    const patch: Partial<TaskRow> = { status };
+    if (loggedHours !== undefined) patch.logged_hours = loggedHours;
+    return tasksApi.update(taskId, patch);
+  },
+};
 
-    loadPayPalSdk(currency)
-      .then((paypal) => {
-        if (cancelled || !containerRef.current) return;
-
-        // Clear any previous render so re-mounts stay clean (e.g. if the
-        // user toggles between plan cards).
-        containerRef.current.innerHTML = '';
-
-        paypal
-          .Buttons({
-            style: {
-              layout: 'vertical',
-              color: variant === 'dark' ? 'white' : 'gold',
-              shape: 'pill',
-              label: 'pay',
-              height: 44,
-              tagline: false,
-            },
-
-            createOrder: (_data: any, actions: any) =>
-              actions.order.create({
-                intent: 'CAPTURE',
-                purchase_units: [
-                  {
-                    description: `Velynk - ${planName} subscription (1 month)`,
-                    amount: {
-                      value: amount.toFixed(2),
-                      currency_code: currency,
-                    },
-                  },
-                ],
-                application_context: {
-                  brand_name: 'Velynk',
-                  shipping_preference: 'NO_SHIPPING',
-                  user_action: 'PAY_NOW',
-                },
-              }),
-
-            onApprove: async (_data: any, actions: any) => {
-              setStatus('paying');
-              try {
-                const details = await actions.order.capture();
-                if (cancelled) return;
-                setStatus('success');
-                onSuccess({
-                  orderID: details.id,
-                  payerName:
-                    (details.payer?.name?.given_name || '') +
-                    (details.payer?.name?.surname ? ' ' + details.payer.name.surname : ''),
-                  email: details.payer?.email_address || '',
-                });
-              } catch (err) {
-                if (cancelled) return;
-                setStatus('error');
-                setErrorMsg('Payment approval succeeded but capture failed. Please contact support.');
-                onError?.(err);
-              }
-            },
-
-            onCancel: () => {
-              if (cancelled) return;
-              setStatus('ready');
-              onCancel?.();
-            },
-
-            onError: (err: unknown) => {
-              if (cancelled) return;
-              setStatus('error');
-              setErrorMsg('PayPal ran into an issue. Please try again in a moment.');
-              onError?.(err);
-            },
-          })
-          .render(containerRef.current)
-          .then(() => {
-            if (!cancelled) setStatus('ready');
-          });
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setStatus('error');
-        setErrorMsg(err instanceof Error ? err.message : 'Could not load PayPal.');
-      });
-
-    return () => {
-      cancelled = true;
-    };
-    // Re-render buttons whenever price / currency / plan changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [amount, currency, planName]);
-
-  return (
-    <div className={variant === 'dark' ? 'text-slate-200' : 'text-slate-700'}>
-      {/* Loading skeleton */}
-      {status === 'loading' && (
-        <div className="w-full h-11 rounded-full border border-slate-200 bg-slate-50 flex items-center justify-center gap-2 text-xs text-slate-500">
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          Loading secure PayPal checkout...
-        </div>
-      )}
-
-      {/* Capturing (spinner while onApprove runs) */}
-      {status === 'paying' && (
-        <div className="w-full h-11 rounded-full bg-indigo-500 text-white flex items-center justify-center gap-2 text-sm font-semibold">
-          <Loader2 className="w-4 h-4 animate-spin" />
-          Confirming your payment...
-        </div>
-      )}
-
-      {/* Success confirmation replaces the button once the payment clears */}
-      {status === 'success' && (
-        <div className="w-full rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 flex items-center gap-3 animate-fadeIn">
-          <div className="w-9 h-9 rounded-full bg-emerald-500 flex items-center justify-center flex-shrink-0">
-            <CheckCircle className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-emerald-900">Payment successful</p>
-            <p className="text-[11px] text-emerald-700">Welcome to {planName} - your account has been upgraded.</p>
-          </div>
-        </div>
-      )}
-
-      {/* Error message */}
-      {status === 'error' && (
-        <div className="w-full rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] text-amber-800">
-          {errorMsg}
-        </div>
-      )}
-
-      {/* PayPal SDK renders inside this container */}
-      <div ref={containerRef} style={{ display: status === 'ready' ? 'block' : 'none' }} />
-
-      {/* Trust footer (only shown when the button is live) */}
-      {status === 'ready' && (
-        <div className={`flex items-center justify-center gap-1.5 mt-2 text-[10px] ${
-          variant === 'dark' ? 'text-slate-400' : 'text-slate-400'
-        }`}>
-          <ShieldCheck className="w-3 h-3" />
-          Secured by PayPal &middot; {PAYPAL_ENV === 'sandbox' ? 'Sandbox mode' : 'Live payments'}
-        </div>
-      )}
-    </div>
-  );
-}
+// ---------------------------------------------------------------------
+// DASHBOARD AGGREGATE (reads the `dashboard_stats` SQL view)
+// ---------------------------------------------------------------------
+export const dashboardApi = {
+  async getStats(): Promise<DashboardStatsRow | null> {
+    if (!isSupabaseConfigured) return null;
+    const uid = await currentUserId();
+    if (!uid) return null;
+    const { data, error } = await requireClient().from('dashboard_stats').select('*').eq('user_id', uid).maybeSingle();
+    if (error) throw error;
+    return data;
+  },
+};

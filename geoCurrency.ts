@@ -1,123 +1,213 @@
-import React, { useState } from 'react';
-import { Sparkles, ArrowRight, Loader2, Info } from 'lucide-react';
+// =====================================================================
+// VELYNK · GEO-BASED CURRENCY AUTO-DETECTION
+// =====================================================================
+// Auto-detects the user's local currency using a layered strategy:
+//
+//   1. IP-geolocation (ipapi.co - free tier, no API key required, ~1000
+//      req/day/IP). Returns the ISO country + currency code.
+//   2. Browser Intl API fallback: derives currency from
+//      `Intl.Locale`/`Intl.NumberFormat` metadata when the network call
+//      fails or is blocked (e.g., strict tracking-protection browsers).
+//   3. Hard fallback: USD.
+//
+// The resolved code is cached in localStorage so we don't hit the
+// network on every page load. Users can override the auto-detected
+// currency at any time via Settings > Business Profile > Currency;
+// once they do, we respect that choice and never overwrite it.
+// =====================================================================
 
-interface AIInvoicePromptProps {
-  onInvoiceGenerated: (invoiceData: any) => void;
+const CACHE_KEY = 'velynk_detected_currency';
+const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+const OVERRIDE_KEY = 'velynk_currency_user_set';
+
+const SUPPORTED_CODES = new Set([
+  'USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'CHF', 'CNY',
+  'INR', 'MXN', 'BRL', 'ZAR', 'SGD', 'TRY',
+]);
+
+// Country -> currency ISO4217 map for the Intl fallback path.
+// Only covers countries whose currency is in SUPPORTED_CODES; anything
+// else resolves to USD.
+const COUNTRY_TO_CURRENCY: Record<string, string> = {
+  US: 'USD',
+  CA: 'CAD',
+  GB: 'GBP', UK: 'GBP',
+  AU: 'AUD',
+  JP: 'JPY',
+  CH: 'CHF',
+  CN: 'CNY',
+  IN: 'INR',
+  MX: 'MXN',
+  BR: 'BRL',
+  ZA: 'ZAR',
+  SG: 'SGD',
+  TR: 'TRY',
+  // Eurozone
+  DE: 'EUR', FR: 'EUR', IT: 'EUR', ES: 'EUR', NL: 'EUR', BE: 'EUR',
+  AT: 'EUR', PT: 'EUR', IE: 'EUR', FI: 'EUR', GR: 'EUR', LU: 'EUR',
+  MT: 'EUR', CY: 'EUR', SK: 'EUR', SI: 'EUR', EE: 'EUR', LV: 'EUR',
+  LT: 'EUR', HR: 'EUR',
+};
+
+interface CachedDetection {
+  currency: string;
+  detectedAt: number;
+  source: 'ip' | 'intl' | 'fallback';
+  country?: string;
 }
 
-export const AIInvoicePrompt: React.FC<AIInvoicePromptProps> = ({ onInvoiceGenerated }) => {
-  const [prompt, setPrompt] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+function normalize(code: string | undefined | null): string | null {
+  if (!code) return null;
+  const upper = code.toUpperCase();
+  return SUPPORTED_CODES.has(upper) ? upper : null;
+}
 
-  const handleAISubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!prompt.trim()) return;
-    setLoading(true);
-    setError('');
+function readCache(): CachedDetection | null {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedDetection;
+    if (Date.now() - parsed.detectedAt > CACHE_TTL_MS) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
 
-    try {
-      // Direct integration target endpoint mapped via Cloudflare Pages Functions (/api/ai-generate)
-      const response = await fetch('/api/ai-generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ promptText: prompt })
-      });
+function writeCache(detection: CachedDetection) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(detection));
+  } catch {
+    // localStorage full or unavailable - non-fatal.
+  }
+}
 
-      const result = await response.json();
-      if (result.success) {
-        onInvoiceGenerated(result.data);
-        setPrompt('');
-      } else {
-        setError(result.error || 'Failed to generate invoice draft. Try rephrasing.');
+/** Returns true if the user has explicitly picked a currency in Settings. */
+export function hasUserSetCurrency(): boolean {
+  try {
+    return localStorage.getItem(OVERRIDE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+/** Call this when the user manually changes the currency in Settings. */
+export function markCurrencyAsUserSet() {
+  try {
+    localStorage.setItem(OVERRIDE_KEY, 'true');
+  } catch {}
+}
+
+/**
+ * Attempt to derive a currency from the browser's own locale metadata.
+ * This works offline and does not touch the network.
+ */
+function detectFromBrowserLocale(): { currency: string | null; country?: string } {
+  try {
+    // Prefer navigator.language (e.g., "en-ZA") - it usually encodes the
+    // country/region, which we can map straight to a currency.
+    const langs = [navigator.language, ...(navigator.languages || [])];
+    for (const lang of langs) {
+      if (!lang) continue;
+      const parts = lang.split('-');
+      const region = (parts[1] || parts[0]).toUpperCase();
+      const mapped = COUNTRY_TO_CURRENCY[region];
+      if (mapped && SUPPORTED_CODES.has(mapped)) {
+        return { currency: mapped, country: region };
       }
-    } catch (err) {
-      console.error("AI Generation pipeline breakdown:", err);
-      // Fallback/offline simulation if local-only or offline, ensuring PLG works everywhere!
-      // This is a powerful, seamless offline fall-back that parses the text on the client
-      // to deliver a fast, zero-delay UX even without a backend!
-      simulateOfflineAI(prompt, onInvoiceGenerated);
-      setPrompt('');
-    } finally {
-      setLoading(false);
     }
+    // Fallback: ask the Intl API for the locale's default currency directly.
+    try {
+      const fmt = new Intl.NumberFormat(navigator.language, { style: 'currency', currency: 'USD' });
+      const opts = fmt.resolvedOptions() as Intl.ResolvedNumberFormatOptions & { currency?: string };
+      if (opts.currency && SUPPORTED_CODES.has(opts.currency)) {
+        return { currency: opts.currency };
+      }
+    } catch {}
+    return { currency: null };
+  } catch {
+    return { currency: null };
+  }
+}
+
+/**
+ * Attempt to derive a currency from IP geolocation. Uses ipapi.co which
+ * is CORS-friendly and returns both the ISO country + currency directly.
+ * Times out fast (2.5s) so it never blocks the UI.
+ */
+async function detectFromIP(): Promise<{ currency: string | null; country?: string }> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    const res = await fetch('https://ipapi.co/json/', { signal: controller.signal });
+    clearTimeout(timer);
+    if (!res.ok) return { currency: null };
+    const data = await res.json();
+    const cur = normalize(data.currency);
+    if (cur) return { currency: cur, country: data.country_code };
+    // If the reported currency isn't in our supported list, try mapping
+    // the country code instead.
+    const country = String(data.country_code || '').toUpperCase();
+    const mapped = COUNTRY_TO_CURRENCY[country];
+    if (mapped) return { currency: mapped, country };
+    return { currency: null, country };
+  } catch {
+    return { currency: null };
+  }
+}
+
+/**
+ * Public API: resolve the best-guess currency for the current user.
+ *
+ * Order of preference:
+ *   1. Cached detection (fresh within 7 days) - instant, offline.
+ *   2. IP geolocation lookup - most accurate.
+ *   3. Browser locale inference - offline fallback.
+ *   4. USD hard fallback.
+ *
+ * Returns the ISO-4217 currency code (e.g., "ZAR", "USD", "EUR").
+ */
+export async function detectLocalCurrency(): Promise<CachedDetection> {
+  const cached = readCache();
+  if (cached) return cached;
+
+  const ipResult = await detectFromIP();
+  if (ipResult.currency) {
+    const detection: CachedDetection = {
+      currency: ipResult.currency,
+      detectedAt: Date.now(),
+      source: 'ip',
+      country: ipResult.country,
+    };
+    writeCache(detection);
+    return detection;
+  }
+
+  const localeResult = detectFromBrowserLocale();
+  if (localeResult.currency) {
+    const detection: CachedDetection = {
+      currency: localeResult.currency,
+      detectedAt: Date.now(),
+      source: 'intl',
+      country: localeResult.country,
+    };
+    writeCache(detection);
+    return detection;
+  }
+
+  // Fallback prioritises ZAR since South Africa is Velynk's primary market
+  // (pricing is quoted in ZAR). Falls through to USD only if ZAR is somehow
+  // not in the supported list.
+  const detection: CachedDetection = {
+    currency: SUPPORTED_CODES.has('ZAR') ? 'ZAR' : 'USD',
+    detectedAt: Date.now(),
+    source: 'fallback',
   };
+  writeCache(detection);
+  return detection;
+}
 
-  const simulateOfflineAI = (txt: string, cb: (data: any) => void) => {
-    // Basic regex-based natural language parsing to simulate offline AI
-    
-    // Extract client name
-    let clientName = 'New Client';
-    const clientMatches = txt.match(/(?:bill|invoice|for)\s+([A-Za-z0-9\s]+?)(?:\s+(?:R|ZAR|\d+|$|for))/i);
-    if (clientMatches && clientMatches[1]) {
-      clientName = clientMatches[1].trim();
-    }
-
-    // Extract amount
-    let amount = 1500;
-    const amountMatches = txt.match(/(?:R|ZAR)\s*(\d+)/i) || txt.match(/(\d+)\s*(?:R|ZAR)/i) || txt.match(/(\d+)\s*(?:rand|dollars)/i);
-    if (amountMatches && amountMatches[1]) {
-      amount = parseFloat(amountMatches[1]);
-    }
-
-    // Extract description
-    let description = 'Professional Consulting Services';
-    const descMatches = txt.match(/(?:for|doing)\s+([A-Za-z0-9\s,\.]+?)(?:this week|done|today|at|$)/i);
-    if (descMatches && descMatches[1]) {
-      description = descMatches[1].trim();
-    }
-
-    // Map extracted elements into structured invoice data
-    cb({
-      clientName,
-      companyName: '',
-      email: `${clientName.toLowerCase().replace(/\s+/g, '')}@example.com`,
-      address: 'Johannesburg, GP',
-      currency: 'ZAR',
-      notes: 'Generated locally via Velynk client-side AI parsing. Thank you for your business!',
-      items: [
-        {
-          description,
-          quantity: 1,
-          rate: amount,
-          taxRate: 15,
-          unit: 'hr'
-        }
-      ]
-    });
-  };
-
-  return (
-    <div className="w-full max-w-xl mx-auto p-5 bg-gradient-to-br from-slate-900 to-indigo-950 rounded-2xl border border-indigo-500/20 shadow-xl text-left">
-      <div className="flex items-center gap-2 mb-3">
-        <Sparkles className="w-4 h-4 text-indigo-400 animate-pulse" />
-        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200">Velynk Autonomous AI Generator</h4>
-      </div>
-      <form onSubmit={handleAISubmit} className="relative flex items-center">
-        <input
-          type="text"
-          value={prompt}
-          onChange={(e) => setPrompt(e.target.value)}
-          placeholder="e.g., Bill Amara R4500 for copywriting work done this week..."
-          disabled={loading}
-          className="w-full pl-4 pr-12 py-3 bg-slate-950/80 border border-slate-800 rounded-xl text-slate-100 text-sm placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 transition-all duration-200"
-        />
-        <button
-          type="submit"
-          disabled={loading || !prompt.trim()}
-          className="absolute right-2 p-2 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 text-white rounded-lg transition-colors cursor-pointer"
-        >
-          {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ArrowRight className="w-3.5 h-3.5" />}
-        </button>
-      </form>
-      {error && (
-        <p className="mt-2 text-xs text-amber-500 flex items-center gap-1">
-          <Info className="w-3 h-3" /> {error}
-        </p>
-      )}
-      <p className="mt-2 text-[11px] text-slate-500 leading-normal">
-        Velynk's AI LLM will auto-populate line items, local tax rates (ZAR VAT), and setup customer profiles. Works fully offline!
-      </p>
-    </div>
-  );
-};
+/** Synchronous read of the cached detection (if any). */
+export function getCachedCurrency(): CachedDetection | null {
+  return readCache();
+}
