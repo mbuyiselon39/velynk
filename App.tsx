@@ -108,55 +108,19 @@ function showToast(message: string, type: 'success' | 'error' | 'info' = 'succes
 
 // ========= BRAND LOGO =========
 function LogoMark({ className = 'w-6 h-6' }: { className?: string }) {
-  // Modernised, tech-savvy Velynk mark:
-  //   * Sharp geometric chevron "V" carved from a single continuous stroke
-  //   * Inner mirrored stroke creates depth + a diamond of negative space
-  //   * Corner "link node" nods to connectivity & networks
-  //   * Multi-stop gradient with a soft highlight glow for a premium finish
   return (
     <svg viewBox="0 0 48 48" className={className} fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
-        <linearGradient id="velynkGrad" x1="6" y1="4" x2="42" y2="44" gradientUnits="userSpaceOnUse">
-          <stop offset="0%"   stopColor="#a5b4fc" />
-          <stop offset="35%"  stopColor="#818cf8" />
-          <stop offset="65%"  stopColor="#a855f7" />
-          <stop offset="100%" stopColor="#e879f9" />
-        </linearGradient>
-        <linearGradient id="velynkHighlight" x1="24" y1="4" x2="24" y2="30" gradientUnits="userSpaceOnUse">
-          <stop offset="0%"   stopColor="#ffffff" stopOpacity="0.85" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-        </linearGradient>
-        <radialGradient id="velynkGlow" cx="0.5" cy="0.55" r="0.55">
-          <stop offset="0%"   stopColor="#ffffff" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-        </radialGradient>
+        <linearGradient id="vmFront" x1="7" y1="5" x2="42" y2="44" gradientUnits="userSpaceOnUse"><stop stopColor="#c4b5fd"/><stop offset=".35" stopColor="#818cf8"/><stop offset=".7" stopColor="#a855f7"/><stop offset="1" stopColor="#f0abfc"/></linearGradient>
+        <linearGradient id="vmSide" x1="12" y1="12" x2="38" y2="44" gradientUnits="userSpaceOnUse"><stop stopColor="#4338ca"/><stop offset="1" stopColor="#86198f"/></linearGradient>
+        <linearGradient id="vmShine" x1="15" y1="8" x2="32" y2="30" gradientUnits="userSpaceOnUse"><stop stopColor="#fff" stopOpacity=".95"/><stop offset="1" stopColor="#fff" stopOpacity="0"/></linearGradient>
+        <filter id="vmShadow" x="-40%" y="-30%" width="180%" height="190%"><feDropShadow dx="0" dy="3" stdDeviation="2.5" floodColor="#000" floodOpacity=".35"/></filter>
       </defs>
-
-      {/* Ambient inner glow */}
-      <circle cx="24" cy="26" r="18" fill="url(#velynkGlow)" />
-
-      {/* Outer chevron "V" - the primary mark */}
-      <path
-        d="M5.5 9 L22 39.5 C22.9 41.2 25.1 41.2 26 39.5 L42.5 9"
-        stroke="url(#velynkGrad)"
-        strokeWidth="6.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-
-      {/* Inner mirrored chevron - creates depth and a diamond of negative space */}
-      <path
-        d="M14 9 L24 27 L34 9"
-        stroke="url(#velynkHighlight)"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        opacity="0.9"
-      />
-
-      {/* Connectivity node at the crux */}
-      <circle cx="24" cy="30" r="2.4" fill="#ffffff" />
-      <circle cx="24" cy="30" r="4.5" fill="none" stroke="#ffffff" strokeOpacity="0.35" strokeWidth="0.8" />
+      <path d="M6 10 L21 39 Q24 44 27 39 L42 10" stroke="url(#vmSide)" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" transform="translate(0 2)"/>
+      <path d="M6 10 L21 39 Q24 44 27 39 L42 10" stroke="url(#vmFront)" strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" filter="url(#vmShadow)"/>
+      <path d="M13 10 L24 29 L35 10" stroke="url(#vmShine)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      <circle cx="24" cy="30" r="4.5" fill="#0b1020" fillOpacity=".72" stroke="#fff" strokeOpacity=".35"/>
+      <circle cx="24" cy="30" r="2.2" fill="#fff"/>
     </svg>
   );
 }
@@ -1044,8 +1008,8 @@ function DashboardSection({ business, clients, invoices, employees, projects, ex
           </button>
           <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 pr-6">
             <div>
-              <div className="flex items-center gap-2 mb-1.5"><Crown className="w-4 h-4 text-amber-300" /><span className="text-xs font-semibold uppercase tracking-wider text-indigo-200">You're on the Free Tier</span></div>
-              <p className="text-sm text-indigo-200 max-w-md">Unlock unlimited clients, payroll for your team, and automated recurring invoices with the Growth Plan.</p>
+              <div className="flex items-center gap-2 mb-1.5"><Crown className="w-4 h-4 text-amber-300" /><span className="text-xs font-semibold uppercase tracking-wider text-indigo-200">You're on the Free</span></div>
+              <p className="text-sm text-indigo-200 max-w-md">Unlock unlimited clients, payroll for your team, and automated recurring invoices with the Starter Plan.</p>
             </div>
             <button onClick={onUpgrade} className="bg-white text-indigo-600 px-6 py-2.5 rounded-xl font-semibold text-sm hover:bg-indigo-50 transition-colors shadow-lg whitespace-nowrap">See Plans &rarr;</button>
           </div>
@@ -2507,7 +2471,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                   <h3 className="text-2xl sm:text-3xl font-extrabold mt-3 tracking-tight">Grow at your own pace.</h3>
                   <p className="text-sm text-white/70 mt-1 max-w-xl">Start free. Upgrade the moment your business needs more. Downgrade anytime. No lock-in, no hidden fees.</p>
                   <div className="flex flex-wrap items-center gap-4 mt-4 text-[11px] text-white/60">
-                    <span className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-emerald-400" /> 14-day free trial on Growth &amp; Pro</span>
+                    <span className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-emerald-400" /> 7-day free trial on Starter &amp; Pro</span>
                     <span className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-emerald-400" /> Cancel or switch anytime</span>
                     <span className="flex items-center gap-1.5"><Shield className="w-3.5 h-3.5 text-emerald-400" /> Bank-grade security</span>
                   </div>
@@ -2798,7 +2762,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                   {[
                     { icon: Shield, title: 'Your data belongs to you', desc: 'Everything lives on your device (local mode) or in a Postgres database you own on Supabase. Row-level security guarantees only you can read your business data.' },
                     { icon: Rocket, title: 'Zero friction', desc: 'No email required to try it. No 20-step setup. Pick a template, add a client, send an invoice - in under 60 seconds.' },
-                    { icon: DollarSign, title: 'Priced for real businesses', desc: 'Free tier for solo freelancers. ZAR 89/mo for growing teams. ZAR 119/mo for scaled agencies. No per-seat gouging, no hidden add-ons.' },
+                    { icon: DollarSign, title: 'Priced for real businesses', desc: 'Free tier for solo freelancers. ZAR 59/mo for growing businesses. ZAR 149/mo for established teams. No per-seat gouging, no hidden add-ons.' },
                     { icon: Cloud, title: 'Works offline, syncs when you\u2019re online', desc: 'Installable as a phone app (PWA). Your data is available even without a network connection.' },
                   ].map((p, i) => (
                     <div key={i} className="flex items-start gap-3 p-3.5 rounded-xl bg-gradient-to-br from-slate-50 to-white border border-slate-100">
@@ -2818,7 +2782,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                   { value: '10', label: 'Invoice templates' },
                   { value: '14', label: 'Currencies supported' },
                   { value: '100%', label: 'Data privacy' },
-                  { value: 'ZAR 89', label: 'From per month' },
+                  { value: 'ZAR 59', label: 'From per month' },
                 ].map((s, i) => (
                   <div key={i} className="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm text-center">
                     <p className="text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-br from-indigo-500 to-violet-600">{s.value}</p>
