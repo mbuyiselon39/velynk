@@ -12,25 +12,25 @@ import {
   Check, Phone, ShoppingBag, ArrowRight, LogOut, Cloud, CloudOff, Lock,
   Camera, Loader2, Link2
 } from 'lucide-react';
-import { useAuth } from './lib/auth';
-import AuthScreen from './components/AuthScreen';
-import InvoiceBuilder from './components/InvoiceBuilder';
-import PayPalCheckout from './components/PayPalCheckout';
-import { AIInvoicePrompt } from './components/AIInvoicePrompt';
-import { PLANS, PLAN_ORDER, FEATURE_MATRIX, formatZAR, withinLimit, hasCapability, type SubscriptionTier, type PlanCapabilities } from './lib/plans';
-import { isSupabaseConfigured, supabase } from './lib/supabaseClient';
-import { detectLocalCurrency, hasUserSetCurrency, markCurrencyAsUserSet } from './lib/geoCurrency';
-import { INVOICE_TEMPLATES, renderInvoiceWithTemplate } from './lib/invoiceTemplates';
-import { getInvoicesNeedingReminder, getReminderStage, REMINDER_STAGE_LABEL, REMINDER_STAGE_COLOR } from './lib/reminders';
-import { runRecurringInvoices, addInterval, type RecurringFrequency } from './lib/recurring';
-import { suggestExpenseCategory } from './lib/expenseCategorySuggest';
-import { getCashFlowForecast, type ForecastScenario } from './lib/forecast';
+import { useAuth } from './auth';
+import AuthScreen from './AuthScreen';
+import InvoiceBuilder from './InvoiceBuilder';
+import PayPalCheckout from './PayPalCheckout';
+import { AIInvoicePrompt } from './AIInvoicePrompt';
+import { PLANS, PLAN_ORDER, FEATURE_MATRIX, formatZAR, withinLimit, hasCapability, type SubscriptionTier, type PlanCapabilities } from './plans';
+import { isSupabaseConfigured, supabase } from './supabaseClient';
+import { detectLocalCurrency, hasUserSetCurrency, markCurrencyAsUserSet } from './geoCurrency';
+import { INVOICE_TEMPLATES, renderInvoiceWithTemplate } from './invoiceTemplates';
+import { getInvoicesNeedingReminder, getReminderStage, REMINDER_STAGE_LABEL, REMINDER_STAGE_COLOR } from './reminders';
+import { runRecurringInvoices, addInterval, type RecurringFrequency } from './recurring';
+import { suggestExpenseCategory } from './expenseCategorySuggest';
+import { getCashFlowForecast, type ForecastScenario } from './forecast';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 import {
   profileApi, subscriptionApi, clientsApi, invoicesApi,
   inventoryApi, invoiceCompositeApi, inventoryCompositeApi,
   collaboratorsApi, type CollaboratorRow,
-} from './lib/api';
+} from './api';
 
 // ========= UTILITIES =========
 function genId() { return crypto.randomUUID(); }
