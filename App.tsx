@@ -2708,9 +2708,9 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
           {activeSection === 'privacy' && (
             <div className="bg-white rounded-2xl border border-slate-100 p-5 sm:p-6 shadow-sm">
               <h3 className="font-semibold text-slate-900 mb-5">Privacy & Security</h3>
-              <div className="flex items-start gap-4 p-4 rounded-xl bg-emerald-50 mb-4"><Shield className="w-8 h-8 text-emerald-600 flex-shrink-0" /><div><h4 className="font-semibold text-slate-900 mb-1">100% Private & Secure</h4><p className="text-sm text-slate-600">All your data is stored locally in your browser. No information is ever sent to any server. No database, no backend, no tracking.</p></div></div>
+              <div className="flex items-start gap-4 p-4 rounded-xl bg-emerald-50 mb-4"><Shield className="w-8 h-8 text-emerald-600 flex-shrink-0" /><div><h4 className="font-semibold text-slate-900 mb-1">100% Private & Secure</h4><p className="text-sm text-slate-600">In local mode, business data stays in your browser. When you connect an account, selected business records and billing state can sync through Supabase. Choose the mode that fits your workflow.</p></div></div>
               <div className="space-y-3">
-                {[{ icon: Shield, label: 'End-to-End Privacy', desc: 'Your data never leaves your device' },{ icon: Database, label: 'No Servers', desc: 'Fully client-side application' },{ icon: Info, label: 'No Tracking', desc: 'No analytics, no cookies, no logs' },{ icon: Trash2, label: 'Full Control', desc: 'Clear or export your data anytime' }].map((item, i) => (
+                {[{ icon: Shield, label: 'End-to-End Privacy', desc: 'Local mode keeps your business data on this device' },{ icon: Database, label: 'No Servers', desc: 'Local-first app with optional cloud account' },{ icon: Info, label: 'No Tracking', desc: 'No analytics, no cookies, no logs' },{ icon: Trash2, label: 'Full Control', desc: 'Clear or export your data anytime' }].map((item, i) => (
                   <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-slate-50"><item.icon className="w-5 h-5 text-indigo-500" /><div><p className="text-sm font-medium text-slate-900">{item.label}</p><p className="text-xs text-slate-400">{item.desc}</p></div></div>
                 ))}
               </div>
@@ -2753,7 +2753,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
               {/* What's included */}
               <div className="bg-white rounded-2xl border border-slate-100 p-5 sm:p-6 shadow-sm">
                 <h4 className="font-semibold text-slate-900 mb-1">What's included</h4>
-                <p className="text-xs text-slate-500 mb-4">Every module works together, on every plan.</p>
+                <p className="text-xs text-slate-500 mb-4">Core invoicing, clients and expenses are available from day one; advanced modules unlock as your business grows.</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {[
                     { icon: FileText, label: 'Invoicing', desc: '10 pro templates + PDF export' },
@@ -2782,7 +2782,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                 <p className="text-xs text-slate-500 mb-4">What we believe modern business software should be.</p>
                 <div className="space-y-3">
                   {[
-                    { icon: Shield, title: 'Your data belongs to you', desc: 'Everything lives on your device (local mode) or in a Postgres database you own on Supabase. Row-level security guarantees only you can read your business data.' },
+                    { icon: Shield, title: 'Your data belongs to you', desc: 'Local mode keeps data in the browser; connected accounts use Supabase with row-level security for tenant isolation.' },
                     { icon: Rocket, title: 'Zero friction', desc: 'No email required to try it. No 20-step setup. Pick a template, add a client, send an invoice - in under 60 seconds.' },
                     { icon: DollarSign, title: 'Priced for real businesses', desc: 'Free tier for solo freelancers. ZAR 59/mo for growing businesses. ZAR 149/mo for established teams. No per-seat gouging, no hidden add-ons.' },
                     { icon: Cloud, title: 'Works offline, syncs when you\u2019re online', desc: 'Installable as a phone app (PWA). Your data is available even without a network connection.' },
