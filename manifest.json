@@ -1,14 +1,14 @@
 {
-  "name": "Velynk - Global Business Suite",
+  "name": "Velynk — Global Business Suite",
   "short_name": "Velynk",
-  "description": "Velynk is your all-in-one private business suite: invoicing, estimates, payroll, time & attendance, projects, expenses and inventory - 100% offline, zero servers.",
+  "description": "Velynk is an affordable all-in-one business suite for invoicing, estimates, payroll, time & attendance, projects, expenses, inventory and reporting.",
   "start_url": "/",
   "scope": "/",
   "id": "/",
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "portrait-primary",
-  "background_color": "#0a0a0f",
+  "background_color": "#11162a",
   "theme_color": "#6366f1",
   "categories": ["business", "finance", "productivity"],
   "icons": [
@@ -21,7 +21,7 @@
     {
       "src": "/icon.svg",
       "sizes": "512x512",
-      "type": "image/png",
+      "type": "image/svg+xml",
       "purpose": "maskable"
     },
     {
