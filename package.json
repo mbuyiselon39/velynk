@@ -10,7 +10,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prebuild": "node scripts/validate-build.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.109.0",
