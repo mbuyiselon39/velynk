@@ -1,8 +1,8 @@
 import { verifyUser, unauthorized } from './_auth';
 
 const PLANS = {
-  growth: { amount: 8900, tier: 'growth', templates: ['classic-ledger','mono-typewriter','mageplaza-bold','go-receipt','rimiti-elegant','spr-statement','kimai-timesheet'] },
-  pro: { amount: 11900, tier: 'pro', templates: ['classic-ledger','mono-typewriter','mageplaza-bold','go-receipt','rimiti-elegant','spr-statement','kimai-timesheet','usgc-federal','edison-pro','anvil-letter'] },
+  growth: { amount: 5900, tier: 'growth', templates: ['classic-ledger','mono-typewriter','mageplaza-bold','go-receipt','rimiti-elegant','spr-statement','kimai-timesheet'] },
+  pro: { amount: 14900, tier: 'pro', templates: ['classic-ledger','mono-typewriter','mageplaza-bold','go-receipt','rimiti-elegant','spr-statement','kimai-timesheet','usgc-federal','edison-pro','anvil-letter'] },
 } as const;
 
 export async function onRequestGet(context: any): Promise<Response> {
