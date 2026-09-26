@@ -772,7 +772,7 @@ begin
   on conflict (id) do nothing;
 
   insert into public.subscriptions (user_id, tier, status, unlocked_templates)
-  values (new.id, 'free', 'active', array['standard'])
+  values (new.id, 'free', 'active', array['classic-ledger', 'mono-typewriter'])
   on conflict (user_id) do nothing;
 
   return new;
