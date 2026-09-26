@@ -196,9 +196,9 @@ create policy "subscriptions_select_own" on public.subscriptions
 -- Clients may only use this policy to SELF-DOWNGRADE to the free tier
 -- (e.g. the in-app "Downgrade to Free" button). Any paid tier ('growth',
 -- 'pro', etc.) may ONLY be written by the trusted server-side
--- /api/paypal-verify function using the Supabase service_role key, which
--- bypasses RLS entirely after independently confirming the PayPal capture
--- with PayPal's servers. Without this restriction, a user could open dev
+-- /api/paystack-verify function using the Supabase service_role key, which
+-- bypasses RLS entirely after independently confirming the Paystack transaction
+-- with Paystack's servers. Without this restriction, a user could open dev
 -- tools and call `supabase.from('subscriptions').update({ tier: 'pro' })`
 -- directly and grant themselves a paid plan for free.
 create policy "subscriptions_update_downgrade_only" on public.subscriptions
