@@ -44,6 +44,17 @@ function formatDate(d: string) {
   const date = new Date(d);
   return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 }
+function countCurrentMonth(rows: any[], dateKey: string = 'date') {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  return rows.filter((row: any) => {
+    const raw = row?.[dateKey];
+    if (!raw) return false;
+    const d = new Date(raw);
+    return d.getFullYear() === year && d.getMonth() === month;
+  }).length;
+}
 
 // Heuristic engine executing local inference from the Python late-payment prediction model.
 // Evaluates unpaid accounts in under 5ms, highlighting critical payment bottlenecks directly.
@@ -480,7 +491,7 @@ export default function App() {
       case 'dashboard': return <DashboardSection business={business} clients={clients} invoices={invoices} employees={employees} projects={projects} expenses={expenses} inventory={inventory} fmt={boundFmt} currency={currency} totalRevenue={totalRevenue} pendingAmount={pendingAmount} activeEmployees={activeEmployees} activeProjects={activeProjects} totalExpenses={totalExpenses} lowStock={lowStock} tier={tier} onUpgrade={() => setActiveTab('settings')} onTabChange={setActiveTab} />;
       case 'clients': return <ClientsSection clients={clients} setClients={setClients} invoices={invoices} fmt={boundFmt} tier={tier} onUpgradeNeeded={() => setActiveTab('settings')} />;
       case 'invoices': return <InvoicesSection invoices={invoices} setInvoices={setInvoices} clients={clients} setClients={setClients} business={business} fmt={boundFmt} currency={currency} tier={tier} selectedTemplate={selectedTemplate} onUpgradeNeeded={() => setActiveTab('settings')} onOpenBuilder={() => setShowInvoiceBuilder(true)} timeEntries={timeEntries} setTimeEntries={setTimeEntries} projects={projects} />;
-      case 'estimates': return <EstimatesSection estimates={estimates} setEstimates={setEstimates} clients={clients} fmt={boundFmt} currency={currency} />;
+      case 'estimates': return <EstimatesSection estimates={estimates} setEstimates={setEstimates} clients={clients} fmt={boundFmt} currency={currency} tier={tier} />;
       case 'time': return (
         <FeatureGate tier={tier} capability="timeTracking" icon={Clock}
           title="Time & Attendance"
@@ -764,7 +775,7 @@ export default function App() {
                 {[
                   { stat: '10', label: 'Invoice templates' },
                   { stat: '14', label: 'Currencies supported' },
-                  { stat: 'R89', label: 'Growth plan / month' },
+                  { stat: 'R59', label: 'Starter plan / month' },
                   { stat: '24/7', label: 'Cloud-ready workspace' },
                 ].map((item) => (
                   <div key={item.label} className="text-center">
@@ -911,7 +922,7 @@ export default function App() {
           onClose={() => setShowInvoiceBuilder(false)}
           onSave={async (payload) => {
             const plan = PLANS[tier];
-            if (!withinLimit(plan.maxInvoicesPerMonth, invoices.length)) {
+            if (!withinLimit(plan.maxInvoicesPerMonth, countCurrentMonth(invoices, 'date'))) {
               showToast(`${plan.name} is limited to ${plan.maxInvoicesPerMonth} invoices per month - upgrade for unlimited`, 'error');
               setShowInvoiceBuilder(false);
               setActiveTab('settings');
@@ -1124,8 +1135,12 @@ function ClientsSection({ clients, setClients, invoices, fmt, tier, onUpgradeNee
       showToast('Client updated');
     } else {
       const localId = genId();
-      setClients([...clients, { id: localId, ...form, createdAt: today(), totalBilled: 0 }]);
-      try { await clientsApi.create({ name: form.name, company: form.company, address: form.address, email: form.email, phone: form.phone, tax_id: form.taxId, notes: form.notes } as any); } catch {}
+      let localClient: any = { id: localId, ...form, createdAt: today(), totalBilled: 0 };
+      try {
+        const created = await clientsApi.create({ name: form.name, company: form.company, address: form.address, email: form.email, phone: form.phone, tax_id: form.taxId, notes: form.notes } as any);
+        if (created) localClient = { ...localClient, id: created.id, createdAt: created.created_at, totalBilled: created.total_billed };
+      } catch {}
+      setClients([...clients, localClient]);
       showToast('Client added');
     }
     setShowForm(false);
@@ -1212,7 +1227,7 @@ function InvoicesSection({ invoices, setInvoices, clients, setClients, business,
   const [reminderLang, setReminderLang] = useState<'en' | 'zu' | 'af'>('en');
   const [reminderTone, setReminderTone] = useState<'gentle' | 'firm' | 'urgent'>('gentle');
   const plan = PLANS[tier as SubscriptionTier] || PLANS.free;
-  const atLimit = !withinLimit(plan.maxInvoicesPerMonth, invoices.length);
+  const atLimit = !withinLimit(plan.maxInvoicesPerMonth, countCurrentMonth(invoices, 'date'));
   const filtered = invoices.filter((i: any) => {
     if (filter !== 'all' && i.status !== filter) return false;
     return !search || i.number.toLowerCase().includes(search.toLowerCase());
@@ -1597,14 +1612,17 @@ function InvoiceFormModal({ open, onClose, invoices, setInvoices, clients, timeE
 }
 
 // ========= ESTIMATES =========
-function EstimatesSection({ estimates, setEstimates, clients, fmt, currency }: any) {
+function EstimatesSection({ estimates, setEstimates, clients, fmt, currency, tier }: any) {
   const [showForm, setShowForm] = useState(false);
+  const plan = PLANS[tier as SubscriptionTier] || PLANS.free;
+  const atLimit = !withinLimit(plan.maxEstimatesPerMonth, countCurrentMonth(estimates, 'date'));
   const [form, setForm] = useState({ clientId: '', date: today(), expiryDate: new Date(Date.now() + 30*24*60*60*1000).toISOString().split('T')[0], items: [{ id: genId(), description: '', quantity: 1, rate: 0, taxRate: 0, discount: 0, unit: 'hr' }], notes: '', status: 'draft' });
   const addItem = () => setForm({ ...form, items: [...form.items, { id: genId(), description: '', quantity: 1, rate: 0, taxRate: 0, discount: 0, unit: 'hr' }] });
   const updateItem = (id: string, field: string, value: any) => setForm({ ...form, items: form.items.map((it: any) => it.id === id ? { ...it, [field]: value } : it) });
   const removeItem = (id: string) => setForm({ ...form, items: form.items.filter((it: any) => it.id !== id) });
   const total = form.items.reduce((s: number, i: any) => s + i.quantity * i.rate, 0);
   const createEstimate = () => {
+    if (atLimit) { showToast(`${plan.name} is limited to ${plan.maxEstimatesPerMonth} estimates per month - upgrade for more`, 'error'); return; }
     if (!form.clientId) { showToast('Please select a client', 'error'); return; }
     setEstimates([...estimates, { id: genId(), number: `EST-${estimates.length + 1}`, ...form, total, createdAt: today() }]);
     showToast('Estimate created!');
@@ -1613,7 +1631,7 @@ function EstimatesSection({ estimates, setEstimates, clients, fmt, currency }: a
   return (
     <div className="space-y-4 animate-fadeIn">
       <div className="flex items-center justify-between">
-        <div><h2 className="text-xl font-bold text-slate-900">Estimates & Quotes</h2><p className="text-sm text-slate-500">{estimates.length} total</p></div>
+        <div><h2 className="text-xl font-bold text-slate-900">Estimates & Quotes</h2><p className="text-sm text-slate-500">{estimates.length}{plan.maxEstimatesPerMonth ? ` · ${countCurrentMonth(estimates, 'date')} / ${plan.maxEstimatesPerMonth} this month` : ''}</p></div>
         <button onClick={() => setShowForm(true)} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2"><Plus className="w-4 h-4" /> New Estimate</button>
       </div>
       {estimates.length === 0 ? (
@@ -2110,8 +2128,12 @@ function InventorySection({ inventory, setInventory, fmt, currency, tier, onUpgr
   const addItem = async () => {
     if (atLimit) { showToast(`Free tier is limited to ${plan.maxInventoryItems} inventory items - upgrade for more`, 'error'); onUpgradeNeeded?.(); return; }
     const localItem = { id: genId(), name: 'New Item', sku: `SKU-${inventory.length + 1}`, category: 'Other', quantity: 10, minQuantity: 5, unitPrice: 0, costPrice: 0, supplier: '', location: '', description: '', image: '' };
-    setInventory([...inventory, localItem]);
-    try { await inventoryApi.create({ name: localItem.name, sku: localItem.sku, category: localItem.category, quantity: localItem.quantity, min_quantity: localItem.minQuantity, unit_price: localItem.unitPrice, cost_price: localItem.costPrice } as any); } catch {}
+    let savedItem: any = localItem;
+    try {
+      const created = await inventoryApi.create({ name: localItem.name, sku: localItem.sku, category: localItem.category, quantity: localItem.quantity, min_quantity: localItem.minQuantity, unit_price: localItem.unitPrice, cost_price: localItem.costPrice, supplier: localItem.supplier, location: localItem.location, description: localItem.description } as any);
+      if (created) savedItem = { ...localItem, id: created.id };
+    } catch {}
+    setInventory([...inventory, savedItem]);
     showToast('Item added to inventory');
   };
 
