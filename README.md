@@ -97,3 +97,34 @@ create policy "my_table_update_own" on public.my_table
 create policy "my_table_delete_own" on public.my_table
   for delete using (auth.uid() = user_id);
 ```
+
+
+## September 2026 product upgrade
+
+Velynk now uses a simpler value ladder designed for freelancers and growing businesses:
+
+| Plan | Monthly price | Positioning |
+|---|---:|---|
+| Free | R0 | Useful starter workspace with limited clients/invoices |
+| Starter | R59 | Full small-business workflow with automation, time/attendance, payroll, expenses and cloud backup |
+| Pro | R149 | Unlimited business operations, advanced reporting, multi-currency, API and priority support |
+
+The pricing refresh was benchmarked against current published South African pricing and feature sets from Zoho Books, Xero and QuickBooks, plus Invoice Ninja and FreshBooks. The product direction also incorporates benchmark patterns such as recurring billing, automated reminders, receipt capture, project/time tracking, client portals, team/accountant collaboration, inventory controls, exports and financial forecasting.
+
+### Cloudflare Pages
+
+Production is configured for a Git-connected Cloudflare Pages project:
+
+- Production branch: `main`
+- Root directory: `/`
+- Build command: `npm run build`
+- Build output: `dist`
+- Node: `22`
+- Wrangler Pages config: `wrangler.toml`
+- Pages Functions: `/functions`
+
+Every push to `main` should trigger the connected Cloudflare Pages production deployment. The repository CI also runs `npm ci`, TypeScript validation and the Vite production build.
+
+### Payments after the pricing change
+
+The Paystack checkout and server-side verification amounts are now R59 and R149. The existing Cloudflare/Supabase environment variables named `PAYSTACK_GROWTH_PLAN_CODE` and `PAYSTACK_PRO_PLAN_CODE` must point to Paystack recurring plans created with the new amounts before paid checkout is enabled in production. No secret values are committed to this repository.
