@@ -174,6 +174,10 @@ create table if not exists public.subscriptions (
   current_period_start  timestamptz not null default now(),
   current_period_end    timestamptz,
   cancel_at_period_end  boolean not null default false,
+  provider              text not null default 'paystack',
+  provider_reference    text,
+  provider_customer_code text,
+  provider_subscription_code text,
   created_at            timestamptz not null default now(),
   updated_at            timestamptz not null default now(),
   unique (user_id)
@@ -208,6 +212,10 @@ create trigger trg_subscriptions_updated_at before update on public.subscription
   for each row execute function set_updated_at();
 
 create index if not exists idx_subscriptions_user on public.subscriptions(user_id);
+create unique index if not exists idx_subscriptions_provider_reference
+  on public.subscriptions(provider_reference) where provider_reference is not null;
+create unique index if not exists idx_subscriptions_provider_subscription
+  on public.subscriptions(provider_subscription_code) where provider_subscription_code is not null;
 
 -- =====================================================================
 -- 4. CLIENTS
