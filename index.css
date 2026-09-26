@@ -213,32 +213,31 @@ html.dark {
   background-color: #0a0e17;
 }
 
-/* Base surfaces - page bg is darkest, cards are a step lighter (mirrors light mode
-   where bg-slate-50 page is slightly darker/greyer than bg-white cards) */
-.dark .bg-slate-50 { background-color: #0a0e17; }
-.dark .bg-white { background-color: #131a2b; }
-.dark .bg-slate-100 { background-color: #1c2438; }
-.dark .bg-slate-200 { background-color: #2a3450; }
-.dark .bg-slate-900 { background-color: #05070d; }
+/* Clear layered surfaces: page, cards, controls. */
+.dark .bg-slate-50 { background-color: #0d1422; }
+.dark .bg-white { background-color: #172033; }
+.dark .bg-slate-100 { background-color: #202b40; }
+.dark .bg-slate-200 { background-color: #33415c; }
+.dark .bg-slate-900 { background-color: #080d17; }
 
 /* translucent surfaces (headers / nav bars use bg-white/xx) */
 .dark .bg-white\/80 { background-color: rgba(19, 26, 43, 0.8); }
 .dark .bg-white\/90 { background-color: rgba(19, 26, 43, 0.9); }
 .dark .bg-white\/70 { background-color: rgba(19, 26, 43, 0.7); }
 
-/* Text */
-.dark .text-slate-900 { color: #f1f5f9; }
+/* High-contrast dark-mode text: never rely on low-contrast slate shades for readable UI copy. */
+.dark .text-slate-900 { color: #f8fafc; }
 .dark .text-slate-800 { color: #e2e8f0; }
-.dark .text-slate-700 { color: #cbd5e1; }
-.dark .text-slate-600 { color: #a3adc2; }
-.dark .text-slate-500 { color: #8a95ac; }
-.dark .text-slate-400 { color: #6b7690; }
-.dark .text-slate-300 { color: #4b5670; }
-.dark .placeholder-slate-400::placeholder { color: #5b6784; }
+.dark .text-slate-700 { color: #d1d9e6; }
+.dark .text-slate-600 { color: #b8c2d6; }
+.dark .text-slate-500 { color: #a5b1c6; }
+.dark .text-slate-400 { color: #94a3b8; }
+.dark .text-slate-300 { color: #7f8da6; }
+.dark .placeholder-slate-400::placeholder { color: #9aa7bb; }
 
 /* Borders / dividers */
-.dark .border-slate-100 { border-color: #1e2740; }
-.dark .border-slate-200 { border-color: #2a3450; }
+.dark .border-slate-100 { border-color: #2a3750; }
+.dark .border-slate-200 { border-color: #3a4965; }
 .dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #1e2740; }
 .dark .divide-slate-50 > :not([hidden]) ~ :not([hidden]) { border-color: #1e2740; }
 
@@ -299,3 +298,12 @@ html.dark {
 /* Scrollbar in dark mode */
 .dark ::-webkit-scrollbar-thumb { background: #2a3450; }
 .dark ::-webkit-scrollbar-thumb:hover { background: #384768; }
+
+
+/* ===== READABILITY SAFETY NET ===== */
+/* Keep application cards visually distinct from the page and give secondary copy
+   enough contrast in both themes. */
+.app-card { background: #ffffff; border: 1px solid #e2e8f0; }
+.dark .app-card { background: #172033; border-color: #33415c; }
+.dark .text-slate-400 { color: #94a3b8; }
+.dark .text-slate-500 { color: #a5b1c6; }
