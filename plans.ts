@@ -136,14 +136,14 @@ const GROWTH: PlanLimits = {
   features: [
     'Everything in Free',
     'Unlimited clients, invoices & estimates',
-    'Recurring invoices + automated payment reminders',
+    'Recurring invoices + payment reminders',
     'Custom branding & 7 professional templates',
     'Time, GPS attendance & payroll for up to 5 employees',
     'Projects, tasks, expenses & receipt capture',
     'Inventory with low-stock alerts (250 items)',
     'P&L + VAT/tax reporting',
-    'Cloud sync + automated daily backups (5 GB)',
-    'Bulk PDF/CSV export',
+    'Secure account sync (5 GB)',
+    'CSV/PDF reporting exports',
   ],
 };
 
