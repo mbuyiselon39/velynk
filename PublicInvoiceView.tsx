@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import html2pdf from 'html2pdf.js';
 import { Download, AlertCircle, Loader2 } from 'lucide-react';
-import { renderInvoiceWithTemplate } from '../lib/invoiceTemplates';
+import { renderInvoiceWithTemplate } from './invoiceTemplates';
 
 // Reads the token straight out of the URL (/invoice/<token>) - this
 // component is rendered by main.tsx in place of the whole app, with no
