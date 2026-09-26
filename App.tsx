@@ -15,7 +15,7 @@ import {
 import { useAuth } from './auth';
 import AuthScreen from './AuthScreen';
 import InvoiceBuilder from './InvoiceBuilder';
-import PayPalCheckout from './PayPalCheckout';
+import PaystackCheckout from './PaystackCheckout';
 import { AIInvoicePrompt } from './AIInvoicePrompt';
 import { PLANS, PLAN_ORDER, FEATURE_MATRIX, formatZAR, withinLimit, hasCapability, type SubscriptionTier, type PlanCapabilities } from './plans';
 import { isSupabaseConfigured, supabase } from './supabaseClient';
@@ -387,53 +387,40 @@ export default function App() {
     }
   };
 
-  // Applies a PAID tier upgrade *only* after the server has independently
-  // confirmed the PayPal capture. Unlike changeTier() above (which is safe
-  // for free/self-service changes and writes straight to Supabase with the
-  // anon key), this path never lets the browser assert "I paid" on its own -
-  // see functions/api/paypal-verify.ts for why that boundary matters. Local
-  // UI/localStorage state is only updated once the server responds success,
-  // so we never show a plan the account doesn't actually have.
-  const applyVerifiedUpgrade = async (
-    nextTier: SubscriptionTier,
-    orderID: string,
-    amount: number,
-    currency: string
-  ): Promise<boolean> => {
-    const nextTemplates = PLANS[nextTier].unlockedTemplates;
-    if (!user) {
-      showToast('Please sign in before upgrading so your plan can be saved to your account.', 'error');
-      return false;
-    }
-    try {
-      const res = await fetch('/api/paypal-verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          orderID,
-          userId: user.id,
-          planTier: nextTier,
-          expectedAmount: amount,
-          expectedCurrency: currency,
-          unlockedTemplates: nextTemplates,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        showToast(data.error || 'Payment could not be verified. Please contact support with your order ID.', 'error');
-        return false;
-      }
-      setTier(nextTier);
-      setUnlockedTemplates(nextTemplates);
-      saveJSON(STORAGE.SUBSCRIPTION, nextTier);
-      saveJSON(STORAGE.TEMPLATES, nextTemplates);
-      return true;
-    } catch {
-      showToast('Payment succeeded but we could not confirm it with our server. Contact support with your order ID.', 'error');
-      return false;
-    }
-  };
+  // Paystack redirects back to the app after checkout. The server verifies the
+  // reference against the authenticated Supabase user before changing billing state.
+  useEffect(() => {
+    if (!user) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('payment') !== 'paystack') return;
+    const reference = params.get('reference') || params.get('trxref');
+    if (!reference) return;
 
+    (async () => {
+      try {
+        const { data } = supabase ? await supabase.auth.getSession() : { data: { session: null } };
+        const token = data.session?.access_token;
+        if (!token) return;
+        const res = await fetch(`/api/paystack-verify?reference=${encodeURIComponent(reference)}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok || !payload.success) {
+          showToast(payload.error || 'Payment verification is still pending. Please refresh shortly.', 'error');
+        } else {
+          setTier(payload.tier);
+          setUnlockedTemplates(PLANS[payload.tier as SubscriptionTier].unlockedTemplates);
+          saveJSON(STORAGE.SUBSCRIPTION, payload.tier);
+          saveJSON(STORAGE.TEMPLATES, PLANS[payload.tier as SubscriptionTier].unlockedTemplates);
+          showToast(`Payment confirmed — welcome to ${PLANS[payload.tier as SubscriptionTier].name}!`, 'success');
+        }
+      } catch {
+        showToast('Payment completed but verification could not be reached. Please refresh shortly.', 'info');
+      } finally {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    })();
+  }, [user]);
   // Persist
   useEffect(() => { saveJSON(STORAGE.BUSINESS, business); }, [business]);
   useEffect(() => { saveJSON(STORAGE.CLIENTS, clients); }, [clients]);
@@ -577,7 +564,7 @@ export default function App() {
           <ReportsSection invoices={invoices} expenses={expenses} employees={employees} payrolls={payrolls} projects={projects} inventory={inventory} clients={clients} fmt={boundFmt} currency={currency} tier={tier} onUpgradeNeeded={() => setActiveTab('settings')} />
         </FeatureGate>
       );
-      case 'settings': return <SettingsSection business={business} setBusiness={setBusiness} tier={tier} onChangeTier={changeTier} onApplyVerifiedUpgrade={applyVerifiedUpgrade} unlockedTemplates={unlockedTemplates} setUnlockedTemplates={setUnlockedTemplates} selectedTemplate={selectedTemplate} setSelectedTemplate={setSelectedTemplate} user={user} onSignOut={signOut} onShowAuth={() => setShowManualAuth(true)} />;
+      case 'settings': return <SettingsSection business={business} setBusiness={setBusiness} tier={tier} onChangeTier={changeTier} unlockedTemplates={unlockedTemplates} setUnlockedTemplates={setUnlockedTemplates} selectedTemplate={selectedTemplate} setSelectedTemplate={setSelectedTemplate} user={user} onSignOut={signOut} onShowAuth={() => setShowManualAuth(true)} />;
       default: return null;
     }
   };
@@ -2418,7 +2405,7 @@ function TeamAccessSection({ tier, user, onUpgradeNeeded }: any) {
 }
 
 // ========= SETTINGS =========
-function SettingsSection({ business, setBusiness, tier, onChangeTier, onApplyVerifiedUpgrade, unlockedTemplates, selectedTemplate, setSelectedTemplate, user, onSignOut, onShowAuth }: any) {
+function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTemplates, selectedTemplate, setSelectedTemplate, user, onSignOut, onShowAuth }: any) {
   const [activeSection, setActiveSection] = useState('profile');
   const plan = PLANS[tier as SubscriptionTier] || PLANS.free;
   // Removed 'Server Console' / 'Server & API Keys' tab from the user's end
@@ -2590,22 +2577,10 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, onApplyVer
                         ) : (
                           // Real PayPal Checkout - onApprove upgrades the account
                           // to this tier and shows a confirmation toast.
-                          <PayPalCheckout
-                            amount={p.priceZAR}
-                            currency="ZAR"
+                          <PaystackCheckout
+                            planTier={tKey as 'growth' | 'pro'}
                             planName={p.name}
                             variant={isPro ? 'dark' : 'light'}
-                            onSuccess={async (details) => {
-                              const verified = await onApplyVerifiedUpgrade(tKey, details.orderID, p.priceZAR, 'ZAR');
-                              if (verified) {
-                                showToast(
-                                  `Payment received (order ${details.orderID.slice(-8)}) - welcome to ${p.name}!`,
-                                  'success'
-                                );
-                              }
-                            }}
-                            onCancel={() => showToast('Payment cancelled - you can try again anytime', 'info')}
-                            onError={() => showToast('Payment could not be completed. Please try again.', 'error')}
                           />
                         )}
                       </div>
