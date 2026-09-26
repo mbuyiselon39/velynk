@@ -4,8 +4,8 @@ import {
   Plus, Trash2, Download, Printer, Share2, Save, X, UserPlus,
   Lock, ChevronDown, Copy, FileText,
 } from 'lucide-react';
-import { INVOICE_TEMPLATES, renderInvoiceWithTemplate, type InvoiceLineItem } from '../lib/invoiceTemplates';
-import type { SubscriptionTier } from '../lib/plans';
+import { INVOICE_TEMPLATES, renderInvoiceWithTemplate, type InvoiceLineItem } from './invoiceTemplates';
+import type { SubscriptionTier } from './plans';
 
 // ---------------------------------------------------------------------
 // Lightweight local form controls (kept self-contained so this component
