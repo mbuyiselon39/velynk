@@ -731,7 +731,7 @@ export default function App() {
                 <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
               </span>
               <span className="kicker text-[10.5px] text-white/70">
-                All-in-one business suite &middot; Trusted globally
+                Business operations, unified &middot; Built for modern teams
               </span>
             </h2>
 
@@ -755,16 +755,16 @@ export default function App() {
 
             {/* Hero tagline - H3 for SEO subheading hierarchy */}
             <h3 className="animate-drift-up delay-3 text-white text-3xl sm:text-4xl md:text-5xl leading-[1.05] tracking-[-0.03em] max-w-3xl mx-auto mb-6">
-              Invoice smarter.{' '}
+              Run your business.{' '}
               <span className="bg-gradient-to-r from-indigo-300 via-violet-300 to-fuchsia-300 bg-clip-text text-transparent">
-                Grow faster.
+                Without the busywork.
               </span>{' '}
-              Get paid on time, every time.
+              Invoices, cash flow, people and operations in one calm workspace.
             </h3>
 
             {/* SEO-rich lede paragraph - keyword-dense but reads naturally */}
             <p className="animate-drift-up delay-4 text-base sm:text-lg text-white/60 max-w-2xl mx-auto mb-10 leading-relaxed">
-              The world's most private business management app for freelancers, small businesses and enterprise teams.
+              A modern business workspace for freelancers, small businesses and growing teams. 
               Send professional <strong className="text-white/85 font-medium">invoices &amp; estimates</strong>,
               run <strong className="text-white/85 font-medium">payroll</strong>, track{' '}
               <strong className="text-white/85 font-medium">time &amp; attendance</strong>,
@@ -790,7 +790,7 @@ export default function App() {
               </button>
             </div>
             <p className="animate-drift-up delay-5 mt-4 text-[11px] text-white/40 kicker">
-              Free forever &middot; No credit card &middot; Installable as a mobile app
+              Start free &middot; No credit card &middot; Cloud sync when you need it
             </p>
 
             {/* Trust row - social proof / feature ticks */}
@@ -798,10 +798,10 @@ export default function App() {
               <h3 className="sr-only">Why teams choose Velynk</h3>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 max-w-3xl mx-auto">
                 {[
-                  { stat: '10+',       label: 'Pro invoice templates' },
-                  { stat: '14',        label: 'Currencies supported' },
-                  { stat: 'ZAR 89',    label: 'Growth plan / month' },
-                  { stat: '100%',      label: 'Privacy guaranteed' },
+                  { stat: '10', label: 'Invoice templates' },
+                  { stat: '14', label: 'Currencies supported' },
+                  { stat: 'R89', label: 'Growth plan / month' },
+                  { stat: '24/7', label: 'Cloud-ready workspace' },
                 ].map((item) => (
                   <div key={item.label} className="text-center">
                     <div className="wordmark text-2xl sm:text-3xl font-semibold bg-gradient-to-b from-white to-white/60 bg-clip-text text-transparent">
