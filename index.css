@@ -205,6 +205,13 @@ body {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* ===== READABILITY DEFAULTS ===== */
+/* Secondary UI text remains readable on white cards; decorative microcopy can
+   still be visually quiet without falling into low-contrast grey. */
+.text-slate-500 { color: #475569; }
+.text-slate-400 { color: #64748b; }
+.text-slate-300 { color: #64748b; }
+
 /* ===================================================== */
 /* ===================== DARK MODE ===================== */
 /* ===================================================== */
