@@ -24,7 +24,7 @@ export async function onRequestPost(context: any): Promise<Response> {
     if (!planCode) return json({ success: false, error: `${plan.name} Paystack plan is not configured.` }, 503);
 
     const origin = new URL(request.url).origin;
-    const reference = `velynk_${planTier}_${crypto.randomUUID().replaceAll('-', '')}`;
+    const reference = `velynk_${planTier}_${crypto.randomUUID().replace(/-/g, '')}`;
     const response = await fetch('https://api.paystack.co/transaction/initialize', {
       method: 'POST',
       headers: {
