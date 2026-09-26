@@ -18,7 +18,7 @@ insert into public.plan_limits (
 ),
 (
   'growth', 'Starter', 59, null, 5, null, 25, 250, true, false, true, true,
-  '["Everything in Free","Unlimited clients, invoices & estimates","Recurring invoices + automated payment reminders","Custom branding & 7 professional templates","Time, GPS attendance & payroll for up to 5 employees","Projects, tasks, expenses & receipt capture","Inventory with low-stock alerts (250 items)","P&L + VAT/tax reporting","Cloud sync + automated daily backups (5 GB)","Bulk PDF/CSV export"]'::jsonb
+  '["Everything in Free","Unlimited clients, invoices & estimates","Recurring invoices + automated payment reminders","Custom branding & 7 professional templates","Time, GPS attendance & payroll for up to 5 employees","Projects, tasks, expenses & receipt capture","Inventory with low-stock alerts (250 items)","P&L + VAT/tax reporting","Secure account sync (5 GB)","CSV/PDF reporting exports"]'::jsonb
 ),
 (
   'pro', 'Pro', 149, null, null, null, null, null, true, true, true, true,
