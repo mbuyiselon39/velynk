@@ -5,7 +5,7 @@ interface AIInvoicePromptProps {
   onInvoiceGenerated: (invoiceData: any) => void;
 }
 
-import { supabase } from '../lib/supabaseClient';
+import { supabase } from './supabaseClient';
 
 export const AIInvoicePrompt: React.FC<AIInvoicePromptProps> = ({ onInvoiceGenerated }) => {
   const [prompt, setPrompt] = useState('');
