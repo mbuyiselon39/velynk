@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Velynk">
+<defs><linearGradient id="g" x1="60" y1="50" x2="450" y2="470"><stop stop-color="#a5b4fc"/><stop offset=".45" stop-color="#818cf8"/><stop offset="1" stop-color="#e879f9"/></linearGradient></defs>
+<rect width="512" height="512" rx="112" fill="#05070d"/>
+<path d="M74 108 224 390c14 26 50 26 64 0l150-282" fill="none" stroke="url(#g)" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M150 108 256 300 362 108" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="256" cy="326" r="22" fill="#fff"/>
+</svg>
