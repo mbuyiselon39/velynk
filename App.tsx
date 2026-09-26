@@ -260,12 +260,13 @@ export default function App() {
   const [activeTab, setActiveTab] = useState(() => loadJSON(STORAGE.ACTIVE_TAB, 'dashboard'));
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const [toasts, setToasts] = useState<any[]>([]);
-  const [showHero, setShowHero] = useState(() => !loadJSON(STORAGE.ENTERED, false));
+  const [showHero, setShowHero] = useState(true);
   const [skippedAuth, setSkippedAuth] = useState(() => loadJSON('velynk_skipped_auth', false));
 
   const enterApp = () => {
     setShowHero(false);
     localStorage.setItem(STORAGE.ENTERED, 'true');
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
   const backToHero = () => setShowHero(true);
   const skipAuth = () => {
