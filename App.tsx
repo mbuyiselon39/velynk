@@ -2554,7 +2554,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                       </div>
                       <p className={`text-xs mt-1 mb-5 font-medium ${isPro ? 'text-amber-300' : isFeatured ? 'text-indigo-600' : 'text-slate-600'}`}>{p.tagline}</p>
 
-                      {/* CTA - real PayPal checkout for paid tiers, plain toggle for Free */}
+                      {/* CTA - real Paystack checkout for paid tiers, plain toggle for Free */}
                       <div className="mb-5">
                         {isCurrent ? (
                           <button
@@ -2575,7 +2575,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                             Downgrade to Free
                           </button>
                         ) : (
-                          // Real PayPal Checkout - onApprove upgrades the account
+                          // Real Paystack Checkout - onApprove upgrades the account
                           // to this tier and shows a confirmation toast.
                           <PaystackCheckout
                             planTier={tKey as 'growth' | 'pro'}
