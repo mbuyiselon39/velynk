@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Mail, Lock, Building2, ArrowRight, Shield, Loader2, CheckCircle, X } from 'lucide-react';
-import { useAuth } from '../lib/auth';
+import { useAuth } from './auth';
 
 interface AuthScreenProps {
   onSkip: () => void;
