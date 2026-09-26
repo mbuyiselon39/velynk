@@ -1,5 +1,6 @@
-# Cloudflare Pages configuration.
-# The Git-connected Pages project builds this repository with Vite and
-# publishes the generated dist/ directory. Pages Functions remain in /functions.
+name = "velynk"
+# Cloudflare Pages production configuration.
+# Git-connected Pages builds from main with Vite, publishes dist/, and compiles
+# the /functions directory as Pages Functions.
 pages_build_output_dir = "./dist"
 compatibility_date = "2026-09-26"
