@@ -1,7 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Velynk">
-<defs><linearGradient id="g" x1="60" y1="50" x2="450" y2="470"><stop stop-color="#a5b4fc"/><stop offset=".45" stop-color="#818cf8"/><stop offset="1" stop-color="#e879f9"/></linearGradient></defs>
-<rect width="512" height="512" rx="112" fill="#05070d"/>
-<path d="M74 108 224 390c14 26 50 26 64 0l150-282" fill="none" stroke="url(#g)" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M150 108 256 300 362 108" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="256" cy="326" r="22" fill="#fff"/>
+  <defs>
+    <linearGradient id="bg" x1="72" y1="44" x2="442" y2="468" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0b1020"/>
+      <stop offset=".55" stop-color="#17133a"/>
+      <stop offset="1" stop-color="#070913"/>
+    </linearGradient>
+    <linearGradient id="front" x1="105" y1="76" x2="405" y2="438" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#c4b5fd"/>
+      <stop offset=".28" stop-color="#818cf8"/>
+      <stop offset=".68" stop-color="#a855f7"/>
+      <stop offset="1" stop-color="#f0abfc"/>
+    </linearGradient>
+    <linearGradient id="side" x1="150" y1="120" x2="360" y2="410" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4338ca"/>
+      <stop offset=".55" stop-color="#6d28d9"/>
+      <stop offset="1" stop-color="#86198f"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="130" y1="80" x2="330" y2="300" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff" stop-opacity=".92"/>
+      <stop offset=".45" stop-color="#fff" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="48%" r="55%">
+      <stop stop-color="#a78bfa" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#a78bfa" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#000" flood-opacity=".45"/>
+    </filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+  </defs>
+
+  <rect x="18" y="18" width="476" height="476" rx="118" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="185" fill="url(#glow)" filter="url(#soft)"/>
+  <rect x="19" y="19" width="474" height="474" rx="117" fill="none" stroke="#ffffff" stroke-opacity=".09" stroke-width="2"/>
+
+  <!-- Deep extrusion: the linked V continues behind the face to create a 3D edge. -->
+  <path d="M91 118 L221 388 Q256 447 291 388 L421 118"
+        fill="none" stroke="url(#side)" stroke-width="72" stroke-linecap="round" stroke-linejoin="round"
+        transform="translate(0 18)" opacity=".95" filter="url(#shadow)"/>
+
+  <!-- Main V face -->
+  <path d="M91 118 L221 388 Q256 447 291 388 L421 118"
+        fill="none" stroke="url(#front)" stroke-width="70" stroke-linecap="round" stroke-linejoin="round"
+        filter="url(#shadow)"/>
+
+  <!-- Faceted inner link -->
+  <path d="M151 118 L256 304 L361 118"
+        fill="none" stroke="url(#shine)" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Gloss edge -->
+  <path d="M99 116 L224 378 Q256 432 288 378 L413 116"
+        fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="7" stroke-linecap="round"/>
+
+  <!-- Connection node -->
+  <circle cx="256" cy="316" r="31" fill="#0b1020" fill-opacity=".72" stroke="#fff" stroke-opacity=".35" stroke-width="4"/>
+  <circle cx="256" cy="316" r="15" fill="#fff"/>
+  <circle cx="251" cy="311" r="5" fill="#c4b5fd" fill-opacity=".9"/>
 </svg>
