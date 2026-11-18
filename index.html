@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
 
     <!-- ============================ SEO CORE ============================ -->
-    <title>Velynk — The Operating System for Your Business</title>
+    <title>Velynk - The Operating System for Your Business</title>
     <meta
       name="description"
       content="Velynk is the operating system for your business: AI invoicing, cash-flow forecasting, payroll, GPS time tracking, projects, expenses and inventory in one command deck. Free to start."
@@ -22,7 +22,7 @@
     <!-- ============================ OPEN GRAPH ============================ -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Velynk" />
-    <meta property="og:title" content="Velynk — Run your entire business on one console." />
+    <meta property="og:title" content="Velynk - Run your entire business on one console." />
     <meta property="og:description" content="Affordable business management for professionals and growing teams: invoicing, payroll, time tracking, expenses, inventory and reporting." />
     <meta property="og:url" content="https://velynk.app/" />
     <meta property="og:image" content="/icon.svg" />
@@ -33,11 +33,12 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@velynkapp" />
     <meta name="twitter:creator" content="@velynkapp" />
-    <meta name="twitter:title" content="Velynk — The operating system for your business." />
+    <meta name="twitter:title" content="Velynk - The operating system for your business." />
     <meta name="twitter:description" content="All-in-one business software for freelancers and small teams. Invoicing, payroll, projects, expenses, inventory and reporting." />
     <meta name="twitter:image" content="/icons/icon.svg" />
 
     <!-- ============================ PWA ============================ -->
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
     <link rel="manifest" href="/manifest.json" />
     <meta name="theme-color" content="#05060c" />
     <link rel="icon" type="image/png" href="/icon.svg" />
@@ -77,9 +78,10 @@
         "operatingSystem": "Web, iOS, Android (PWA)",
         "description": "All-in-one business management app: invoicing, payroll, time & attendance, projects, expenses and inventory. Free forever, works offline, installable on any device.",
         "offers": [
-          { "@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "ZAR" },
-          { "@type": "Offer", "name": "Starter", "price": "59", "priceCurrency": "ZAR" },
-          { "@type": "Offer", "name": "Pro", "price": "149", "priceCurrency": "ZAR" }
+          { "@type": "Offer", "name": "Starter Pack", "price": "0", "priceCurrency": "ZAR", "description": "Free forever for freelancers" },
+          { "@type": "Offer", "name": "Starter", "price": "79", "priceCurrency": "ZAR", "description": "For small and medium businesses" },
+          { "@type": "Offer", "name": "Pro", "price": "149", "priceCurrency": "ZAR", "description": "For established SMEs with teams" },
+          { "@type": "Offer", "name": "Enterprise", "price": "299", "priceCurrency": "ZAR", "description": "Multi-entity governance for large organisations" }
         ],
         "brand": {
           "@type": "Organization",
@@ -107,6 +109,56 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <!--
+        Static fallback for crawlers and visitors without JavaScript. The app
+        is a single-page React bundle, so without this the document body would
+        be empty to a non-JS crawler. Keep this list in sync with routes.ts;
+        scripts/verify-routes.mjs checks the sitemap, not this block, so treat
+        it as a human-maintained summary rather than a source of truth.
+      -->
+      <main style="max-width:46rem;margin:3rem auto;padding:0 1.25rem;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.6;color:#1e293b">
+        <h1 style="font-size:1.9rem;letter-spacing:-0.02em;margin:0 0 0.75rem">Velynk - the operating system for your business</h1>
+        <p style="margin:0 0 1rem">
+          Invoicing, quotes, recurring billing, payroll, GPS time tracking, projects,
+          expenses, inventory and cash-flow forecasting in one workspace. Built for
+          freelancers, small and medium businesses, and large multi-entity organisations.
+        </p>
+        <h2 style="font-size:1.15rem;margin:1.75rem 0 0.5rem">Pricing</h2>
+        <ul style="margin:0 0 1rem;padding-left:1.25rem">
+          <li><strong>Starter Pack</strong> - free forever for freelancers</li>
+          <li><strong>Starter</strong> - R79 per month for SMEs</li>
+          <li><strong>Pro</strong> - R149 per month for established SMEs</li>
+          <li><strong>Enterprise</strong> - R299 per month for large organisations</li>
+        </ul>
+        <h2 style="font-size:1.15rem;margin:1.75rem 0 0.5rem">Free business calculators</h2>
+        <ul style="margin:0 0 1rem;padding-left:1.25rem">
+          <li><a href="/tools/vat-calculator">VAT calculator</a></li>
+          <li><a href="/tools/invoice-total-calculator">Invoice total calculator</a></li>
+          <li><a href="/tools/hourly-rate-calculator">Freelance hourly rate calculator</a></li>
+          <li><a href="/tools/profit-margin-calculator">Profit margin and markup calculator</a></li>
+          <li><a href="/tools/break-even-calculator">Break-even calculator</a></li>
+          <li><a href="/tools/paye-calculator">PAYE, UIF and SDL payroll calculator</a></li>
+          <li><a href="/tools/loan-calculator">Loan repayment calculator</a></li>
+          <li><a href="/tools/cash-runway-calculator">Cash runway calculator</a></li>
+          <li><a href="/tools/quote-conversion-calculator">Quote and deposit calculator</a></li>
+          <li><a href="/tools/late-payment-risk">Late payment risk checker</a></li>
+          <li><a href="/tools/capacity-planner">Team capacity planner</a></li>
+          <li><a href="/tools">All tools</a></li>
+        </ul>
+        <h2 style="font-size:1.15rem;margin:1.75rem 0 0.5rem">More</h2>
+        <ul style="margin:0 0 1rem;padding-left:1.25rem">
+          <li><a href="/pricing">Pricing and plan comparison</a></li>
+          <li><a href="/security">Security, privacy and compliance</a></li>
+          <li><a href="/about">About Velynk</a></li>
+          <li><a href="/privacy">Privacy policy</a></li>
+          <li><a href="/terms">Terms of service</a></li>
+        </ul>
+        <p style="margin:1.5rem 0 0;color:#64748b;font-size:0.9rem">
+          Enable JavaScript to use the interactive workspace and calculators.
+        </p>
+      </main>
+    </noscript>
     <script type="module" src="/main.tsx"></script>
     <script>
       if ('serviceWorker' in navigator) {

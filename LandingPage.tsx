@@ -24,6 +24,8 @@ interface LandingPageProps {
   onEnterInvoices: () => void;
   onSignIn: () => void;
   onSignUp: () => void;
+  /** Navigate to a public marketing/tool page by path. */
+  onNavigate: (path: string) => void;
 }
 
 /* ---------- reveal-on-scroll ---------- */
@@ -159,7 +161,7 @@ function LiveReadout() {
 }
 
 /* ======================= MAIN ======================= */
-export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSignUp }: LandingPageProps) {
+export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSignUp, onNavigate }: LandingPageProps) {
   const scrollRef = useRef<HTMLElement | null>(null);
   const [progress, setProgress] = useState(0);
   const [stuck, setStuck] = useState(false);
@@ -192,7 +194,7 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
     <main
       ref={scrollRef as any}
       role="main"
-      aria-label="Velynk — the operating system for your business"
+      aria-label="Velynk - the operating system for your business"
       className="vl-landing fixed inset-0 z-[999]"
     >
       <div className="vl-progress" style={{ width: `${progress}%` }} aria-hidden="true" />
@@ -217,9 +219,9 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
 
           <div className="hidden md:flex items-center gap-7">
             <button className="vl-nav-link" onClick={() => go('deck')}>Platform</button>
-            <button className="vl-nav-link" onClick={() => go('modules')}>Modules</button>
-            <button className="vl-nav-link" onClick={() => go('flow')}>Workflow</button>
-            <button className="vl-nav-link" onClick={() => go('pricing')}>Pricing</button>
+            <button className="vl-nav-link" onClick={() => onNavigate('/tools')}>Tools</button>
+            <button className="vl-nav-link" onClick={() => onNavigate('/security')}>Security</button>
+            <button className="vl-nav-link" onClick={() => onNavigate('/pricing')}>Pricing</button>
           </div>
 
           <div className="flex items-center gap-2">
@@ -245,11 +247,10 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
 
         {menuOpen && (
           <div className="md:hidden border-t border-white/10 bg-[#07090f]/95 backdrop-blur-xl px-5 py-4 space-y-1">
-            {[['deck', 'Platform'], ['modules', 'Modules'], ['flow', 'Workflow'], ['pricing', 'Pricing']].map(([id, label]) => (
-              <button key={id} onClick={() => go(id)} className="w-full text-left px-3 py-2.5 rounded-lg text-sm text-white/70 hover:text-white hover:bg-white/5 transition-colors">
-                {label}
-              </button>
-            ))}
+            <button onClick={() => { setMenuOpen(false); go('deck'); }} className="w-full text-left px-3 py-2.5 rounded-lg text-sm text-white/70 hover:text-white hover:bg-white/5 transition-colors">Platform</button>
+            <button onClick={() => { setMenuOpen(false); onNavigate('/tools'); }} className="w-full text-left px-3 py-2.5 rounded-lg text-sm text-white/70 hover:text-white hover:bg-white/5 transition-colors">Free tools</button>
+            <button onClick={() => { setMenuOpen(false); onNavigate('/security'); }} className="w-full text-left px-3 py-2.5 rounded-lg text-sm text-white/70 hover:text-white hover:bg-white/5 transition-colors">Security</button>
+            <button onClick={() => { setMenuOpen(false); onNavigate('/pricing'); }} className="w-full text-left px-3 py-2.5 rounded-lg text-sm text-white/70 hover:text-white hover:bg-white/5 transition-colors">Pricing</button>
             <button onClick={onSignIn} className="w-full text-left px-3 py-2.5 rounded-lg text-sm text-white/70 hover:text-white hover:bg-white/5 transition-colors">
               Sign in
             </button>
@@ -291,7 +292,7 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
               <LiveReadout />
 
               <p className="mt-5 text-[15px] sm:text-base leading-relaxed text-white/55 max-w-lg">
-                Velynk replaces the spreadsheet stack with a single command deck —
+                Velynk replaces the spreadsheet stack with a single command deck -
                 invoicing, cash-flow forecasting, payroll, time, projects and
                 inventory, wired together and aware of each other.
               </p>
@@ -308,7 +309,10 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
               </div>
 
               <p className="mt-4 kicker text-[10px] text-white/35">
-                No card · No install · Works offline
+                No card · No install · Works offline ·{' '}
+                <button onClick={() => onNavigate('/tools')} className="underline decoration-white/20 hover:decoration-cyan-300/70 hover:text-cyan-200/80 transition-colors">
+                  11 free calculators
+                </button>
               </p>
 
               {/* inline proof */}
@@ -484,7 +488,7 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
               </div>
               <h3 className="vl-display text-white text-xl mt-5">Describe it. It's invoiced.</h3>
               <p className="text-[13.5px] text-white/50 mt-2 leading-relaxed max-w-md">
-                Type plain language — “two days design at R4,500 plus travel” — and Velynk
+                Type plain language - “two days design at R4,500 plus travel” - and Velynk
                 builds the line items, tax and totals. Then it drafts the follow-up when the
                 due date slips.
               </p>
@@ -618,13 +622,59 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
         </div>
       </section>
 
+      {/* ================= FREE TOOLS ================= */}
+      <section className="relative bg-[#05060c] py-16 border-t border-white/8 overflow-hidden">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 vl-reveal">
+            <div>
+              <p className="vl-eyebrow">No sign-up required</p>
+              <h2 className="vl-display text-white text-[clamp(1.6rem,3.4vw,2.2rem)] mt-3">
+                Eleven calculators, <span className="vl-signal-text">free forever.</span>
+              </h2>
+            </div>
+            <button
+              onClick={() => onNavigate('/tools')}
+              className="inline-flex items-center gap-2 text-[13px] font-semibold text-cyan-300/90 hover:text-cyan-200 transition-colors"
+            >
+              See all tools <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 vl-reveal">
+            {[
+              { label: 'VAT', path: '/tools/vat-calculator' },
+              { label: 'Invoice total', path: '/tools/invoice-total-calculator' },
+              { label: 'Hourly rate', path: '/tools/hourly-rate-calculator' },
+              { label: 'Margin', path: '/tools/profit-margin-calculator' },
+              { label: 'Break-even', path: '/tools/break-even-calculator' },
+              { label: 'PAYE payroll', path: '/tools/paye-calculator' },
+              { label: 'Loan', path: '/tools/loan-calculator' },
+              { label: 'Cash runway', path: '/tools/cash-runway-calculator' },
+              { label: 'Quote deposit', path: '/tools/quote-conversion-calculator' },
+              { label: 'Payment risk', path: '/tools/late-payment-risk' },
+              { label: 'Capacity', path: '/tools/capacity-planner' },
+              { label: 'All tools', path: '/tools' },
+            ].map((tool) => (
+              <button
+                key={tool.path}
+                onClick={() => onNavigate(tool.path)}
+                className="group rounded-xl border border-white/10 bg-white/[0.03] px-3 py-3.5 text-left hover:border-cyan-300/40 hover:bg-white/[0.06] transition-all"
+              >
+                <span className="text-[12px] text-white/65 group-hover:text-white transition-colors">{tool.label}</span>
+                <ArrowRight className="w-3 h-3 text-white/20 group-hover:text-cyan-300 mt-1.5 transition-colors" />
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ================= TRUST / WHO IT'S FOR ================= */}
       <section className="relative bg-[#05060c] py-16 border-y border-white/8 overflow-hidden">
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-white/8 rounded-2xl overflow-hidden border border-white/8 vl-reveal">
             {[
               { k: '< 5ms', v: 'Late-payment risk scored on every open invoice' },
-              { k: '100%', v: 'Row-level security — your rows, your keys' },
+              { k: '100%', v: 'Row-level security - your rows, your keys' },
               { k: '0', v: 'Spreadsheets required to run the business' },
               { k: '30s', v: 'From landing page to first sent invoice' },
             ].map((s) => (
@@ -648,7 +698,7 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
             <p className="text-[14px] text-white/45 mt-4">Start free forever. Upgrade when the business does. Cancel in one tap.</p>
           </div>
 
-          <div className="mt-12 grid md:grid-cols-3 gap-4 items-stretch">
+          <div className="mt-12 grid sm:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch">
             {PLAN_ORDER.map((tier, i) => {
               const plan = PLANS[tier];
               const featured = tier === 'growth';
@@ -682,7 +732,7 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
                   </div>
 
                   <button
-                    onClick={onSignUp}
+                    onClick={plan.priceZAR === 0 ? onSignUp : () => onNavigate('/pricing')}
                     className={`mt-6 w-full py-3 text-[13.5px] ${featured ? 'vl-btn vl-btn-primary' : 'vl-btn vl-btn-ghost'}`}
                   >
                     {plan.priceZAR === 0 ? 'Start free' : `Choose ${plan.name}`}
@@ -758,8 +808,10 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[12px] text-white/40">
               <button onClick={() => go('deck')} className="hover:text-white transition-colors">Platform</button>
-              <button onClick={() => go('modules')} className="hover:text-white transition-colors">Modules</button>
-              <button onClick={() => go('pricing')} className="hover:text-white transition-colors">Pricing</button>
+              <button onClick={() => onNavigate('/tools')} className="hover:text-white transition-colors">Free tools</button>
+              <button onClick={() => onNavigate('/pricing')} className="hover:text-white transition-colors">Pricing</button>
+              <button onClick={() => onNavigate('/security')} className="hover:text-white transition-colors">Security</button>
+              <button onClick={() => onNavigate('/about')} className="hover:text-white transition-colors">About</button>
               <button onClick={onSignIn} className="hover:text-white transition-colors">Sign in</button>
             </div>
 

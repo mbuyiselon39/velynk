@@ -1,5 +1,29 @@
-# SPA fallback for Cloudflare Pages: any path not matched by a static
-# asset or a /api/* function (e.g. /invoice/<token> for the public
-# Client Portal link) falls back to index.html, and main.tsx decides
-# what to render client-side based on window.location.pathname.
+# =====================================================================
+# VELYNK · CLOUDFLARE PAGES ROUTING
+# =====================================================================
+# Every URL in routes.ts must resolve on a hard load, not just in-app, or
+# a crawler and a shared link both get a 404. The SPA fallback at the end
+# serves index.html for anything not matched by a static asset or an /api
+# function; main.tsx then renders the right surface from window.location.
+#
+# Order matters: specific rules first, catch-all last.
+
+# --- Public client portal (unguessable token, never indexed) ---
+/invoice/*    /index.html   200
+
+# --- Tools index and every individual calculator ---
+/tools                      /index.html   200
+/tools/*                    /index.html   200
+
+# --- Marketing, pricing and legal pages ---
+/pricing                    /index.html   200
+/security                   /index.html   200
+/about                      /index.html   200
+/privacy                    /index.html   200
+/terms                      /index.html   200
+
+# --- Canonicalise trailing slashes and the legacy /index.html path ---
+/index.html                 /             301
+
+# --- SPA fallback for the application shell ---
 /*    /index.html   200

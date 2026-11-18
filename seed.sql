@@ -1,7 +1,7 @@
 -- =====================================================================
 -- VELYNK · SEED DATA
 -- =====================================================================
--- Safe to re-run (uses upsert semantics). Loads the three pricing tiers
+-- Safe to re-run (uses upsert semantics). Loads the four pricing tiers
 -- into plan_limits so the app can read live plan definitions from the
 -- database instead of hardcoding them client-side.
 -- =====================================================================
@@ -17,12 +17,16 @@ insert into public.plan_limits (
   '["Professional invoicing for up to 3 clients","5 invoices + 3 estimates per month","Expense & income tracking","2 invoice templates","Local device storage (50 MB)","PDF & CSV export","Public invoice viewing"]'::jsonb
 ),
 (
-  'growth', 'Starter', 59, null, 5, null, 25, 250, true, false, true, true,
+  'growth', 'Starter', 79, null, 5, null, 25, 250, true, false, true, true,
   '["Everything in Free","Unlimited clients, invoices & estimates","Recurring invoices + automated payment reminders","Custom branding & 7 professional templates","Time, GPS attendance & payroll for up to 5 employees","Projects, tasks, expenses & receipt capture","Inventory with low-stock alerts (250 items)","P&L + VAT/tax reporting","Secure account sync (5 GB)","CSV/PDF reporting exports"]'::jsonb
 ),
 (
   'pro', 'Pro', 149, null, null, null, null, null, true, true, true, true,
-  '["Everything in Starter","Unlimited employees, projects, clients & inventory","Barcode/SKU inventory controls","Multi-currency + live FX support","Advanced VAT/tax, P&L & cash-flow forecasting","QuickBooks-ready + bulk data exports","REST API access","All 10 professional invoice templates","Priority support + team access","Unlimited cloud storage"]'::jsonb
+  '["Everything in Starter","Unlimited employees, projects, clients & inventory","Barcode/SKU inventory controls","Multi-currency + live FX support","Advanced VAT/tax, P&L & cash-flow forecasting","Cash runway, capacity & growth planning","Bulk data exports (CSV / PDF)","All 10 professional invoice templates","Priority support + team access","25 GB cloud storage"]'::jsonb
+),
+(
+  'enterprise', 'Enterprise', 299, null, null, null, null, null, true, true, true, true,
+  '["Everything in Pro","Up to 10 legal entities / branches","Consolidated group reporting","Role-based access control with granular permissions","Configurable invoice approval workflows","Full audit trail, filterable and export-ready","Single sign-on (SAML / OIDC)","Sandbox company for training and change testing","Scheduled automated exports","Named success manager + uptime SLA"]'::jsonb
 )
 on conflict (tier) do update set
   display_name = excluded.display_name,

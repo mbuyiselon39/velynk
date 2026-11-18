@@ -25,4 +25,60 @@ if (!/src=["']\/main\.tsx["']/.test(index)) {
   fail("index.html does not reference /main.tsx.");
 }
 
-console.log("[Velynk build preflight] OK — Cloudflare/Vite entry points are consistent.");
+// ---------------------------------------------------------------------
+// Required modules: the client-side helpers and the server function set.
+// A deleted file in either place is either a broken import (client) or a
+// silently dead endpoint (server), so fail loudly here instead.
+// ---------------------------------------------------------------------
+const required = [
+  // Client-side modules
+  "finance.ts",
+  "plans.ts",
+  "routes.ts",
+  "seo.ts",
+  "_auth.ts",
+  "scan-receipt.ts",
+  "ai-generate.ts",
+  "public-invoice.ts",
+  "LandingPage.tsx",
+  "ToolsPages.tsx",
+  "PublicSite.tsx",
+  "CalcSection.tsx",
+  "calc-ui.tsx",
+  "CommandPalette.tsx",
+  // Server functions
+  "functions/api/_auth.ts",
+  "functions/api/ai-generate.ts",
+  "functions/api/scan-receipt.ts",
+  "functions/api/paystack-initialize.ts",
+  "functions/api/paystack-verify.ts",
+  "functions/api/paystack-webhook.ts",
+  "functions/api/public-invoice.ts",
+  // Infrastructure
+  "_redirects",
+  "_headers",
+  "sw.js",
+];
+
+for (const file of required) {
+  if (!existsSync(resolve(root, file))) {
+    fail(`required file "${file}" is missing.`);
+  }
+}
+
+// ---------------------------------------------------------------------
+// House style: no em dashes in shipped source. En dashes and hyphens are
+// fine; the em dash is deliberately excluded from the product's copy.
+// ---------------------------------------------------------------------
+const emDash = "\u2014";
+const sourceFiles = ["index.html", "plans.ts", "routes.ts", "finance.ts", "App.tsx", "LandingPage.tsx", "PublicSite.tsx", "ToolsPages.tsx", "CalcSection.tsx"];
+for (const file of sourceFiles) {
+  const full = resolve(root, file);
+  if (!existsSync(full)) continue;
+  const contents = readFileSync(full, "utf8");
+  if (contents.includes(emDash)) {
+    fail(`"${file}" contains an em dash. Use a plain hyphen instead.`);
+  }
+}
+
+console.log("[Velynk build preflight] OK - entry points, required modules and house style are consistent.");

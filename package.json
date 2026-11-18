@@ -8,10 +8,13 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/generate-sitemap.mjs",
+    "prebuild": "node scripts/validate-build.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "prebuild": "node scripts/validate-build.mjs"
+    "test": "node --experimental-strip-types tests/finance.test.ts && node --experimental-strip-types tests/plans.test.ts",
+    "test:routes": "node scripts/verify-routes.mjs",
+    "verify": "npm run typecheck && npm run build && npm run test && npm run test:routes"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.109.0",

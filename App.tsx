@@ -16,6 +16,7 @@ import { useAuth } from './auth';
 import AuthScreen from './AuthScreen';
 import LandingPage from './LandingPage';
 import CommandPalette, { type CommandItem } from './CommandPalette';
+import CalcSection from './CalcSection';
 import InvoiceBuilder from './InvoiceBuilder';
 import PaystackCheckout from './PaystackCheckout';
 import { AIInvoicePrompt } from './AIInvoicePrompt';
@@ -396,7 +397,7 @@ export default function App() {
           setUnlockedTemplates(PLANS[payload.tier as SubscriptionTier].unlockedTemplates);
           saveJSON(STORAGE.SUBSCRIPTION, payload.tier);
           saveJSON(STORAGE.TEMPLATES, PLANS[payload.tier as SubscriptionTier].unlockedTemplates);
-          showToast(`Payment confirmed — welcome to ${PLANS[payload.tier as SubscriptionTier].name}!`, 'success');
+          showToast(`Payment confirmed - welcome to ${PLANS[payload.tier as SubscriptionTier].name}!`, 'success');
         }
       } catch {
         showToast('Payment completed but verification could not be reached. Please refresh shortly.', 'info');
@@ -491,6 +492,7 @@ export default function App() {
     { id: 'projects', label: 'Projects', icon: Briefcase, requires: 'taskAssignment' },
     { id: 'expenses', label: 'Expenses', icon: ShoppingBag },
     { id: 'inventory', label: 'Inventory', icon: Package },
+    { id: 'calculators', label: 'Calculators', icon: Calculator },
     { id: 'reports', label: 'Reports', icon: BarChart3, requires: 'profitLossReports' },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
@@ -527,6 +529,11 @@ export default function App() {
       keywords: tab.id,
       run: () => { setActiveTab(tab.id); setShowMobileMenu(false); },
     })),
+    {
+      id: 'open-calculators', label: 'Open the business calculators', hint: 'Planning', group: 'Actions', icon: Calculator,
+      keywords: 'calculator vat paye runway break even loan capacity',
+      run: () => setActiveTab('calculators'),
+    },
     {
       id: 'new-invoice', label: 'Create a new invoice', hint: 'Builder', group: 'Actions', icon: PlusCircle,
       keywords: 'new invoice builder create',
@@ -593,6 +600,16 @@ export default function App() {
       );
       case 'expenses': return <ExpensesSection expenses={expenses} setExpenses={setExpenses} projects={projects} fmt={boundFmt} currency={currency} tier={tier} onUpgradeNeeded={() => setActiveTab('settings')} />;
       case 'inventory': return <InventorySection inventory={inventory} setInventory={setInventory} fmt={boundFmt} currency={currency} tier={tier} onUpgradeNeeded={() => setActiveTab('settings')} />;
+      case 'calculators': return (
+        <CalcSection
+          tier={tier}
+          currencyCode={currency}
+          revenue={totalRevenue}
+          expenses={totalExpenses}
+          employeeCount={employees.length}
+          onUpgrade={() => setActiveTab('settings')}
+        />
+      );
       case 'reports': return (
         <FeatureGate tier={tier} capability="profitLossReports" icon={BarChart3}
           title="Reports & Analytics"
@@ -637,7 +654,7 @@ export default function App() {
                 </div>
                 <div className="text-left">
                   <h1 className="wordmark wordmark-bold text-lg text-slate-900 leading-none">Velynk</h1>
-                  <p className="text-[10px] text-slate-500 tracking-wide">{PLANS[tier].name.toUpperCase()}</p>
+                  <p className="text-[10px] text-slate-500 tracking-wide">{PLANS[tier].name.toUpperCase()}{PLANS[tier].segment ? ` \u00b7 ${PLANS[tier].segment.toUpperCase()}` : ''}</p>
                 </div>
               </button>
             </div>
@@ -743,6 +760,16 @@ export default function App() {
         <div key={activeTab} className="page-enter py-5">{renderTab()}</div>
       </div>
 
+      {/* Router entry hooks: main.tsx dispatches to these after navigating home */}
+      <button data-vel-enter hidden onClick={enterApp} aria-hidden="true" tabIndex={-1} />
+      <button
+        data-vel-signin
+        hidden
+        aria-hidden="true"
+        tabIndex={-1}
+        onClick={() => { enterApp(); setAuthInitialMode('signin'); setShowManualAuth(true); }}
+      />
+
       {/* Futuristic landing surface */}
       {showHero && (
         <LandingPage
@@ -750,6 +777,12 @@ export default function App() {
           onEnterInvoices={() => { enterApp(); setActiveTab('invoices'); }}
           onSignIn={() => { enterApp(); setAuthInitialMode('signin'); setShowManualAuth(true); }}
           onSignUp={() => { enterApp(); setAuthInitialMode('signup'); setShowManualAuth(true); }}
+          onNavigate={(path) => {
+            // Leave the app and hand the URL to the public-site router. A full
+            // navigation is correct here: the workspace and the marketing site
+            // are separate React roots with different document metadata.
+            window.location.assign(path);
+          }}
         />
       )}
 
@@ -827,7 +860,7 @@ export default function App() {
         />
       )}
 
-      {/* Floating quick actions — the fastest door into the palette */}
+      {/* Floating quick actions - the fastest door into the palette */}
       {!showHero && !needsAuthGate && (
         <div className="fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-30 flex flex-col gap-2 items-end no-print">
           <button
@@ -851,7 +884,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Command palette — ⌘K from anywhere */}
+      {/* Command palette - ⌘K from anywhere */}
       <CommandPalette open={showPalette} onClose={() => setShowPalette(false)} items={paletteItems} />
 
       {/* Manual sign-in trigger from Settings > Account (available even outside the auth gate) */}
@@ -890,7 +923,7 @@ function DashboardSection({ business, clients, invoices, employees, projects, ex
     <div className="space-y-6 animate-fadeIn">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <p className="kicker text-[9.5px] text-indigo-500/80 mb-1.5">Command deck · {plan.name} plan</p>
+          <p className="kicker text-[9.5px] text-indigo-500/80 mb-1.5">Command deck · {plan.name}{plan.segment ? ` · ${plan.segment}` : ''}</p>
           <h2 className="text-2xl font-bold text-slate-900 tracking-tight">{business.businessName ? `Welcome, ${business.businessName.split(' ')[0]}` : 'Welcome back! 👋'}</h2>
           <p className="text-sm text-slate-500 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span>{formatDate(today())}</span>
@@ -905,10 +938,10 @@ function DashboardSection({ business, clients, invoices, employees, projects, ex
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge status={tier === 'pro' ? 'active' : tier === 'growth' ? 'in-progress' : 'draft'} />
+          <Badge status={tier === 'enterprise' ? 'approved' : tier === 'pro' ? 'active' : tier === 'growth' ? 'in-progress' : 'draft'} />
           <span className="text-xs text-slate-400">{plan.name}</span>
-          {tier !== 'pro' && (
-            <button onClick={onUpgrade} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-4 py-2 text-xs font-semibold text-white shadow-lg flex items-center gap-1.5">
+          {tier !== 'enterprise' && (
+            <button onClick={onUpgrade} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-4 py-2 text-xs font-semibold text-white shadow-lg hover:-translate-y-0.5 transition-all flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5" /> Upgrade
             </button>
           )}
@@ -928,8 +961,8 @@ function DashboardSection({ business, clients, invoices, employees, projects, ex
           </button>
           <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 pr-6">
             <div>
-              <div className="flex items-center gap-2 mb-1.5"><Crown className="w-4 h-4 text-amber-300" /><span className="text-xs font-semibold uppercase tracking-wider text-indigo-200">You're on the Free</span></div>
-              <p className="text-sm text-indigo-200 max-w-md">Unlock unlimited clients, payroll for your team, and automated recurring invoices with the Starter Plan.</p>
+              <div className="flex items-center gap-2 mb-1.5"><Crown className="w-4 h-4 text-amber-300" /><span className="text-xs font-semibold uppercase tracking-wider text-indigo-200">You're on the Starter Pack</span></div>
+              <p className="text-sm text-indigo-200 max-w-md">Unlock unlimited clients, payroll for your team, automated reminders and the full calculator suite from R79 a month.</p>
             </div>
             <button onClick={onUpgrade} className="relative bg-white text-indigo-600 px-6 py-2.5 rounded-xl font-semibold text-sm hover:bg-cyan-50 transition-colors shadow-lg whitespace-nowrap">See Plans &rarr;</button>
           </div>
@@ -2316,6 +2349,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
     { id: 'account', label: 'Account', icon: UserPlus },
     { id: 'privacy', label: 'Privacy', icon: Shield },
     { id: 'data', label: 'Data', icon: Database },
+    { id: 'tools', label: 'Tools & Links', icon: Calculator },
     { id: 'about', label: 'About', icon: Info },
   ];
 
@@ -2413,12 +2447,12 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
               </div>
 
               {/* Tier cards */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 {PLAN_ORDER.map((tKey) => {
                   const p = PLANS[tKey];
                   const isCurrent = tier === tKey;
                   const isFeatured = tKey === 'growth';
-                  const isPro = tKey === 'pro';
+                  const isPro = tKey === 'pro' || tKey === 'enterprise';
                   return (
                     <div key={tKey} className={`relative rounded-3xl p-6 border-2 flex flex-col ${
                       isFeatured
@@ -2432,9 +2466,9 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                           ★ Most Popular
                         </span>
                       )}
-                      {isPro && (
-                        <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-400 to-orange-500 text-slate-900 text-[10px] font-bold uppercase tracking-widest px-4 py-1 rounded-full shadow-lg">
-                          Best Value
+                      {tKey === 'enterprise' && (
+                        <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-slate-200 to-white text-slate-900 text-[9px] font-bold uppercase tracking-[0.12em] px-4 py-1 rounded-full shadow-lg">
+                          Organisation grade
                         </span>
                       )}
 
@@ -2476,7 +2510,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                           // Real Paystack Checkout - onApprove upgrades the account
                           // to this tier and shows a confirmation toast.
                           <PaystackCheckout
-                            planTier={tKey as 'growth' | 'pro'}
+                            planTier={tKey as 'growth' | 'pro' | 'enterprise'}
                             planName={p.name}
                             variant={isPro ? 'dark' : 'light'}
                           />
@@ -2522,7 +2556,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                   const categories = Array.from(new Set(FEATURE_MATRIX.map(r => r.category)));
                   return (
                     <div className="overflow-x-auto -mx-5 sm:-mx-6">
-                      <table className="w-full min-w-[600px] text-sm">
+                      <table className="w-full min-w-[760px] text-sm">
                         <thead>
                           <tr className="border-b-2 border-slate-100">
                             <th className="text-left px-5 sm:px-6 py-3 text-xs font-bold uppercase tracking-wider text-slate-500">Feature</th>
@@ -2538,7 +2572,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                           {categories.map(cat => (
                             <React.Fragment key={cat}>
                               <tr className="bg-slate-50">
-                                <td colSpan={4} className="px-5 sm:px-6 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-600">{cat}</td>
+                                <td colSpan={5} className="px-5 sm:px-6 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-600">{cat}</td>
                               </tr>
                               {FEATURE_MATRIX.filter(r => r.category === cat).map((row, ri) => (
                                 <tr key={`${cat}-${ri}`} className="border-b border-slate-50">
@@ -2639,6 +2673,52 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
             </div>
           )}
 
+          {activeSection === 'tools' && (
+            <div className="space-y-4">
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm">
+                <h3 className="font-semibold text-slate-900 mb-1">Free public calculators</h3>
+                <p className="text-[12.5px] text-slate-500 mb-4">
+                  Shareable links you can send to a client or bookmark. Mapped to the same engine as your invoices.
+                </p>
+                <div className="grid sm:grid-cols-2 gap-2">
+                  {[
+                    ['VAT calculator', '/tools/vat-calculator'],
+                    ['Invoice total calculator', '/tools/invoice-total-calculator'],
+                    ['Freelance hourly rate', '/tools/hourly-rate-calculator'],
+                    ['Profit margin & markup', '/tools/profit-margin-calculator'],
+                    ['Break-even', '/tools/break-even-calculator'],
+                    ['PAYE, UIF & SDL payroll', '/tools/paye-calculator'],
+                    ['Loan repayment', '/tools/loan-calculator'],
+                    ['Cash runway', '/tools/cash-runway-calculator'],
+                    ['Quote & deposit', '/tools/quote-conversion-calculator'],
+                    ['Late payment risk', '/tools/late-payment-risk'],
+                    ['Team capacity planner', '/tools/capacity-planner'],
+                    ['All tools', '/tools'],
+                  ].map(([label, path]) => (
+                    <a
+                      key={path}
+                      href={path}
+                      className="group flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-[12.5px] font-medium text-slate-700 hover:border-indigo-300 hover:bg-white hover:text-indigo-700 transition-all"
+                    >
+                      {label}
+                      <ArrowRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-indigo-500 transition-colors" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+                <h4 className="font-semibold text-slate-900 mb-2">Plan & policy pages</h4>
+                <div className="flex flex-wrap gap-2">
+                  {[['Pricing', '/pricing'], ['Security', '/security'], ['About', '/about'], ['Privacy', '/privacy'], ['Terms', '/terms']].map(([label, path]) => (
+                    <a key={path} href={path} className="rounded-lg border border-slate-200 px-3 py-1.5 text-[12px] font-medium text-slate-600 hover:border-indigo-300 hover:text-indigo-700 transition-all">
+                      {label}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
           {activeSection === 'about' && (
             <div className="space-y-4">
               {/* Hero card - perfectly left-aligned for settings symmetry */}
@@ -2696,7 +2776,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                   {[
                     { icon: Shield, title: 'Your data belongs to you', desc: 'Local mode keeps data in the browser; connected accounts use Supabase with row-level security for tenant isolation.' },
                     { icon: Rocket, title: 'Zero friction', desc: 'No email required to try it. No 20-step setup. Pick a template, add a client, send an invoice - in under 60 seconds.' },
-                    { icon: DollarSign, title: 'Priced for real businesses', desc: 'Free tier for solo freelancers. ZAR 59/mo for growing businesses. ZAR 149/mo for established teams. No per-seat gouging, no hidden add-ons.' },
+                    { icon: DollarSign, title: 'Priced for real businesses', desc: 'Free for solo freelancers (Starter Pack). ZAR 79/mo for SMEs (Starter). ZAR 149/mo for established teams (Pro). ZAR 299/mo for organisations (Enterprise). No per-seat gouging, no hidden add-ons.' },
                     { icon: Cloud, title: 'Works offline, syncs when you\u2019re online', desc: 'Installable as a phone app (PWA). Your data is available even without a network connection.' },
                   ].map((p, i) => (
                     <div key={i} className="flex items-start gap-3 p-3.5 rounded-xl bg-gradient-to-br from-slate-50 to-white border border-slate-100">
@@ -2716,7 +2796,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                   { value: '10', label: 'Invoice templates' },
                   { value: '14', label: 'Currencies supported' },
                   { value: '100%', label: 'Data privacy' },
-                  { value: 'ZAR 59', label: 'From per month' },
+                  { value: 'ZAR 79', label: 'From per month' },
                 ].map((s, i) => (
                   <div key={i} className="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm text-center">
                     <p className="text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-br from-indigo-500 to-violet-600">{s.value}</p>

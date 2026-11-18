@@ -1,17 +1,26 @@
-import { verifyUser, unauthorized } from './_auth';
+import { verifyUser, unauthorized, json as jsonResponse, rateLimit, tooManyRequests } from './_auth';
+
+// The verified amount must match what initialize charged, which is why this
+// table is duplicated here rather than trusted from the client or metadata.
+const ALL_TEMPLATES = ['classic-ledger','mono-typewriter','mageplaza-bold','go-receipt','rimiti-elegant','spr-statement','kimai-timesheet','usgc-federal','edison-pro','anvil-letter'];
+const STARTER_TEMPLATES = ALL_TEMPLATES.slice(0, 7);
 
 const PLANS = {
-  growth: { amount: 5900, tier: 'growth', templates: ['classic-ledger','mono-typewriter','mageplaza-bold','go-receipt','rimiti-elegant','spr-statement','kimai-timesheet'] },
-  pro: { amount: 14900, tier: 'pro', templates: ['classic-ledger','mono-typewriter','mageplaza-bold','go-receipt','rimiti-elegant','spr-statement','kimai-timesheet','usgc-federal','edison-pro','anvil-letter'] },
+  growth: { amount: 7900, tier: 'growth', templates: STARTER_TEMPLATES },
+  pro: { amount: 14900, tier: 'pro', templates: ALL_TEMPLATES },
+  enterprise: { amount: 29900, tier: 'enterprise', templates: ALL_TEMPLATES },
 } as const;
 
 export async function onRequestGet(context: any): Promise<Response> {
   const { request, env } = context;
-  const json = (body: any, status = 200) => new Response(JSON.stringify(body), {
-    status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
-  });
+  const json = jsonResponse;
   const user = await verifyUser(request, env);
   if (!user) return unauthorized();
+
+  // Verification hits Paystack's API on every call; bound how often one
+  // account can trigger it.
+  const limit = rateLimit(`pay-verify:${user.id}`, 12, 60_000);
+  if (!limit.allowed) return tooManyRequests(limit.retryAfter);
   if (!env.PAYSTACK_SECRET_KEY || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
     return json({ success: false, error: 'Payment verification is not configured.' }, 503);
   }
@@ -22,6 +31,7 @@ export async function onRequestGet(context: any): Promise<Response> {
   try {
     const response = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
       headers: { Authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}` },
+      signal: AbortSignal.timeout(15_000),
     });
     const result = await response.json().catch(() => ({}));
     const tx = result?.data;

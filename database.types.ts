@@ -2,7 +2,7 @@
 // Regenerate with `supabase gen types typescript` once your project is live
 // for a fully generated, always-in-sync version of this file.
 
-export type SubscriptionTier = 'free' | 'growth' | 'pro';
+export type SubscriptionTier = 'free' | 'growth' | 'pro' | 'enterprise';
 export type SubscriptionStatus = 'active' | 'trialing' | 'past_due' | 'canceled';
 export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'overdue' | 'cancelled';
 export type EstimateStatus = 'draft' | 'sent' | 'accepted' | 'rejected' | 'converted';

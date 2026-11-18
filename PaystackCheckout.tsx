@@ -3,7 +3,7 @@ import { Loader2, ShieldCheck, ArrowRight } from 'lucide-react';
 import { supabase } from './supabaseClient';
 
 export interface PaystackCheckoutProps {
-  planTier: 'growth' | 'pro';
+  planTier: 'growth' | 'pro' | 'enterprise';
   planName: string;
   variant?: 'light' | 'dark';
 }

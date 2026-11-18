@@ -34,7 +34,7 @@ export async function onRequestPost(context: any): Promise<Response> {
     if (event.event === 'charge.success' && data.status === 'success') {
       const tier = data?.metadata?.plan_tier;
       const userId = data?.metadata?.user_id;
-      if (userId && (tier === 'growth' || tier === 'pro')) {
+      if (userId && (tier === 'growth' || tier === 'pro' || tier === 'enterprise')) {
         sub = { user_id: userId, tier, status: 'active' };
       }
     }
