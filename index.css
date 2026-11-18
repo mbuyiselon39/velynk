@@ -139,6 +139,19 @@ html.dark {
 .dark .border-slate-200 { border-color: #3a4965; }
 .dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #1e2740; }
 .dark .divide-slate-50 > :not([hidden]) ~ :not([hidden]) { border-color: #1e2740; }
+/* Alpha borders are used by the polished card surfaces. Without these the
+   hairline stays light-grey on a dark panel and reads as a bright seam. */
+.dark .border-slate-200\/70 { border-color: rgba(148, 163, 184, 0.22); }
+.dark .border-slate-200\/80 { border-color: rgba(148, 163, 184, 0.26); }
+.dark .border-slate-100\/70 { border-color: rgba(148, 163, 184, 0.16); }
+.dark .border-slate-300 { border-color: #46567a; }
+.dark .hover\:border-indigo-200:hover { border-color: rgba(129, 140, 248, 0.45); }
+.dark .hover\:border-indigo-300:hover { border-color: rgba(129, 140, 248, 0.6); }
+/* The long, low shadows used on light-mode cards vanish against the dark page,
+   so dark mode swaps them for a faint inner highlight instead. */
+.dark .app-shell .shadow-\[0_18px_40px_-34px_rgba\(15\,23\,42\,0\.55\)\] {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 18px 40px -34px #000;
+}
 
 /* Form elements */
 .dark input, .dark select, .dark textarea {
@@ -160,7 +173,8 @@ html.dark {
 .dark .hover\:text-red-600:hover { color: #f87171; }
 .dark .hover\:text-slate-600:hover { color: #cbd5e1; }
 .dark .hover\:text-slate-800:hover { color: #e2e8f0; }
-.dark .hover\:border-slate-300:hover { border-color: #384768; }
+.dark .hover\:border-slate-300:hover { border-color: #4f6188; }
+.dark .hover\:border-slate-400:hover { border-color: #5b6f96; }
 
 /* Soft tint badges & banners */
 .dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.12); }

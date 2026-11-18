@@ -1,23 +1,31 @@
-import { verifyUser, unauthorized } from './_auth';
+import { verifyUser, unauthorized, json as jsonResponse, rateLimit, clientKey, tooManyRequests, readJsonBody, isEmail } from './_auth';
 
+// Amounts are in the smallest currency unit (cents), matching Paystack's API.
+// Keep these in lockstep with plans.ts priceZAR.
 const PLANS = {
-  growth: { amount: 5900, planEnv: 'PAYSTACK_GROWTH_PLAN_CODE', name: 'Starter Plan' },
+  growth: { amount: 7900, planEnv: 'PAYSTACK_GROWTH_PLAN_CODE', name: 'Starter Plan' },
   pro: { amount: 14900, planEnv: 'PAYSTACK_PRO_PLAN_CODE', name: 'Pro Plan' },
+  enterprise: { amount: 29900, planEnv: 'PAYSTACK_ENTERPRISE_PLAN_CODE', name: 'Enterprise Plan' },
 } as const;
 
 export async function onRequestPost(context: any): Promise<Response> {
   const { request, env } = context;
-  const json = (body: any, status = 200) => new Response(JSON.stringify(body), {
-    status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
-  });
+  const json = jsonResponse;
   const user = await verifyUser(request, env);
   if (!user) return unauthorized();
 
+  // Checkout initialisation creates a real transaction record at Paystack.
+  const limit = rateLimit(`pay-init:${user.id}`, 10, 60_000);
+  if (!limit.allowed) return tooManyRequests(limit.retryAfter);
+
   try {
-    const body = await request.json().catch(() => ({}));
+    const body = await readJsonBody(request, 8 * 1024);
+    if (!body) return json({ success: false, error: 'Invalid request payload.' }, 400);
     const planTier = body?.planTier as keyof typeof PLANS;
     const plan = PLANS[planTier];
     if (!plan) return json({ success: false, error: 'Invalid plan.' }, 400);
+    // Paystack requires a genuine email; never forward an empty or garbled one.
+    if (!isEmail(user.email)) return json({ success: false, error: 'Your account needs a valid email address before checkout.' }, 400);
     if (!env.PAYSTACK_SECRET_KEY) return json({ success: false, error: 'Paystack is not configured.' }, 503);
 
     const planCode = env[plan.planEnv];
@@ -26,6 +34,7 @@ export async function onRequestPost(context: any): Promise<Response> {
     const origin = new URL(request.url).origin;
     const reference = `velynk_${planTier}_${crypto.randomUUID().replace(/-/g, '')}`;
     const response = await fetch('https://api.paystack.co/transaction/initialize', {
+      signal: AbortSignal.timeout(15_000),
       method: 'POST',
       headers: {
         Authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}`,

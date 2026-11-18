@@ -37,5 +37,27 @@
       "type": "image/png",
       "purpose": "any"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "VAT calculator",
+      "url": "/tools/vat-calculator",
+      "description": "Add or remove VAT"
+    },
+    {
+      "name": "Invoice total",
+      "url": "/tools/invoice-total-calculator",
+      "description": "Total an invoice with tax"
+    },
+    {
+      "name": "PAYE payroll",
+      "url": "/tools/paye-calculator",
+      "description": "South African payroll estimate"
+    },
+    {
+      "name": "Pricing",
+      "url": "/pricing",
+      "description": "Compare the four plans"
+    }
   ]
 }

@@ -16,6 +16,7 @@ import { useAuth } from './auth';
 import AuthScreen from './AuthScreen';
 import LandingPage from './LandingPage';
 import CommandPalette, { type CommandItem } from './CommandPalette';
+import CalcSection from './CalcSection';
 import InvoiceBuilder from './InvoiceBuilder';
 import PaystackCheckout from './PaystackCheckout';
 import { AIInvoicePrompt } from './AIInvoicePrompt';
@@ -138,6 +139,45 @@ function LogoMark({ className = 'w-6 h-6' }: { className?: string }) {
   );
 }
 
+// ========= PAGE HEADER =========
+// One header component for every module, so the whole workspace shares the
+// same rhythm: an eyebrow kicker, a tight title, a live sub-line and an
+// optional action cluster on the right.
+function PageHeader({
+  kicker,
+  title,
+  subtitle,
+  actions,
+  accent = 'indigo',
+}: {
+  kicker: string;
+  title: string;
+  subtitle?: string;
+  actions?: any;
+  accent?: 'indigo' | 'cyan' | 'violet' | 'amber';
+}) {
+  const accents = {
+    indigo: 'text-indigo-600',
+    cyan: 'text-cyan-600',
+    violet: 'text-violet-600',
+    amber: 'text-amber-600',
+  } as const;
+
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-1">
+      <div className="min-w-0">
+        <p className={`kicker text-[9.5px] ${accents[accent]} mb-1.5 flex items-center gap-1.5`}>
+          <span className={`w-1 h-1 rounded-full bg-current`} />
+          {kicker}
+        </p>
+        <h2 className="text-[22px] sm:text-2xl font-bold text-slate-900 tracking-[-0.02em] leading-tight">{title}</h2>
+        {subtitle && <p className="text-[13px] text-slate-500 mt-1.5 leading-snug">{subtitle}</p>}
+      </div>
+      {actions && <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">{actions}</div>}
+    </div>
+  );
+}
+
 // ========= REUSABLE COMPONENTS =========
 function Badge({ status, size = 'sm' }: any) {
   const map: any = {
@@ -185,7 +225,7 @@ function ConfirmDialog({ open, onClose, onConfirm, title, message, confirmText =
     <Modal open={open} onClose={onClose} title={title} size="sm">
       <p className="text-sm text-slate-600 mb-6">{message}</p>
       <div className="flex gap-3">
-        <button onClick={onClose} className="flex-1 rounded-xl border-2 border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-all">Cancel</button>
+        <button onClick={onClose} className="flex-1 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-all">Cancel</button>
         <button onClick={() => { onConfirm(); onClose(); }} className={`flex-1 rounded-xl px-6 py-3 text-sm font-semibold text-white shadow-lg transition-all ${danger ? 'bg-gradient-to-r from-red-500 to-rose-500 hover:shadow-red-200' : 'bg-gradient-to-r from-indigo-500 to-violet-500 hover:shadow-indigo-200'}`}>{confirmText}</button>
       </div>
     </Modal>
@@ -264,8 +304,14 @@ function StatCard({ title, value, icon: Icon, trend, color, subtitle, onClick }:
 // ========= MAIN APP =========
 export default function App() {
   const { user, loading: authLoading, signOut } = useAuth();
-  const [activeTab, setActiveTab] = useState(() => loadJSON(STORAGE.ACTIVE_TAB, 'dashboard'));
+  const [activeTab, setActiveTabRaw] = useState(() => loadJSON(STORAGE.ACTIVE_TAB, 'dashboard'));
+  // Every tab change starts at the top of the new page. Without this, a long
+  // invoice list leaves you halfway down the Clients screen.
+  const setActiveTab = (id: string) => { setActiveTabRaw(id); try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch {} };
   const [showMobileMenu, setShowMobileMenu] = useState(false);
+  // When Settings opens, which pane to land on. Upgrade prompts set 'plans'.
+  const [settingsEntry, setSettingsEntry] = useState('profile');
+  const openSettings = (section = 'profile') => { setSettingsEntry(section); setActiveTab('settings'); };
   const [toasts, setToasts] = useState<any[]>([]);
   const [showHero, setShowHero] = useState(true);
   const [skippedAuth, setSkippedAuth] = useState(() => loadJSON('velynk_skipped_auth', false));
@@ -396,7 +442,7 @@ export default function App() {
           setUnlockedTemplates(PLANS[payload.tier as SubscriptionTier].unlockedTemplates);
           saveJSON(STORAGE.SUBSCRIPTION, payload.tier);
           saveJSON(STORAGE.TEMPLATES, PLANS[payload.tier as SubscriptionTier].unlockedTemplates);
-          showToast(`Payment confirmed — welcome to ${PLANS[payload.tier as SubscriptionTier].name}!`, 'success');
+          showToast(`Payment confirmed - welcome to ${PLANS[payload.tier as SubscriptionTier].name}!`, 'success');
         }
       } catch {
         showToast('Payment completed but verification could not be reached. Please refresh shortly.', 'info');
@@ -491,9 +537,25 @@ export default function App() {
     { id: 'projects', label: 'Projects', icon: Briefcase, requires: 'taskAssignment' },
     { id: 'expenses', label: 'Expenses', icon: ShoppingBag },
     { id: 'inventory', label: 'Inventory', icon: Package },
+    { id: 'calculators', label: 'Calculators', icon: Calculator },
     { id: 'reports', label: 'Reports', icon: BarChart3, requires: 'profitLossReports' },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
+
+  // Thirteen flat destinations read as an undifferentiated wall. Grouping them
+  // into five short lists gives the rail a shape you can learn in a glance, and
+  // every id here is looked up in `tabs` so gating stays in one place.
+  const navGroups = [
+    { label: 'Workspace', ids: ['dashboard'] },
+    { label: 'Revenue', ids: ['clients', 'invoices', 'estimates'] },
+    { label: 'People', ids: ['time', 'employees', 'payroll', 'projects'] },
+    { label: 'Operations', ids: ['expenses', 'inventory', 'calculators', 'reports'] },
+    { label: 'Account', ids: ['settings'] },
+  ]
+    .map(g => ({ label: g.label, items: g.ids.map(id => tabs.find(t => t.id === id)).filter(Boolean) as typeof tabs }))
+    .filter(g => g.items.length > 0);
+
+  const currentPlan = PLANS[tier] || PLANS.free;
 
   // ⌘K / Ctrl+K opens the command palette from anywhere in the workspace.
   useEffect(() => {
@@ -528,6 +590,11 @@ export default function App() {
       run: () => { setActiveTab(tab.id); setShowMobileMenu(false); },
     })),
     {
+      id: 'open-calculators', label: 'Open the business calculators', hint: 'Planning', group: 'Actions', icon: Calculator,
+      keywords: 'calculator vat paye runway break even loan capacity',
+      run: () => setActiveTab('calculators'),
+    },
+    {
       id: 'new-invoice', label: 'Create a new invoice', hint: 'Builder', group: 'Actions', icon: PlusCircle,
       keywords: 'new invoice builder create',
       run: () => { setActiveTab('invoices'); setShowInvoiceBuilder(true); },
@@ -545,23 +612,23 @@ export default function App() {
     {
       id: 'upgrade', label: 'View plans & upgrade', hint: PLANS[tier].name, group: 'Actions', icon: Sparkles,
       keywords: 'billing plan upgrade subscription pricing',
-      run: () => setActiveTab('settings'),
+      run: () => openSettings('plans'),
     },
   ];
 
   const renderTab = () => {
     switch(activeTab) {
-      case 'dashboard': return <DashboardSection business={business} clients={clients} invoices={invoices} employees={employees} projects={projects} expenses={expenses} inventory={inventory} fmt={boundFmt} currency={currency} totalRevenue={totalRevenue} pendingAmount={pendingAmount} activeEmployees={activeEmployees} activeProjects={activeProjects} totalExpenses={totalExpenses} lowStock={lowStock} tier={tier} onUpgrade={() => setActiveTab('settings')} onTabChange={setActiveTab} />;
-      case 'clients': return <ClientsSection clients={clients} setClients={setClients} invoices={invoices} fmt={boundFmt} tier={tier} onUpgradeNeeded={() => setActiveTab('settings')} />;
-      case 'invoices': return <InvoicesSection invoices={invoices} setInvoices={setInvoices} clients={clients} setClients={setClients} business={business} fmt={boundFmt} currency={currency} tier={tier} selectedTemplate={selectedTemplate} onUpgradeNeeded={() => setActiveTab('settings')} onOpenBuilder={() => setShowInvoiceBuilder(true)} timeEntries={timeEntries} setTimeEntries={setTimeEntries} projects={projects} />;
+      case 'dashboard': return <DashboardSection business={business} clients={clients} invoices={invoices} employees={employees} projects={projects} expenses={expenses} inventory={inventory} fmt={boundFmt} currency={currency} totalRevenue={totalRevenue} pendingAmount={pendingAmount} activeEmployees={activeEmployees} activeProjects={activeProjects} totalExpenses={totalExpenses} lowStock={lowStock} tier={tier} onUpgrade={() => openSettings('plans')} onTabChange={setActiveTab} />;
+      case 'clients': return <ClientsSection clients={clients} setClients={setClients} invoices={invoices} fmt={boundFmt} tier={tier} onUpgradeNeeded={() => openSettings('plans')} />;
+      case 'invoices': return <InvoicesSection invoices={invoices} setInvoices={setInvoices} clients={clients} setClients={setClients} business={business} fmt={boundFmt} currency={currency} tier={tier} selectedTemplate={selectedTemplate} onUpgradeNeeded={() => openSettings('plans')} onOpenBuilder={() => setShowInvoiceBuilder(true)} timeEntries={timeEntries} setTimeEntries={setTimeEntries} projects={projects} />;
       case 'estimates': return <EstimatesSection estimates={estimates} setEstimates={setEstimates} clients={clients} fmt={boundFmt} currency={currency} tier={tier} />;
       case 'time': return (
         <FeatureGate tier={tier} capability="timeTracking" icon={Clock}
           title="Time & Attendance"
           description="Track work hours and verify staff attendance with GPS - available on the Growth plan and up."
           benefits={['GPS-verified clock in / clock out', 'Automatic timesheets by employee', 'Attendance reports for payroll']}
-          onUpgrade={() => setActiveTab('settings')}>
-          <TimeAttendanceSection employees={employees} attendance={attendance} setAttendance={setAttendance} timeEntries={timeEntries} setTimeEntries={setTimeEntries} projects={projects} fmt={boundFmt} tier={tier} onUpgradeNeeded={() => setActiveTab('settings')} />
+          onUpgrade={() => openSettings('plans')}>
+          <TimeAttendanceSection employees={employees} attendance={attendance} setAttendance={setAttendance} timeEntries={timeEntries} setTimeEntries={setTimeEntries} projects={projects} fmt={boundFmt} tier={tier} onUpgradeNeeded={() => openSettings('plans')} />
         </FeatureGate>
       );
       case 'employees': return (
@@ -569,8 +636,8 @@ export default function App() {
           title="Employees"
           description="Add and manage your team members - unlock staff management with the Growth plan."
           benefits={['Manage up to 5 employees (Growth)', 'Unlimited employees (Pro)', 'Track roles, rates & departments']}
-          onUpgrade={() => setActiveTab('settings')}>
-          <EmployeesSection employees={employees} setEmployees={setEmployees} fmt={boundFmt} currency={currency} tier={tier} onUpgradeNeeded={() => setActiveTab('settings')} />
+          onUpgrade={() => openSettings('plans')}>
+          <EmployeesSection employees={employees} setEmployees={setEmployees} fmt={boundFmt} currency={currency} tier={tier} onUpgradeNeeded={() => openSettings('plans')} />
         </FeatureGate>
       );
       case 'payroll': return (
@@ -578,8 +645,8 @@ export default function App() {
           title="Payroll"
           description="Run payroll for your hourly and salaried staff - included from the Growth plan."
           benefits={['Automated gross & net pay calculations', 'Hourly and salary employees', 'Payroll history & payslips']}
-          onUpgrade={() => setActiveTab('settings')}>
-          <PayrollSection employees={employees} payrolls={payrolls} setPayrolls={setPayrolls} fmt={boundFmt} currency={currency} tier={tier} onUpgradeNeeded={() => setActiveTab('settings')} />
+          onUpgrade={() => openSettings('plans')}>
+          <PayrollSection employees={employees} payrolls={payrolls} setPayrolls={setPayrolls} fmt={boundFmt} currency={currency} tier={tier} onUpgradeNeeded={() => openSettings('plans')} />
         </FeatureGate>
       );
       case 'projects': return (
@@ -587,22 +654,32 @@ export default function App() {
           title="Projects & Tasks"
           description="Plan projects, assign tasks to your team and track budgets - unlock with the Growth plan."
           benefits={['Assign tasks to team members', 'Track budgets vs. actual spend', 'Project timelines & progress']}
-          onUpgrade={() => setActiveTab('settings')}>
-          <ProjectsSection projects={projects} setProjects={setProjects} employees={employees} fmt={boundFmt} currency={currency} tier={tier} onUpgradeNeeded={() => setActiveTab('settings')} />
+          onUpgrade={() => openSettings('plans')}>
+          <ProjectsSection projects={projects} setProjects={setProjects} employees={employees} fmt={boundFmt} currency={currency} tier={tier} onUpgradeNeeded={() => openSettings('plans')} />
         </FeatureGate>
       );
-      case 'expenses': return <ExpensesSection expenses={expenses} setExpenses={setExpenses} projects={projects} fmt={boundFmt} currency={currency} tier={tier} onUpgradeNeeded={() => setActiveTab('settings')} />;
-      case 'inventory': return <InventorySection inventory={inventory} setInventory={setInventory} fmt={boundFmt} currency={currency} tier={tier} onUpgradeNeeded={() => setActiveTab('settings')} />;
+      case 'expenses': return <ExpensesSection expenses={expenses} setExpenses={setExpenses} projects={projects} fmt={boundFmt} currency={currency} tier={tier} onUpgradeNeeded={() => openSettings('plans')} />;
+      case 'inventory': return <InventorySection inventory={inventory} setInventory={setInventory} fmt={boundFmt} currency={currency} tier={tier} onUpgradeNeeded={() => openSettings('plans')} />;
+      case 'calculators': return (
+        <CalcSection
+          tier={tier}
+          currencyCode={currency}
+          revenue={totalRevenue}
+          expenses={totalExpenses}
+          employeeCount={employees.length}
+          onUpgrade={() => openSettings('plans')}
+        />
+      );
       case 'reports': return (
         <FeatureGate tier={tier} capability="profitLossReports" icon={BarChart3}
           title="Reports & Analytics"
           description="Understand your finances with Profit & Loss statements and tax reports - available on Growth and Pro."
           benefits={['Profit & Loss statements', 'Tax summaries (VAT / GST / Sales)', 'Cash-flow forecasts (Pro)']}
-          onUpgrade={() => setActiveTab('settings')}>
-          <ReportsSection invoices={invoices} expenses={expenses} employees={employees} payrolls={payrolls} projects={projects} inventory={inventory} clients={clients} fmt={boundFmt} currency={currency} tier={tier} onUpgradeNeeded={() => setActiveTab('settings')} />
+          onUpgrade={() => openSettings('plans')}>
+          <ReportsSection invoices={invoices} expenses={expenses} employees={employees} payrolls={payrolls} projects={projects} inventory={inventory} clients={clients} fmt={boundFmt} currency={currency} tier={tier} onUpgradeNeeded={() => openSettings('plans')} />
         </FeatureGate>
       );
-      case 'settings': return <SettingsSection business={business} setBusiness={setBusiness} tier={tier} onChangeTier={changeTier} unlockedTemplates={unlockedTemplates} setUnlockedTemplates={setUnlockedTemplates} selectedTemplate={selectedTemplate} setSelectedTemplate={setSelectedTemplate} user={user} onSignOut={signOut} onShowAuth={() => setShowManualAuth(true)} />;
+      case 'settings': return <SettingsSection business={business} setBusiness={setBusiness} tier={tier} onChangeTier={changeTier} unlockedTemplates={unlockedTemplates} setUnlockedTemplates={setUnlockedTemplates} selectedTemplate={selectedTemplate} setSelectedTemplate={setSelectedTemplate} user={user} onSignOut={signOut} onShowAuth={() => setShowManualAuth(true)} entrySection={settingsEntry} />;
       default: return null;
     }
   };
@@ -637,7 +714,7 @@ export default function App() {
                 </div>
                 <div className="text-left">
                   <h1 className="wordmark wordmark-bold text-lg text-slate-900 leading-none">Velynk</h1>
-                  <p className="text-[10px] text-slate-500 tracking-wide">{PLANS[tier].name.toUpperCase()}</p>
+                  <p className="text-[10px] text-slate-500 tracking-wide">{PLANS[tier].name.toUpperCase()}{PLANS[tier].segment ? ` \u00b7 ${PLANS[tier].segment.toUpperCase()}` : ''}</p>
                 </div>
               </button>
             </div>
@@ -720,18 +797,25 @@ export default function App() {
           <div className="fixed inset-0 z-40 lg:hidden" onClick={() => setShowMobileMenu(false)}>
             <div className="absolute inset-0 bg-black/20 backdrop-blur-sm" />
             <div className="absolute left-0 top-16 bottom-0 w-72 nav-rail shadow-2xl animate-slideInRight overflow-y-auto" onClick={e => e.stopPropagation()}>
-              <div className="p-4 space-y-1">
-                {tabs.map(tab => {
-                  const locked = tab.requires ? !hasCapability(tier, tab.requires) : false;
-                  return (
-                    <button key={tab.id} onClick={() => { setActiveTab(tab.id); setShowMobileMenu(false); }}
-                      className={`rail-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium ${activeTab === tab.id ? 'is-active' : 'text-slate-600'}`}>
-                      <tab.icon className={`w-5 h-5 ${activeTab === tab.id ? 'text-indigo-500' : 'text-slate-400'}`} />
-                      <span className="flex-1 text-left">{tab.label}</span>
-                      {locked && <Lock className="w-3.5 h-3.5 text-slate-300" />}
-                    </button>
-                  );
-                })}
+              <div className="p-4">
+                {navGroups.map((group, gi) => (
+                  <div key={group.label} className={gi > 0 ? 'mt-3' : ''}>
+                    <p className="kicker px-4 mb-1 text-[8.5px] text-slate-400/80">{group.label}</p>
+                    <div className="space-y-0.5">
+                      {group.items.map(tab => {
+                        const locked = tab.requires ? !hasCapability(tier, tab.requires) : false;
+                        return (
+                          <button key={tab.id} onClick={() => { setActiveTab(tab.id); setShowMobileMenu(false); }}
+                            className={`rail-item w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium ${activeTab === tab.id ? 'is-active' : 'text-slate-600'}`}>
+                            <tab.icon className={`w-5 h-5 ${activeTab === tab.id ? 'text-indigo-600' : 'text-slate-400'}`} />
+                            <span className="flex-1 text-left">{tab.label}</span>
+                            {locked && <Lock className="w-3.5 h-3.5 text-slate-300" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
               <div className="border-t border-slate-100 p-4 mt-4">
                 <div className="flex items-center gap-3 text-xs text-slate-400"><Shield className="w-4 h-4" /><span>Your data stays on this device</span></div>
@@ -743,6 +827,16 @@ export default function App() {
         <div key={activeTab} className="page-enter py-5">{renderTab()}</div>
       </div>
 
+      {/* Router entry hooks: main.tsx dispatches to these after navigating home */}
+      <button data-vel-enter hidden onClick={enterApp} aria-hidden="true" tabIndex={-1} />
+      <button
+        data-vel-signin
+        hidden
+        aria-hidden="true"
+        tabIndex={-1}
+        onClick={() => { enterApp(); setAuthInitialMode('signin'); setShowManualAuth(true); }}
+      />
+
       {/* Futuristic landing surface */}
       {showHero && (
         <LandingPage
@@ -750,23 +844,63 @@ export default function App() {
           onEnterInvoices={() => { enterApp(); setActiveTab('invoices'); }}
           onSignIn={() => { enterApp(); setAuthInitialMode('signin'); setShowManualAuth(true); }}
           onSignUp={() => { enterApp(); setAuthInitialMode('signup'); setShowManualAuth(true); }}
+          onNavigate={(path) => {
+            // Leave the app and hand the URL to the public-site router. A full
+            // navigation is correct here: the workspace and the marketing site
+            // are separate React roots with different document metadata.
+            window.location.assign(path);
+          }}
         />
       )}
 
       {/* Desktop sidebar */}
-      <div className="hidden lg:block fixed left-0 top-16 bottom-0 w-64 nav-rail z-20 no-print">
-        <div className="p-3 space-y-0.5 overflow-y-auto h-full pb-8">
-          {tabs.map(tab => {
-            const locked = tab.requires ? !hasCapability(tier, tab.requires) : false;
-            return (
-              <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-                className={`rail-item w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium ${activeTab === tab.id ? 'is-active' : 'text-slate-600'}`}>
-                <tab.icon className={`w-5 h-5 flex-shrink-0 ${activeTab === tab.id ? 'text-indigo-500' : 'text-slate-400'}`} />
-                <span className="flex-1 text-left">{tab.label}</span>
-                {locked && <Lock className="w-3.5 h-3.5 text-slate-300 flex-shrink-0" />}
+      <div className="hidden lg:flex flex-col fixed left-0 top-16 bottom-0 w-64 nav-rail z-20 no-print">
+        <div className="flex-1 overflow-y-auto px-3 py-3">
+          {navGroups.map((group, gi) => (
+            <div key={group.label} className={gi > 0 ? 'mt-4' : ''}>
+              <p className="kicker px-4 mb-1.5 text-[8.5px] text-slate-400/80">{group.label}</p>
+              <div className="space-y-0.5">
+                {group.items.map(tab => {
+                  const locked = tab.requires ? !hasCapability(tier, tab.requires) : false;
+                  const active = activeTab === tab.id;
+                  return (
+                    <button key={tab.id} onClick={() => setActiveTab(tab.id)}
+                      className={`rail-item w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-[13px] font-medium ${active ? 'is-active' : 'text-slate-600'}`}>
+                      <tab.icon className={`w-[18px] h-[18px] flex-shrink-0 transition-colors ${active ? 'text-indigo-600' : 'text-slate-400'}`} />
+                      <span className="flex-1 text-left leading-tight">{tab.label}</span>
+                      {locked && <Lock className="w-3.5 h-3.5 text-slate-300 flex-shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Persistent plan context: which plan you are on and how much of it
+            you have used. Removes the guesswork that drives surprise limits. */}
+        <div className="border-t border-slate-200/70 p-3">
+          <div className="rounded-xl border border-slate-200/70 bg-white/70 px-3 py-2.5">
+            <div className="flex items-center gap-1.5">
+              <Crown className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
+              <p className="text-[11.5px] font-semibold text-slate-800 truncate">{currentPlan.name}</p>
+            </div>
+            <p className="text-[10px] text-slate-400 mt-0.5 truncate">{currentPlan.segment || 'Personal workspace'}</p>
+            <div className="mt-2 h-1 rounded-full bg-slate-100 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-violet-500"
+                style={{ width: `${currentPlan.maxClients ? Math.min(100, Math.round((clients.length / currentPlan.maxClients) * 100)) : 100}%` }}
+              />
+            </div>
+            <p className="text-[10px] text-slate-400 mt-1.5">
+              {clients.length}{currentPlan.maxClients ? ` of ${currentPlan.maxClients}` : ''} clients
+            </p>
+            {tier !== 'enterprise' && (
+              <button onClick={() => openSettings('plans')} className="mt-2 w-full rounded-lg bg-slate-900 text-white text-[11px] font-semibold py-1.5 hover:bg-slate-800 transition-colors">
+                Manage plan
               </button>
-            );
-          })}
+            )}
+          </div>
         </div>
       </div>
 
@@ -798,14 +932,14 @@ export default function App() {
           setClients={setClients}
           tier={tier}
           unlockedTemplates={unlockedTemplates}
-          onUpgradeNeeded={() => { setShowInvoiceBuilder(false); setActiveTab('settings'); }}
+          onUpgradeNeeded={() => { setShowInvoiceBuilder(false); openSettings('plans'); }}
           onClose={() => setShowInvoiceBuilder(false)}
           onSave={async (payload) => {
             const plan = PLANS[tier];
             if (!withinLimit(plan.maxInvoicesPerMonth, countCurrentMonth(invoices, 'date'))) {
               showToast(`${plan.name} is limited to ${plan.maxInvoicesPerMonth} invoices per month - upgrade for unlimited`, 'error');
               setShowInvoiceBuilder(false);
-              setActiveTab('settings');
+              openSettings('plans');
               return;
             }
             const newInvoice = {
@@ -827,7 +961,7 @@ export default function App() {
         />
       )}
 
-      {/* Floating quick actions — the fastest door into the palette */}
+      {/* Floating quick actions - the fastest door into the palette */}
       {!showHero && !needsAuthGate && (
         <div className="fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-30 flex flex-col gap-2 items-end no-print">
           <button
@@ -851,7 +985,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Command palette — ⌘K from anywhere */}
+      {/* Command palette - ⌘K from anywhere */}
       <CommandPalette open={showPalette} onClose={() => setShowPalette(false)} items={paletteItems} />
 
       {/* Manual sign-in trigger from Settings > Account (available even outside the auth gate) */}
@@ -890,7 +1024,7 @@ function DashboardSection({ business, clients, invoices, employees, projects, ex
     <div className="space-y-6 animate-fadeIn">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <p className="kicker text-[9.5px] text-indigo-500/80 mb-1.5">Command deck · {plan.name} plan</p>
+          <p className="kicker text-[9.5px] text-indigo-500/80 mb-1.5">Command deck · {plan.name}{plan.segment ? ` · ${plan.segment}` : ''}</p>
           <h2 className="text-2xl font-bold text-slate-900 tracking-tight">{business.businessName ? `Welcome, ${business.businessName.split(' ')[0]}` : 'Welcome back! 👋'}</h2>
           <p className="text-sm text-slate-500 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span>{formatDate(today())}</span>
@@ -905,10 +1039,10 @@ function DashboardSection({ business, clients, invoices, employees, projects, ex
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge status={tier === 'pro' ? 'active' : tier === 'growth' ? 'in-progress' : 'draft'} />
+          <Badge status={tier === 'enterprise' ? 'approved' : tier === 'pro' ? 'active' : tier === 'growth' ? 'in-progress' : 'draft'} />
           <span className="text-xs text-slate-400">{plan.name}</span>
-          {tier !== 'pro' && (
-            <button onClick={onUpgrade} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-4 py-2 text-xs font-semibold text-white shadow-lg flex items-center gap-1.5">
+          {tier !== 'enterprise' && (
+            <button onClick={onUpgrade} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-4 py-2 text-xs font-semibold text-white shadow-lg hover:-translate-y-0.5 transition-all flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5" /> Upgrade
             </button>
           )}
@@ -928,8 +1062,8 @@ function DashboardSection({ business, clients, invoices, employees, projects, ex
           </button>
           <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 pr-6">
             <div>
-              <div className="flex items-center gap-2 mb-1.5"><Crown className="w-4 h-4 text-amber-300" /><span className="text-xs font-semibold uppercase tracking-wider text-indigo-200">You're on the Free</span></div>
-              <p className="text-sm text-indigo-200 max-w-md">Unlock unlimited clients, payroll for your team, and automated recurring invoices with the Starter Plan.</p>
+              <div className="flex items-center gap-2 mb-1.5"><Crown className="w-4 h-4 text-amber-300" /><span className="text-xs font-semibold uppercase tracking-wider text-indigo-200">You're on the Starter Pack</span></div>
+              <p className="text-sm text-indigo-200 max-w-md">Unlock unlimited clients, payroll for your team, automated reminders and the full calculator suite from R79 a month.</p>
             </div>
             <button onClick={onUpgrade} className="relative bg-white text-indigo-600 px-6 py-2.5 rounded-xl font-semibold text-sm hover:bg-cyan-50 transition-colors shadow-lg whitespace-nowrap">See Plans &rarr;</button>
           </div>
@@ -1066,10 +1200,13 @@ function ClientsSection({ clients, setClients, invoices, fmt, tier, onUpgradeNee
 
   return (
     <div className="space-y-4 animate-fadeIn">
-      <div className="flex items-center justify-between">
-        <div><h2 className="text-xl font-bold text-slate-900 tracking-tight">Clients</h2><p className="text-sm text-slate-500">{clients.length}{plan.maxClients ? ` / ${plan.maxClients}` : ''} total · {clients.filter((c: any) => c.totalBilled > 0).length} with invoices</p></div>
-        <button onClick={openNew} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg hover:shadow-xl transition-all flex items-center gap-2"><Plus className="w-4 h-4" /> Add Client</button>
-      </div>
+      <PageHeader
+        kicker="Client book"
+        accent="indigo"
+        title="Clients"
+        subtitle={`${clients.length}${plan.maxClients ? ` of ${plan.maxClients}` : ''} in the book · ${clients.filter((c: any) => c.totalBilled > 0).length} with billing history`}
+        actions={<button onClick={openNew} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"><Plus className="w-4 h-4" /> Add Client</button>}
+      />
       {atLimit && (
         <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-amber-50 border border-amber-100 text-sm text-amber-700">
           <Lock className="w-4 h-4 flex-shrink-0" /> You've reached the Free Tier limit of {plan.maxClients} clients.
@@ -1078,7 +1215,7 @@ function ClientsSection({ clients, setClients, invoices, fmt, tier, onUpgradeNee
       )}
       <SearchBar value={search} onChange={setSearch} placeholder="Search clients..." />
       {filtered.length === 0 ? (
-        <EmptyState icon={Users} title="No clients found" description="Add your first client to start invoicing" action={<button onClick={openNew} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2"><Plus className="w-4 h-4" /> Add Client</button>} />
+        <EmptyState icon={Users} title="No clients found" description="Add your first client to start invoicing" action={<button onClick={openNew} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"><Plus className="w-4 h-4" /> Add Client</button>} />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {filtered.map((c: any) => {
@@ -1121,8 +1258,8 @@ function ClientsSection({ clients, setClients, invoices, fmt, tier, onUpgradeNee
           <div className="sm:col-span-2"><FormInput label="Notes" value={form.notes} onChange={e => setForm({...form, notes: e.target.value})} placeholder="Additional notes..." /></div>
         </div>
         <div className="flex gap-3 pt-4">
-          <button onClick={() => setShowForm(false)} className="flex-1 rounded-xl border-2 border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-all">Cancel</button>
-          <button onClick={save} className="flex-1 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg"><UserPlus className="w-4 h-4 inline mr-1" /> {editId ? 'Update' : 'Add'} Client</button>
+          <button onClick={() => setShowForm(false)} className="flex-1 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-all">Cancel</button>
+          <button onClick={save} className="flex-1 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"><UserPlus className="w-4 h-4 inline mr-1" /> {editId ? 'Update' : 'Add'} Client</button>
         </div>
       </Modal>
       <ConfirmDialog open={!!deleteId} onClose={() => setDeleteId(null)} onConfirm={remove} title="Delete Client" message="Are you sure you want to delete this client? This action cannot be undone." />
@@ -1152,13 +1289,16 @@ function InvoicesSection({ invoices, setInvoices, clients, setClients, business,
 
   return (
     <div className="space-y-4 animate-fadeIn">
-      <div className="flex items-center justify-between">
-        <div><h2 className="text-xl font-bold text-slate-900 tracking-tight">Invoices</h2><p className="text-sm text-slate-500">{invoices.length}{plan.maxInvoicesPerMonth ? ` / ${plan.maxInvoicesPerMonth} this month` : ''} · {fmt(invoices.filter((i: any) => i.status === 'paid').reduce((s: number, i: any) => s + i.items.reduce((ss: number, it: any) => ss + it.quantity * it.rate, 0), 0))} collected</p></div>
-        <div className="flex gap-2">
-          <button onClick={() => { if (atLimit) { onUpgradeNeeded?.(); return; } setShowForm(true); }} className="hidden sm:flex rounded-xl border-2 border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 items-center gap-2"><Plus className="w-4 h-4" /> Quick Add</button>
-          <button onClick={openNew} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2"><FileText className="w-4 h-4" /> Invoice Builder</button>
-        </div>
-      </div>
+      <PageHeader
+        kicker="Billing"
+        accent="violet"
+        title="Invoices"
+        subtitle={`${invoices.length}${plan.maxInvoicesPerMonth ? ` of ${plan.maxInvoicesPerMonth} this month` : ''} · ${fmt(invoices.filter((i: any) => i.status === 'paid').reduce((s: number, i: any) => s + i.items.reduce((ss: number, it: any) => ss + it.quantity * it.rate, 0), 0))} collected`}
+        actions={<>
+          <button onClick={() => { if (atLimit) { onUpgradeNeeded?.(); return; } setShowForm(true); }} className="hidden sm:flex rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors items-center gap-2"><Plus className="w-4 h-4" /> Quick Add</button>
+          <button onClick={openNew} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"><FileText className="w-4 h-4" /> Invoice Builder</button>
+        </>}
+      />
       {atLimit && (
         <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-amber-50 border border-amber-100 text-sm text-amber-700">
           <Lock className="w-4 h-4 flex-shrink-0" /> You've reached the {plan.name} limit of {plan.maxInvoicesPerMonth} invoices per month.
@@ -1238,7 +1378,7 @@ function InvoicesSection({ invoices, setInvoices, clients, setClients, business,
             <span className="flex-shrink mx-4 text-slate-400 text-xs uppercase tracking-wider font-semibold">Or Create Manually</span>
             <div className="flex-grow border-t border-slate-200"></div>
           </div>
-          <EmptyState icon={FileText} title="No invoices" description="Create your first invoice manually or use the Velynk AI prompt above" action={<button onClick={() => setShowForm(true)} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2"><Plus className="w-4 h-4" /> Create Invoice Manually</button>} />
+          <EmptyState icon={FileText} title="No invoices" description="Create your first invoice manually or use the Velynk AI prompt above" action={<button onClick={() => setShowForm(true)} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"><Plus className="w-4 h-4" /> Create Invoice Manually</button>} />
         </div>
       ) : (
         <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm divide-y divide-slate-100">
@@ -1375,8 +1515,8 @@ function InvoicesSection({ invoices, setInvoices, clients, setClients, business,
               </div>
 
               <div className="flex gap-3 pt-2">
-                <button onClick={() => setReminderInvoice(null)} className="flex-1 rounded-xl border-2 border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700">Cancel</button>
-                <button onClick={copyMessage} className="flex-1 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg">Copy to Send</button>
+                <button onClick={() => setReminderInvoice(null)} className="flex-1 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700">Cancel</button>
+                <button onClick={copyMessage} className="flex-1 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">Copy to Send</button>
               </div>
             </div>
           );
@@ -1491,7 +1631,7 @@ function InvoiceFormModal({ open, onClose, invoices, setInvoices, clients, timeE
         </div>
         <FormInput label="Notes" value={form.notes} onChange={e => setForm({...form, notes: e.target.value})} placeholder="Payment instructions, thank you note..." />
         {hasCapability(tier as SubscriptionTier, 'recurringInvoices') ? (
-          <div className="rounded-xl border-2 border-slate-100 p-4">
+          <div className="rounded-xl border border-slate-200/70 p-4">
             <label className="flex items-center gap-2 cursor-pointer">
               <input type="checkbox" checked={recurringEnabled} onChange={e => setRecurringEnabled(e.target.checked)} className="w-4 h-4 rounded accent-indigo-500" />
               <span className="text-sm font-semibold text-slate-700">Make this a recurring invoice</span>
@@ -1515,8 +1655,8 @@ function InvoiceFormModal({ open, onClose, invoices, setInvoices, clients, timeE
           </div>
         )}
         <div className="flex gap-3 pt-2">
-          <button onClick={onClose} className="flex-1 rounded-xl border-2 border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-all">Cancel</button>
-          <button onClick={createInvoice} className="flex-1 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg"><FileText className="w-4 h-4 inline mr-1" /> Create Invoice</button>
+          <button onClick={onClose} className="flex-1 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-all">Cancel</button>
+          <button onClick={createInvoice} className="flex-1 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"><FileText className="w-4 h-4 inline mr-1" /> Create Invoice</button>
         </div>
       </div>
     </Modal>
@@ -1542,14 +1682,17 @@ function EstimatesSection({ estimates, setEstimates, clients, fmt, currency, tie
   };
   return (
     <div className="space-y-4 animate-fadeIn">
-      <div className="flex items-center justify-between">
-        <div><h2 className="text-xl font-bold text-slate-900 tracking-tight">Estimates & Quotes</h2><p className="text-sm text-slate-500">{estimates.length}{plan.maxEstimatesPerMonth ? ` · ${countCurrentMonth(estimates, 'date')} / ${plan.maxEstimatesPerMonth} this month` : ''}</p></div>
-        <button onClick={() => setShowForm(true)} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2"><Plus className="w-4 h-4" /> New Estimate</button>
-      </div>
+      <PageHeader
+        kicker="Pipeline"
+        accent="violet"
+        title="Estimates & Quotes"
+        subtitle={`${estimates.length} in the pipeline${plan.maxEstimatesPerMonth ? ` · ${countCurrentMonth(estimates, 'date')} of ${plan.maxEstimatesPerMonth} this month` : ''}`}
+        actions={<button onClick={() => setShowForm(true)} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"><Plus className="w-4 h-4" /> New Estimate</button>}
+      />
       {estimates.length === 0 ? (
-        <EmptyState icon={Receipt} title="No estimates yet" description="Create professional quotes for your clients" action={<button onClick={() => setShowForm(true)} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2"><Plus className="w-4 h-4" /> Create Estimate</button>} />
+        <EmptyState icon={Receipt} title="No estimates yet" description="Create professional quotes for your clients" action={<button onClick={() => setShowForm(true)} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"><Plus className="w-4 h-4" /> Create Estimate</button>} />
       ) : (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm divide-y divide-slate-100">
+        <div className="bg-white rounded-2xl border border-slate-200/70 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.55)] divide-y divide-slate-100">
           {estimates.map((est: any) => {
             const client = clients.find((c: any) => c.id === est.clientId);
             return (
@@ -1590,8 +1733,8 @@ function EstimatesSection({ estimates, setEstimates, clients, fmt, currency, tie
           </div>
           <div className="text-right text-lg font-bold">Total: ${total.toFixed(2)}</div>
           <div className="flex gap-3">
-            <button onClick={() => setShowForm(false)} className="flex-1 rounded-xl border-2 border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700">Cancel</button>
-            <button onClick={createEstimate} className="flex-1 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg">Create Estimate</button>
+            <button onClick={() => setShowForm(false)} className="flex-1 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700">Cancel</button>
+            <button onClick={createEstimate} className="flex-1 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">Create Estimate</button>
           </div>
         </div>
       </Modal>
@@ -1617,9 +1760,15 @@ function TimeAttendanceSection({ employees, attendance, setAttendance, timeEntri
 
   return (
     <div className="space-y-4 animate-fadeIn">
-      <div className="flex items-center justify-between"><h2 className="text-xl font-bold text-slate-900 tracking-tight">Time & Attendance</h2><button onClick={() => showToast('Attendance report exported')} className="rounded-xl border-2 border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 flex items-center gap-2"><Download className="w-4 h-4" /> Export</button></div>
+      <PageHeader
+        kicker="Billable time"
+        accent="cyan"
+        title="Time & Attendance"
+        subtitle="Clock in to a project, then bill the hours straight to an invoice"
+        actions={<button onClick={() => showToast('Attendance report exported')} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors flex items-center gap-2"><Download className="w-4 h-4" /> Export</button>}
+      />
 
-      <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm text-center">
+      <div className="bg-white rounded-2xl border border-slate-200/70 p-6 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.55)] text-center">
         <div className="mb-4">
           <div className={`w-24 h-24 rounded-full mx-auto flex items-center justify-center transition-all duration-500 ${clockRunning ? 'bg-red-50' : 'bg-indigo-50'}`}>
             <button onClick={toggleClock} className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 ${clockRunning ? 'bg-red-500 text-white shadow-lg shadow-red-200' : 'bg-indigo-500 text-white shadow-lg shadow-indigo-200'}`}>
@@ -1634,7 +1783,7 @@ function TimeAttendanceSection({ employees, attendance, setAttendance, timeEntri
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm">
+        <div className="bg-white rounded-2xl border border-slate-200/70 p-5 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.55)]">
           <h3 className="font-semibold text-slate-900 mb-4">Today's Entries</h3>
           {todayEntries.length === 0 ? <p className="text-sm text-slate-400 text-center py-4">No entries today. Clock in to start tracking!</p> : (
             <div className="space-y-2">{todayEntries.map((entry: any) => {
@@ -1650,7 +1799,7 @@ function TimeAttendanceSection({ employees, attendance, setAttendance, timeEntri
           )}
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm">
+        <div className="bg-white rounded-2xl border border-slate-200/70 p-5 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.55)]">
           <h3 className="font-semibold text-slate-900 mb-4">This Week</h3>
           <div className="grid grid-cols-7 gap-1 text-center">
             {weekDays.map((day, i) => {
@@ -1697,13 +1846,16 @@ function EmployeesSection({ employees, setEmployees, fmt, currency }: any) {
 
   return (
     <div className="space-y-4 animate-fadeIn">
-      <div className="flex items-center justify-between">
-        <div><h2 className="text-xl font-bold text-slate-900 tracking-tight">Employees</h2><p className="text-sm text-slate-500">{employees.length} total · {employees.filter((e: any) => e.status === 'active').length} active</p></div>
-        <button onClick={openNew} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2"><Plus className="w-4 h-4" /> Add Employee</button>
-      </div>
+      <PageHeader
+        kicker="People"
+        accent="indigo"
+        title="Employees"
+        subtitle={`${employees.length} on record · ${employees.filter((e: any) => e.status === 'active').length} active`}
+        actions={<button onClick={openNew} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"><Plus className="w-4 h-4" /> Add Employee</button>}
+      />
       <SearchBar value={search} onChange={setSearch} placeholder="Search employees..." />
       {filtered.length === 0 ? (
-        <EmptyState icon={Users} title="No employees" description="Add your team members" action={<button onClick={openNew} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2"><Plus className="w-4 h-4" /> Add Employee</button>} />
+        <EmptyState icon={Users} title="No employees" description="Add your team members" action={<button onClick={openNew} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"><Plus className="w-4 h-4" /> Add Employee</button>} />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {filtered.map((emp: any) => (
@@ -1746,8 +1898,8 @@ function EmployeesSection({ employees, setEmployees, fmt, currency }: any) {
           </FormSelect>
         </div>
         <div className="flex gap-3 pt-4">
-          <button onClick={() => setShowForm(false)} className="flex-1 rounded-xl border-2 border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700">Cancel</button>
-          <button onClick={save} className="flex-1 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg"><UserPlus className="w-4 h-4 inline mr-1" /> {editId ? 'Update' : 'Add'} Employee</button>
+          <button onClick={() => setShowForm(false)} className="flex-1 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700">Cancel</button>
+          <button onClick={save} className="flex-1 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"><UserPlus className="w-4 h-4 inline mr-1" /> {editId ? 'Update' : 'Add'} Employee</button>
         </div>
       </Modal>
       <ConfirmDialog open={!!deleteId} onClose={() => setDeleteId(null)} onConfirm={remove} title="Delete Employee" message="Remove this employee from your records?" />
@@ -1777,14 +1929,17 @@ function PayrollSection({ employees, payrolls, setPayrolls, fmt, currency }: any
 
   return (
     <div className="space-y-4 animate-fadeIn">
-      <div className="flex items-center justify-between">
-        <div><h2 className="text-xl font-bold text-slate-900 tracking-tight">Payroll</h2><p className="text-sm text-slate-500">{payrolls.length} records</p></div>
-        <button onClick={generatePayroll} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2"><Calculator className="w-4 h-4" /> Generate Payroll</button>
-      </div>
+      <PageHeader
+        kicker="Remuneration"
+        accent="amber"
+        title="Payroll"
+        subtitle={`${payrolls.length} pay run records · PAYE, UIF and SDL computed per employee`}
+        actions={<button onClick={generatePayroll} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"><Calculator className="w-4 h-4" /> Generate Payroll</button>}
+      />
       {payrolls.length === 0 ? (
-        <EmptyState icon={Wallet} title="No payroll records" description="Generate payroll for active employees" action={<button onClick={generatePayroll} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2"><Calculator className="w-4 h-4" /> Generate Payroll</button>} />
+        <EmptyState icon={Wallet} title="No payroll records" description="Generate payroll for active employees" action={<button onClick={generatePayroll} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"><Calculator className="w-4 h-4" /> Generate Payroll</button>} />
       ) : (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm divide-y divide-slate-100">
+        <div className="bg-white rounded-2xl border border-slate-200/70 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.55)] divide-y divide-slate-100">
           {payrolls.map((pay: any) => {
             const emp = employees.find((e: any) => e.id === pay.employeeId);
             const deductions = pay.deductions.reduce((s: number, d: any) => s + (d.amount || pay.grossPay * d.percentage / 100), 0);
@@ -1821,12 +1976,15 @@ function ProjectsSection({ projects, setProjects, employees, fmt, currency }: an
   };
   return (
     <div className="space-y-4 animate-fadeIn">
-      <div className="flex items-center justify-between">
-        <div><h2 className="text-xl font-bold text-slate-900 tracking-tight">Projects</h2><p className="text-sm text-slate-500">{projects.length} total · {projects.filter((p: any) => p.status === 'active').length} active</p></div>
-        <button onClick={() => setShowForm(true)} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2"><Plus className="w-4 h-4" /> New Project</button>
-      </div>
+      <PageHeader
+        kicker="Delivery"
+        accent="cyan"
+        title="Projects"
+        subtitle={`${projects.length} total · ${projects.filter((p: any) => p.status === 'active').length} active · budget tracked against time and spend`}
+        actions={<button onClick={() => setShowForm(true)} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"><Plus className="w-4 h-4" /> New Project</button>}
+      />
       {projects.length === 0 ? (
-        <EmptyState icon={Briefcase} title="No projects" description="Create projects to track progress and budget" action={<button onClick={() => setShowForm(true)} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2"><Plus className="w-4 h-4" /> Create Project</button>} />
+        <EmptyState icon={Briefcase} title="No projects" description="Create projects to track progress and budget" action={<button onClick={() => setShowForm(true)} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"><Plus className="w-4 h-4" /> Create Project</button>} />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {projects.map((proj: any) => {
@@ -1860,8 +2018,8 @@ function ProjectsSection({ projects, setProjects, employees, fmt, currency }: an
             <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option>
           </FormSelect>
           <div className="flex gap-3 pt-2">
-            <button onClick={() => setShowForm(false)} className="flex-1 rounded-xl border-2 border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700">Cancel</button>
-            <button onClick={createProject} className="flex-1 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg">Create Project</button>
+            <button onClick={() => setShowForm(false)} className="flex-1 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700">Cancel</button>
+            <button onClick={createProject} className="flex-1 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">Create Project</button>
           </div>
         </div>
       </Modal>
@@ -1948,16 +2106,19 @@ function ExpensesSection({ expenses, setExpenses, projects, fmt, currency, tier,
 
   return (
     <div className="space-y-4 animate-fadeIn">
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <div><h2 className="text-xl font-bold text-slate-900 tracking-tight">Expenses</h2><p className="text-sm text-slate-500">Total: {fmt(total)} · {expenses.length} entries</p></div>
-        <div className="flex items-center gap-2">
+      <PageHeader
+        kicker="Cost control"
+        accent="amber"
+        title="Expenses"
+        subtitle={`${fmt(total)} claimed across ${expenses.length} entries`}
+        actions={<div className="flex items-center gap-2">
           <input ref={receiptInputRef} type="file" accept="image/*,application/pdf" capture="environment" className="hidden" onChange={e => { const file = e.target.files?.[0]; if (file) scanReceipt(file); e.target.value = ''; }} />
-          <button onClick={() => receiptInputRef.current?.click()} disabled={scanning} className="rounded-xl border-2 border-indigo-200 bg-white px-5 py-3 text-sm font-semibold text-indigo-600 flex items-center gap-2 disabled:opacity-60">
+          <button onClick={() => receiptInputRef.current?.click()} disabled={scanning} className="rounded-xl border border-indigo-200 bg-white px-5 py-3 text-sm font-semibold text-indigo-600 flex items-center gap-2 disabled:opacity-60">
             {scanning ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />} {scanning ? 'Reading receipt...' : 'Scan Receipt'}
           </button>
-          <button onClick={() => setShowForm(true)} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2"><Plus className="w-4 h-4" /> Add Expense</button>
-        </div>
-      </div>
+          <button onClick={() => setShowForm(true)} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"><Plus className="w-4 h-4" /> Add Expense</button>
+        </div>}
+      />
       {scanError && (
         <div className="rounded-xl bg-red-50 border border-red-100 px-4 py-3 text-sm text-red-600 flex items-center justify-between">
           {scanError}
@@ -1965,9 +2126,9 @@ function ExpensesSection({ expenses, setExpenses, projects, fmt, currency, tier,
         </div>
       )}
       {expenses.length === 0 ? (
-        <EmptyState icon={ShoppingBag} title="No expenses" description="Track your business spending" action={<button onClick={() => setShowForm(true)} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2"><Plus className="w-4 h-4" /> Add Expense</button>} />
+        <EmptyState icon={ShoppingBag} title="No expenses" description="Track your business spending" action={<button onClick={() => setShowForm(true)} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"><Plus className="w-4 h-4" /> Add Expense</button>} />
       ) : (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm divide-y divide-slate-100">
+        <div className="bg-white rounded-2xl border border-slate-200/70 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.55)] divide-y divide-slate-100">
           {expenses.map((exp: any) => (
             <div key={exp.id} className="p-4 flex items-center justify-between hover:bg-slate-50">
               <div className="flex items-center gap-3">
@@ -2022,8 +2183,8 @@ function ExpensesSection({ expenses, setExpenses, projects, fmt, currency, tier,
             </label>
           )}
           <div className="flex gap-3 pt-2">
-            <button onClick={() => setShowForm(false)} className="flex-1 rounded-xl border-2 border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700">Cancel</button>
-            <button onClick={createExpense} className="flex-1 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg">Add Expense</button>
+            <button onClick={() => setShowForm(false)} className="flex-1 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700">Cancel</button>
+            <button onClick={createExpense} className="flex-1 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">Add Expense</button>
           </div>
         </div>
       </Modal>
@@ -2065,10 +2226,13 @@ function InventorySection({ inventory, setInventory, fmt, currency, tier, onUpgr
 
   return (
     <div className="space-y-4 animate-fadeIn">
-      <div className="flex items-center justify-between">
-        <div><h2 className="text-xl font-bold text-slate-900 tracking-tight">Inventory</h2><p className="text-sm text-slate-500">{inventory.length}{plan.maxInventoryItems ? ` / ${plan.maxInventoryItems}` : ''} items · {inventory.filter((i: any) => i.quantity <= i.minQuantity).length} low stock</p></div>
-        <button onClick={addItem} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2"><Plus className="w-4 h-4" /> Add Item</button>
-      </div>
+      <PageHeader
+        kicker="Stock"
+        accent="indigo"
+        title="Inventory"
+        subtitle={`${inventory.length}${plan.maxInventoryItems ? ` of ${plan.maxInventoryItems}` : ''} items · ${inventory.filter((i: any) => i.quantity <= i.minQuantity).length} at or below the reorder line`}
+        actions={<button onClick={addItem} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"><Plus className="w-4 h-4" /> Add Item</button>}
+      />
       {atLimit && (
         <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-amber-50 border border-amber-100 text-sm text-amber-700">
           <Lock className="w-4 h-4 flex-shrink-0" /> You've reached the Free Tier limit of {plan.maxInventoryItems} inventory items.
@@ -2077,7 +2241,7 @@ function InventorySection({ inventory, setInventory, fmt, currency, tier, onUpgr
       )}
       <SearchBar value={search} onChange={setSearch} placeholder="Search inventory..." />
       {filtered.length === 0 ? (
-        <EmptyState icon={Package} title="No inventory items" description="Add products to track stock levels" action={<button onClick={addItem} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2"><Plus className="w-4 h-4" /> Add Item</button>} />
+        <EmptyState icon={Package} title="No inventory items" description="Add products to track stock levels" action={<button onClick={addItem} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"><Plus className="w-4 h-4" /> Add Item</button>} />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {filtered.map((item: any) => (
@@ -2127,14 +2291,20 @@ function ReportsSection({ invoices, expenses, employees, payrolls, projects, inv
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      <div className="flex items-center justify-between"><h2 className="text-xl font-bold text-slate-900">Reports & Analytics</h2><button onClick={exportCSV} className="rounded-xl border-2 border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 flex items-center gap-2 hover:bg-slate-50"><Download className="w-4 h-4" /> Export CSV</button></div>
+      <PageHeader
+        kicker="Insight"
+        accent="cyan"
+        title="Reports &amp; Analytics"
+        subtitle="Trailing actuals, forward forecast and the ratios that decide the next quarter"
+        actions={<button onClick={exportCSV} className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 flex items-center gap-2 hover:bg-slate-50 hover:border-slate-300 transition-colors"><Download className="w-4 h-4" /> Export CSV</button>}
+      />
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm"><p className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Revenue</p><p className="text-2xl font-bold text-emerald-600">{fmt(totalRevenue)}</p><p className="text-xs text-slate-400 mt-1">{invoices.filter((i: any) => i.status === 'paid').length} paid invoices</p></div>
-        <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm"><p className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Expenses</p><p className="text-2xl font-bold text-rose-600">{fmt(totalExpenses)}</p><p className="text-xs text-slate-400 mt-1">{expenses.length} entries · {expenses.filter((e: any) => e.status === 'pending').length} pending</p></div>
-        <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm"><p className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Net Profit</p><p className="text-2xl font-bold text-slate-900">{fmt(totalRevenue - totalExpenses - totalPayroll)}</p><p className="text-xs text-slate-400 mt-1">Revenue minus expenses & payroll</p></div>
+        <div className="bg-white rounded-2xl border border-slate-200/70 p-5 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.55)]"><p className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Revenue</p><p className="text-2xl font-bold text-emerald-600">{fmt(totalRevenue)}</p><p className="text-xs text-slate-400 mt-1">{invoices.filter((i: any) => i.status === 'paid').length} paid invoices</p></div>
+        <div className="bg-white rounded-2xl border border-slate-200/70 p-5 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.55)]"><p className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Expenses</p><p className="text-2xl font-bold text-rose-600">{fmt(totalExpenses)}</p><p className="text-xs text-slate-400 mt-1">{expenses.length} entries · {expenses.filter((e: any) => e.status === 'pending').length} pending</p></div>
+        <div className="bg-white rounded-2xl border border-slate-200/70 p-5 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.55)]"><p className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Net Profit</p><p className="text-2xl font-bold text-slate-900">{fmt(totalRevenue - totalExpenses - totalPayroll)}</p><p className="text-xs text-slate-400 mt-1">Revenue minus expenses & payroll</p></div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm">
+      <div className="bg-white rounded-2xl border border-slate-200/70 p-5 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.55)]">
         <div className="flex items-center justify-between mb-1">
           <h3 className="font-semibold text-slate-900 flex items-center gap-2"><TrendingUp className="w-4 h-4 text-indigo-500" /> Cash Flow Forecast</h3>
           {canForecast && (
@@ -2173,7 +2343,7 @@ function ReportsSection({ invoices, expenses, employees, payrolls, projects, inv
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm">
+        <div className="bg-white rounded-2xl border border-slate-200/70 p-5 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.55)]">
           <h3 className="font-semibold text-slate-900 mb-4">Invoice Status Distribution</h3>
           {['paid', 'sent', 'overdue', 'draft'].map(status => {
             const count = invoices.filter((i: any) => i.status === status).length;
@@ -2189,7 +2359,7 @@ function ReportsSection({ invoices, expenses, employees, payrolls, projects, inv
           })}
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm">
+        <div className="bg-white rounded-2xl border border-slate-200/70 p-5 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.55)]">
           <h3 className="font-semibold text-slate-900 mb-4">Business Snapshot</h3>
           <div className="space-y-3">
             {[
@@ -2303,8 +2473,12 @@ function TeamAccessSection({ tier, user, onUpgradeNeeded }: any) {
 }
 
 // ========= SETTINGS =========
-function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTemplates, selectedTemplate, setSelectedTemplate, user, onSignOut, onShowAuth }: any) {
-  const [activeSection, setActiveSection] = useState('profile');
+function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTemplates, selectedTemplate, setSelectedTemplate, user, onSignOut, onShowAuth, entrySection }: any) {
+  const [activeSection, setActiveSection] = useState(entrySection || 'profile');
+  // Honour later entry requests (e.g. an upgrade prompt asking for Plans).
+  useEffect(() => {
+    if (entrySection) setActiveSection(entrySection);
+  }, [entrySection]);
   const plan = PLANS[tier as SubscriptionTier] || PLANS.free;
   // Removed 'Server Console' / 'Server & API Keys' tab from the user's end
   // to prevent confusing end-users with technical database settings.
@@ -2316,12 +2490,18 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
     { id: 'account', label: 'Account', icon: UserPlus },
     { id: 'privacy', label: 'Privacy', icon: Shield },
     { id: 'data', label: 'Data', icon: Database },
+    { id: 'tools', label: 'Tools & Links', icon: Calculator },
     { id: 'about', label: 'About', icon: Info },
   ];
 
   return (
     <div className="space-y-4 animate-fadeIn">
-      <h2 className="text-xl font-bold text-slate-900">Settings</h2>
+      <PageHeader
+        kicker="Workspace"
+        accent="violet"
+        title="Settings"
+        subtitle={`${plan.name} plan · ${business?.name || 'Your business'} · branding, templates, team access and data`}
+      />
       <div className="grid grid-cols-1 lg:grid-cols-[250px_1fr] gap-6">
         <div className="space-y-1">
           {sections.map(s => (
@@ -2357,7 +2537,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                     phone: business.phone, website: business.website, tax_id: business.taxId, currency: business.currency,
                   } as any);
                 } catch {}
-              }} className="mt-4 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg">Save Changes</button>
+              }} className="mt-4 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">Save Changes</button>
             </div>
           )}
 
@@ -2413,12 +2593,12 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
               </div>
 
               {/* Tier cards */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 {PLAN_ORDER.map((tKey) => {
                   const p = PLANS[tKey];
                   const isCurrent = tier === tKey;
                   const isFeatured = tKey === 'growth';
-                  const isPro = tKey === 'pro';
+                  const isPro = tKey === 'pro' || tKey === 'enterprise';
                   return (
                     <div key={tKey} className={`relative rounded-3xl p-6 border-2 flex flex-col ${
                       isFeatured
@@ -2432,9 +2612,9 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                           ★ Most Popular
                         </span>
                       )}
-                      {isPro && (
-                        <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-400 to-orange-500 text-slate-900 text-[10px] font-bold uppercase tracking-widest px-4 py-1 rounded-full shadow-lg">
-                          Best Value
+                      {tKey === 'enterprise' && (
+                        <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-slate-200 to-white text-slate-900 text-[9px] font-bold uppercase tracking-[0.12em] px-4 py-1 rounded-full shadow-lg">
+                          Organisation grade
                         </span>
                       )}
 
@@ -2468,7 +2648,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                         ) : tKey === 'free' ? (
                           <button
                             onClick={() => { onChangeTier('free'); showToast('Switched to Free Tier'); }}
-                            className="w-full py-3 rounded-2xl text-sm font-semibold border-2 border-slate-300 text-slate-700 hover:bg-slate-50 active:scale-[0.98] transition-all"
+                            className="w-full py-3 rounded-2xl text-sm font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-slate-400 active:scale-[0.98] transition-all"
                           >
                             Downgrade to Free
                           </button>
@@ -2476,7 +2656,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                           // Real Paystack Checkout - onApprove upgrades the account
                           // to this tier and shows a confirmation toast.
                           <PaystackCheckout
-                            planTier={tKey as 'growth' | 'pro'}
+                            planTier={tKey as 'growth' | 'pro' | 'enterprise'}
                             planName={p.name}
                             variant={isPro ? 'dark' : 'light'}
                           />
@@ -2522,7 +2702,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                   const categories = Array.from(new Set(FEATURE_MATRIX.map(r => r.category)));
                   return (
                     <div className="overflow-x-auto -mx-5 sm:-mx-6">
-                      <table className="w-full min-w-[600px] text-sm">
+                      <table className="w-full min-w-[760px] text-sm">
                         <thead>
                           <tr className="border-b-2 border-slate-100">
                             <th className="text-left px-5 sm:px-6 py-3 text-xs font-bold uppercase tracking-wider text-slate-500">Feature</th>
@@ -2538,7 +2718,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                           {categories.map(cat => (
                             <React.Fragment key={cat}>
                               <tr className="bg-slate-50">
-                                <td colSpan={4} className="px-5 sm:px-6 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-600">{cat}</td>
+                                <td colSpan={5} className="px-5 sm:px-6 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-600">{cat}</td>
                               </tr>
                               {FEATURE_MATRIX.filter(r => r.category === cat).map((row, ri) => (
                                 <tr key={`${cat}-${ri}`} className="border-b border-slate-50">
@@ -2598,7 +2778,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                     <div className="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white font-bold">{(user.email || '?').charAt(0).toUpperCase()}</div>
                     <div><p className="text-sm font-semibold text-slate-900">{user.email}</p><p className="text-xs text-emerald-600 flex items-center gap-1"><Cloud className="w-3 h-3" /> Synced with your Velynk account</p></div>
                   </div>
-                  <button onClick={onSignOut} className="w-full rounded-xl border-2 border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-2"><LogOut className="w-4 h-4" /> Sign Out</button>
+                  <button onClick={onSignOut} className="w-full rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-2"><LogOut className="w-4 h-4" /> Sign Out</button>
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -2609,7 +2789,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                       <p className="text-xs text-slate-500 mt-1">Your data lives only on this device. Create a free account to sync across devices and back up your business data securely.</p>
                     </div>
                   </div>
-                  <button onClick={onShowAuth} className="w-full rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center justify-center gap-2"><UserPlus className="w-4 h-4" /> Sign In / Create Account</button>
+                  <button onClick={onShowAuth} className="w-full rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"><UserPlus className="w-4 h-4" /> Sign In / Create Account</button>
                 </div>
               )}
             </div>
@@ -2633,8 +2813,54 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
             <div className="bg-white rounded-2xl border border-slate-100 p-5 sm:p-6 shadow-sm">
               <h3 className="font-semibold text-slate-900 mb-5">Data Management</h3>
               <div className="space-y-3">
-                <button onClick={() => { const data = Object.keys(localStorage).reduce((o: any, k) => { o[k] = localStorage.getItem(k); return o; }, {}); const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'velynk-backup.json'; a.click(); showToast('Data exported'); }} className="w-full rounded-xl border-2 border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-all flex items-center justify-center gap-2"><Download className="w-4 h-4" /> Export All Data (JSON)</button>
+                <button onClick={() => { const data = Object.keys(localStorage).reduce((o: any, k) => { o[k] = localStorage.getItem(k); return o; }, {}); const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'velynk-backup.json'; a.click(); showToast('Data exported'); }} className="w-full rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-all flex items-center justify-center gap-2"><Download className="w-4 h-4" /> Export All Data (JSON)</button>
                 <button onClick={() => { if (confirm('This will clear ALL your data. Are you sure?')) { Object.keys(localStorage).filter(k => k.startsWith('velynk_')).forEach(k => localStorage.removeItem(k)); showToast('Data cleared'); } }} className="w-full rounded-xl bg-gradient-to-r from-red-500 to-rose-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center justify-center gap-2"><Trash2 className="w-4 h-4" /> Clear All App Data</button>
+              </div>
+            </div>
+          )}
+
+          {activeSection === 'tools' && (
+            <div className="space-y-4">
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm">
+                <h3 className="font-semibold text-slate-900 mb-1">Free public calculators</h3>
+                <p className="text-[12.5px] text-slate-500 mb-4">
+                  Shareable links you can send to a client or bookmark. Mapped to the same engine as your invoices.
+                </p>
+                <div className="grid sm:grid-cols-2 gap-2">
+                  {[
+                    ['VAT calculator', '/tools/vat-calculator'],
+                    ['Invoice total calculator', '/tools/invoice-total-calculator'],
+                    ['Freelance hourly rate', '/tools/hourly-rate-calculator'],
+                    ['Profit margin & markup', '/tools/profit-margin-calculator'],
+                    ['Break-even', '/tools/break-even-calculator'],
+                    ['PAYE, UIF & SDL payroll', '/tools/paye-calculator'],
+                    ['Loan repayment', '/tools/loan-calculator'],
+                    ['Cash runway', '/tools/cash-runway-calculator'],
+                    ['Quote & deposit', '/tools/quote-conversion-calculator'],
+                    ['Late payment risk', '/tools/late-payment-risk'],
+                    ['Team capacity planner', '/tools/capacity-planner'],
+                    ['All tools', '/tools'],
+                  ].map(([label, path]) => (
+                    <a
+                      key={path}
+                      href={path}
+                      className="group flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-[12.5px] font-medium text-slate-700 hover:border-indigo-300 hover:bg-white hover:text-indigo-700 transition-all"
+                    >
+                      {label}
+                      <ArrowRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-indigo-500 transition-colors" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+                <h4 className="font-semibold text-slate-900 mb-2">Plan & policy pages</h4>
+                <div className="flex flex-wrap gap-2">
+                  {[['Pricing', '/pricing'], ['Security', '/security'], ['About', '/about'], ['Privacy', '/privacy'], ['Terms', '/terms']].map(([label, path]) => (
+                    <a key={path} href={path} className="rounded-lg border border-slate-200 px-3 py-1.5 text-[12px] font-medium text-slate-600 hover:border-indigo-300 hover:text-indigo-700 transition-all">
+                      {label}
+                    </a>
+                  ))}
+                </div>
               </div>
             </div>
           )}
@@ -2696,7 +2922,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                   {[
                     { icon: Shield, title: 'Your data belongs to you', desc: 'Local mode keeps data in the browser; connected accounts use Supabase with row-level security for tenant isolation.' },
                     { icon: Rocket, title: 'Zero friction', desc: 'No email required to try it. No 20-step setup. Pick a template, add a client, send an invoice - in under 60 seconds.' },
-                    { icon: DollarSign, title: 'Priced for real businesses', desc: 'Free tier for solo freelancers. ZAR 59/mo for growing businesses. ZAR 149/mo for established teams. No per-seat gouging, no hidden add-ons.' },
+                    { icon: DollarSign, title: 'Priced for real businesses', desc: 'Free for solo freelancers (Starter Pack). ZAR 79/mo for SMEs (Starter). ZAR 149/mo for established teams (Pro). ZAR 299/mo for organisations (Enterprise). No per-seat gouging, no hidden add-ons.' },
                     { icon: Cloud, title: 'Works offline, syncs when you\u2019re online', desc: 'Installable as a phone app (PWA). Your data is available even without a network connection.' },
                   ].map((p, i) => (
                     <div key={i} className="flex items-start gap-3 p-3.5 rounded-xl bg-gradient-to-br from-slate-50 to-white border border-slate-100">
@@ -2716,7 +2942,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                   { value: '10', label: 'Invoice templates' },
                   { value: '14', label: 'Currencies supported' },
                   { value: '100%', label: 'Data privacy' },
-                  { value: 'ZAR 59', label: 'From per month' },
+                  { value: 'ZAR 79', label: 'From per month' },
                 ].map((s, i) => (
                   <div key={i} className="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm text-center">
                     <p className="text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-br from-indigo-500 to-violet-600">{s.value}</p>

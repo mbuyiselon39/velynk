@@ -37,7 +37,7 @@ create extension if not exists "uuid-ossp";
 -- ENUM TYPES
 -- ---------------------------------------------------------------------
 do $$ begin
-  create type subscription_tier as enum ('free', 'growth', 'pro');
+  create type subscription_tier as enum ('free', 'growth', 'pro', 'enterprise');
 exception when duplicate_object then null; end $$;
 
 do $$ begin
