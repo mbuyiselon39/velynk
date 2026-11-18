@@ -350,7 +350,14 @@ export function SecurityPage() {
           heading: 'Access control and audit',
           body: [
             'On Starter and Pro you can invite an accountant or advisor with read-only access to clients, invoices, expenses and projects. They never see employee records or payroll, and they cannot edit or delete anything.',
-            'On Enterprise, role-based access control adds granular per-module permissions, invoice approval workflows before sending, and a filterable audit log of sensitive changes that can be exported for compliance review.',
+            'On Enterprise, role-based access control adds granular per-module permissions, invoice approval workflows before sending, and a filterable audit log of sensitive changes that can be exported for compliance review. Single sign-on (SAML / OIDC) lets an organisation enforce its own identity provider, centralise offboarding and require multi-factor authentication through a system it already governs.',
+          ],
+        },
+        {
+          heading: 'Multi-entity isolation',
+          body: [
+            'Enterprise accounts can hold up to ten legal entities or branches in one workspace. Each entity keeps its own clients, invoices and reports, and consolidated reporting rolls them up for the group. Switching entity changes the data scope, not just a filter, so a user working in one entity cannot accidentally issue an invoice in another.',
+            'A sandbox company is available for training and for testing a change to templates, tax settings or approval chains before it reaches live books.',
           ],
         },
         {

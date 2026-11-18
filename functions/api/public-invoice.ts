@@ -1,9 +1,32 @@
+import { rateLimit, clientKey, tooManyRequests, json as jsonResponse } from './_auth';
+
+/* =====================================================================
+   PUBLIC INVOICE VIEW
+   ---------------------------------------------------------------------
+   Tokenised, read-only. The share token in the URL is the credential, so
+   this endpoint is deliberately unauthenticated, and therefore deliberately
+   narrow:
+     - a token must be present, high-entropy and correctly shaped
+     - the caller is throttled per IP, which caps token guessing
+     - only client-safe columns are selected, so internal fields (user_id,
+       share token, payment references) never leave the database
+     - every failure returns the same shape, so probe results are not
+       distinguishable beyond "found" and "not found"
+   ===================================================================== */
+
+const TOKEN_RE = /^[A-Za-z0-9_-]{20,200}$/;
+
 export async function onRequestGet(context: any): Promise<Response> {
   const { request, env } = context;
-  const json = (body: any, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  const json = (body: any, status = 200) => jsonResponse(body, status);
   try {
+    // 30 lookups a minute per IP is generous for a human opening a link and
+    // far too slow to enumerate a 128-bit token space.
+    const limit = rateLimit(`public-invoice:${clientKey(request)}`, 30, 60_000);
+    if (!limit.allowed) return tooManyRequests(limit.retryAfter);
+
     const token = new URL(request.url).searchParams.get('token') || '';
-    if (!/^[A-Za-z0-9_-]{20,200}$/.test(token)) return json({ success: false, error: 'Invalid or missing invoice link.' }, 400);
+    if (!TOKEN_RE.test(token)) return json({ success: false, error: 'Invalid or missing invoice link.' }, 400);
     if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return json({ success: false, error: 'Invoice sharing is not configured.' }, 503);
     const headers = { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` };
     const encoded = encodeURIComponent(token);

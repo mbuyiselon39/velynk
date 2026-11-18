@@ -140,6 +140,34 @@ if (!/Disallow:\s*\/invoice\//.test(read('dist/robots.txt'))) {
   ok.push('robots.txt excludes the private client portal');
 }
 
+// --- 5b. Workspace navigation coverage ------------------------------------
+// Every tab declared in App.tsx must appear in exactly one sidebar group,
+// otherwise a module exists but is unreachable from the rail.
+{
+  const app = read('App.tsx');
+  // Scope the parse to the flat `const tabs` list: the same `{ id, label, icon }`
+  // shape is reused by the Settings panes further down the file.
+  const tabBlockStart = app.indexOf('const tabs: {');
+  const tabBlockEnd = tabBlockStart >= 0 ? app.indexOf('\n  ];', tabBlockStart) : -1;
+  const tabBlock = tabBlockStart >= 0 && tabBlockEnd > tabBlockStart ? app.slice(tabBlockStart, tabBlockEnd) : '';
+  const tabIds = [...tabBlock.matchAll(/\{ id: '([a-z-]+)', label:/g)].map((m) => m[1]);
+  const groupIds = [...app.matchAll(/ids: \[([^\]]+)\]/g)].flatMap((m) =>
+    [...m[1].matchAll(/'([a-z-]+)'/g)].map((x) => x[1])
+  );
+
+  if (tabIds.length < 10) {
+    fail.push(`could only parse ${tabIds.length} workspace tabs from App.tsx (expected 10 or more)`);
+  } else {
+    const missing = tabIds.filter((id) => !groupIds.includes(id));
+    const duplicated = groupIds.filter((id, i) => groupIds.indexOf(id) !== i);
+    if (missing.length) fail.push(`workspace tabs missing from the sidebar groups: ${missing.join(', ')}`);
+    if (duplicated.length) fail.push(`workspace tabs listed in more than one sidebar group: ${duplicated.join(', ')}`);
+    if (!missing.length && !duplicated.length) {
+      ok.push(`all ${tabIds.length} workspace tabs appear once in the grouped sidebar`);
+    }
+  }
+}
+
 // --- Report ---------------------------------------------------------------
 console.log('\nVELYNK route & SEO verification');
 for (const line of ok) console.log(`  ok  ${line}`);

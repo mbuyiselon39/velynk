@@ -22,6 +22,13 @@ import { hasCapability } from './plans';
    this screen can never disagree.
    ===================================================================== */
 
+const PLAN_LABELS: Record<string, string> = {
+  free: 'the Starter Pack',
+  growth: 'Starter',
+  pro: 'Pro',
+  enterprise: 'Enterprise',
+};
+
 const zar = (n: number) =>
   `R ${round2(n).toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -86,6 +93,10 @@ export default function CalcSection({
   onUpgrade: () => void;
 }) {
   const [active, setActive] = useState<ToolKey>('vat');
+
+  // Header context: how much of the suite this plan opens up.
+  const available = TOOLS.filter((t) => !t.cap || hasCapability(tier, t.cap)).length;
+  const planName = PLAN_LABELS[tier] || 'your plan';
 
   // VAT
   const [vatAmount, setVatAmount] = useState('1000');
@@ -335,14 +346,23 @@ export default function CalcSection({
 
   return (
     <div className="space-y-4 animate-fadeIn">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <p className="kicker text-[9.5px] text-indigo-500/80 mb-1.5">Planning tools</p>
-          <h2 className="text-xl font-bold tracking-tight text-slate-900">Calculators</h2>
-          <p className="text-[12.5px] text-slate-500 mt-1">
-            The same engine that totals your invoices. Free on every plan, from VAT up.
+      <div className="flex items-end justify-between gap-4 flex-wrap pb-1">
+        <div className="min-w-0">
+          <p className="kicker text-[9.5px] text-indigo-600 mb-1.5 flex items-center gap-1.5">
+            <span className="w-1 h-1 rounded-full bg-current" />
+            Planning tools
+          </p>
+          <h2 className="text-[22px] sm:text-2xl font-bold tracking-[-0.02em] text-slate-900 leading-tight">Calculators</h2>
+          <p className="text-[13px] text-slate-500 mt-1.5 leading-snug">
+            {available} of {TOOLS.length} available on {planName} · the same engine that totals your invoices
           </p>
         </div>
+        <a
+          href="/tools"
+          className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-[12.5px] font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors inline-flex items-center gap-2"
+        >
+          All free tools <ArrowUpRight className="w-3.5 h-3.5" />
+        </a>
       </div>
 
       <div className="grid lg:grid-cols-[200px_1fr] gap-4">
