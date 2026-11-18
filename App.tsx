@@ -10,10 +10,12 @@ import {
   Calculator, Star, Sparkles, Crown, Rocket,
   Database, Info, Send, Edit3, AlertCircle,
   Check, Phone, ShoppingBag, ArrowRight, LogOut, Cloud, CloudOff, Lock,
-  Camera, Loader2, Link2
+  Camera, Loader2, Link2, Command, PlusCircle
 } from 'lucide-react';
 import { useAuth } from './auth';
 import AuthScreen from './AuthScreen';
+import LandingPage from './LandingPage';
+import CommandPalette, { type CommandItem } from './CommandPalette';
 import InvoiceBuilder from './InvoiceBuilder';
 import PaystackCheckout from './PaystackCheckout';
 import { AIInvoicePrompt } from './AIInvoicePrompt';
@@ -165,8 +167,9 @@ function Modal({ open, onClose, title, children, size = 'md' }: any) {
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div className={`relative w-full ${sizes[size]} animate-slideUp bg-white rounded-t-[28px] sm:rounded-[28px] shadow-2xl max-h-[92vh] overflow-y-auto`}>
-        <div className="sticky top-0 bg-white/80 backdrop-blur-xl z-10 px-6 py-4 border-b border-slate-100 flex items-center justify-between rounded-t-[28px]">
+      <div className={`relative w-full ${sizes[size]} animate-slideUp bg-white rounded-t-[26px] sm:rounded-[26px] shadow-[0_40px_100px_-40px_rgba(15,23,42,0.8)] ring-1 ring-slate-900/5 max-h-[92vh] overflow-y-auto`}>
+        <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-400/60 to-transparent" aria-hidden="true" />
+        <div className="sticky top-0 bg-white/85 backdrop-blur-xl z-10 px-6 py-4 border-b border-slate-100 flex items-center justify-between rounded-t-[26px]">
           <h3 className="text-lg font-bold text-slate-900">{title}</h3>
           <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-xl transition-colors"><X className="w-5 h-5 text-slate-400" /></button>
         </div>
@@ -194,7 +197,7 @@ function SearchBar({ value, onChange, placeholder = 'Search...' }: any) {
     <div className="relative">
       <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
       <input type="text" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
-        className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-300 transition-all" />
+        className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/80 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-300 focus:bg-white transition-all" />
     </div>
   );
 }
@@ -202,7 +205,10 @@ function SearchBar({ value, onChange, placeholder = 'Search...' }: any) {
 function EmptyState({ icon: Icon, title, description, action }: any) {
   return (
     <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-      <div className="w-20 h-20 rounded-full bg-slate-50 flex items-center justify-center mb-4"><Icon className="w-10 h-10 text-slate-300" /></div>
+      <div className="relative w-20 h-20 rounded-2xl mb-4 flex items-center justify-center bg-gradient-to-br from-indigo-50 to-cyan-50 border border-indigo-100/70">
+        <span className="absolute inset-0 rounded-2xl bg-gradient-to-br from-cyan-400/20 to-violet-500/20 blur-md" aria-hidden="true" />
+        <Icon className="relative w-9 h-9 text-indigo-400" />
+      </div>
       <h3 className="text-lg font-semibold text-slate-700 mb-1">{title}</h3>
       <p className="text-sm text-slate-400 max-w-xs mb-6">{description}</p>
       {action}
@@ -214,7 +220,7 @@ function FormInput({ label, ...props }: any) {
   return (
     <div>
       <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</label>
-      <input {...props} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-300 transition-all" />
+      <input {...props} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm shadow-[inset_0_1px_2px_rgba(15,23,42,0.03)] focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-300 transition-all" />
     </div>
   );
 }
@@ -234,14 +240,15 @@ function FormSelect({ label, children, ...props }: any) {
 function StatCard({ title, value, icon: Icon, trend, color, subtitle, onClick }: any) {
   const colors: any = { indigo: 'from-indigo-500 to-violet-500', emerald: 'from-emerald-500 to-green-500', amber: 'from-amber-400 to-orange-500', rose: 'from-rose-500 to-pink-500', blue: 'from-blue-500 to-cyan-500', purple: 'from-purple-500 to-pink-500' };
   return (
-    <div onClick={onClick} className={`relative overflow-hidden rounded-2xl p-5 bg-white border border-slate-100 shadow-sm hover:shadow-lg transition-all duration-300 ${onClick ? 'cursor-pointer' : ''}`}>
-      <div className="flex items-start justify-between">
+    <div onClick={onClick} className={`group relative overflow-hidden rounded-2xl p-5 bg-white border border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_18px_40px_-32px_rgba(15,23,42,0.5)] hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-[0_24px_50px_-30px_rgba(79,70,229,0.45)] transition-all duration-300 ${onClick ? 'cursor-pointer' : ''}`}>
+      <span className={`pointer-events-none absolute -right-8 -top-10 w-28 h-28 rounded-full blur-2xl opacity-0 group-hover:opacity-30 transition-opacity duration-500 ${colors[color] ? `bg-gradient-to-br ${colors[color]}` : 'bg-indigo-400'}`} aria-hidden="true" />
+      <div className="relative flex items-start justify-between">
         <div className="space-y-1">
-          <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">{title}</p>
-          <p className="text-2xl font-bold text-slate-900">{value}</p>
+          <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.14em]">{title}</p>
+          <p className="text-2xl font-bold text-slate-900 tracking-tight tabular-nums">{value}</p>
           {subtitle && <p className="text-xs text-slate-400">{subtitle}</p>}
         </div>
-        <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${colors[color] || colors.indigo} flex items-center justify-center shadow-lg`}><Icon className="w-6 h-6 text-white" /></div>
+        <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${colors[color] || colors.indigo} flex items-center justify-center shadow-lg ring-1 ring-white/30`}><Icon className="w-5 h-5 text-white" /></div>
       </div>
       {trend !== undefined && (
         <div className="mt-3 flex items-center gap-1.5">
@@ -295,6 +302,7 @@ export default function App() {
   const [darkMode, setDarkMode] = useState(() => loadJSON(STORAGE.THEME, false));
   const [showInvoiceBuilder, setShowInvoiceBuilder] = useState(false);
   const [showManualAuth, setShowManualAuth] = useState(false);
+  const [showPalette, setShowPalette] = useState(false);
   const [authInitialMode, setAuthInitialMode] = useState<'signin' | 'signup'>('signin');
   useEffect(() => { saveJSON('velynk_selected_template', selectedTemplate); }, [selectedTemplate]);
 
@@ -487,6 +495,60 @@ export default function App() {
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
+  // ⌘K / Ctrl+K opens the command palette from anywhere in the workspace.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const typing = !!target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        // Works even mid-typing: the shortcut is never swallowed by an input.
+        e.preventDefault();
+        setShowPalette((v) => !v);
+        return;
+      }
+      // "/" is the quick-search affordance when nothing is focused
+      if (e.key === '/' && !typing && !showHero) {
+        e.preventDefault();
+        setShowPalette(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showPalette, showHero]);
+
+  const paletteItems: CommandItem[] = [
+    ...tabs.map((tab) => ({
+      id: `tab-${tab.id}`,
+      label: tab.label,
+      hint: tab.requires && !hasCapability(tier, tab.requires) ? 'Upgrade required' : 'Go to',
+      group: 'Surfaces',
+      icon: tab.icon,
+      locked: tab.requires ? !hasCapability(tier, tab.requires) : false,
+      keywords: tab.id,
+      run: () => { setActiveTab(tab.id); setShowMobileMenu(false); },
+    })),
+    {
+      id: 'new-invoice', label: 'Create a new invoice', hint: 'Builder', group: 'Actions', icon: PlusCircle,
+      keywords: 'new invoice builder create',
+      run: () => { setActiveTab('invoices'); setShowInvoiceBuilder(true); },
+    },
+    {
+      id: 'toggle-theme', label: darkMode ? 'Switch to light mode' : 'Switch to dark mode', hint: 'Appearance', group: 'Actions', icon: darkMode ? Sun : Moon,
+      keywords: 'theme dark light appearance',
+      run: () => setDarkMode(!darkMode),
+    },
+    {
+      id: 'home-screen', label: 'Back to the marketing site', hint: 'Landing', group: 'Actions', icon: Rocket,
+      keywords: 'home landing hero marketing',
+      run: () => backToHero(),
+    },
+    {
+      id: 'upgrade', label: 'View plans & upgrade', hint: PLANS[tier].name, group: 'Actions', icon: Sparkles,
+      keywords: 'billing plan upgrade subscription pricing',
+      run: () => setActiveTab('settings'),
+    },
+  ];
+
   const renderTab = () => {
     switch(activeTab) {
       case 'dashboard': return <DashboardSection business={business} clients={clients} invoices={invoices} employees={employees} projects={projects} expenses={expenses} inventory={inventory} fmt={boundFmt} currency={currency} totalRevenue={totalRevenue} pendingAmount={pendingAmount} activeEmployees={activeEmployees} activeProjects={activeProjects} totalExpenses={totalExpenses} lowStock={lowStock} tier={tier} onUpgrade={() => setActiveTab('settings')} onTabChange={setActiveTab} />;
@@ -550,19 +612,19 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="app-shell min-h-screen page-aurora">
       {/* Toast notifications */}
       <div className="fixed top-4 right-4 z-[100] space-y-2">
         {toasts.map(t => (
           <div key={t.id} className={`animate-slideUp px-4 py-3 rounded-xl shadow-xl text-sm font-medium flex items-center gap-2 transition-all ${t.type === 'success' ? 'bg-emerald-500 text-white' : t.type === 'error' ? 'bg-red-500 text-white' : 'bg-indigo-500 text-white'}`}>
-            {t.type === 'success' ? <CheckCircle className="w-4 h-4" /> : t.type === 'error' ? <AlertCircle className="w-4 h-4" /> : <Info className="w-4 h-4" />}
+            {t.type === 'success' ? <CheckCircle className="w-4 h-4 text-emerald-400" /> : t.type === 'error' ? <AlertCircle className="w-4 h-4 text-rose-400" /> : <Info className="w-4 h-4 text-cyan-400" />}
             {t.message}
           </div>
         ))}
       </div>
 
       {/* Header */}
-      <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-slate-100 no-print">
+      <header className="cmd-bar sticky top-0 z-30 no-print">
         <div className="max-w-7xl mx-auto px-4">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-3">
@@ -570,7 +632,7 @@ export default function App() {
                 <Menu className="w-5 h-5 text-slate-600" />
               </button>
               <button onClick={backToHero} className="flex items-center gap-2.5 group" title="Back to home">
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-600 to-fuchsia-500 flex items-center justify-center shadow-lg shadow-indigo-200 group-hover:scale-105 group-active:scale-95 transition-transform">
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500 flex items-center justify-center shadow-[0_10px_26px_-12px_rgba(34,211,238,0.9)] group-hover:scale-105 group-active:scale-95 transition-transform">
                   <LogoMark className="w-5 h-5" />
                 </div>
                 <div className="text-left">
@@ -580,11 +642,29 @@ export default function App() {
               </button>
             </div>
             <div className="flex items-center gap-2">
+              <button
+                onClick={() => setShowPalette(true)}
+                className="group hidden md:flex items-center gap-2.5 pl-3 pr-1.5 py-1.5 rounded-xl border border-slate-200/80 bg-white/70 hover:border-indigo-300 hover:bg-white transition-all w-[220px]"
+                title="Search & commands (⌘K)"
+              >
+                <Search className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-500 transition-colors" />
+                <span className="flex-1 text-left text-[12.5px] text-slate-400">Search or jump to…</span>
+                <kbd className="kicker flex items-center gap-0.5 text-[9px] text-slate-400 bg-slate-100 border border-slate-200 rounded px-1.5 py-0.5">
+                  <Command className="w-2.5 h-2.5" />K
+                </kbd>
+              </button>
+              <button
+                onClick={() => setShowPalette(true)}
+                className="md:hidden p-2 hover:bg-slate-100 rounded-xl transition-colors"
+                title="Search (⌘K)"
+              >
+                <Search className="w-5 h-5 text-slate-500" />
+              </button>
               <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold" title={isSupabaseConfigured && user ? 'Synced to your account' : 'Local-only mode'}>
                 {isSupabaseConfigured && user ? (
-                  <span className="flex items-center gap-1 text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full"><Cloud className="w-3 h-3" /> Synced</span>
+                  <span className="flex items-center gap-1.5 text-emerald-700 bg-emerald-50 ring-1 ring-emerald-500/25 px-2.5 py-1 rounded-full"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Synced</span>
                 ) : (
-                  <span className="flex items-center gap-1 text-slate-500 bg-slate-100 px-2 py-1 rounded-full"><CloudOff className="w-3 h-3" /> Local</span>
+                  <span className="flex items-center gap-1.5 text-slate-500 bg-slate-100 ring-1 ring-slate-300/60 px-2.5 py-1 rounded-full"><CloudOff className="w-3 h-3" /> Local</span>
                 )}
               </div>
               <button onClick={() => showToast('No new notifications')} className="relative p-2 hover:bg-slate-100 rounded-xl transition-colors">
@@ -619,7 +699,7 @@ export default function App() {
                   </button>
                   <button
                     onClick={() => { setAuthInitialMode('signup'); setShowManualAuth(true); }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-4 py-1.5 text-sm font-semibold text-white shadow-md hover:shadow-lg transition-all"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 via-indigo-500 to-violet-500 px-4 py-1.5 text-sm font-semibold text-white shadow-[0_10px_26px_-12px_rgba(34,211,238,0.9)] hover:shadow-lg hover:-translate-y-px transition-all"
                   >
                     <UserPlus className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">Sign Up</span>
@@ -634,18 +714,18 @@ export default function App() {
 
 
 
-      <div className="max-w-7xl mx-auto px-4 pb-24 lg:ml-64">
+      <div className="relative max-w-7xl mx-auto px-4 pb-28 lg:pb-16 lg:ml-64">
         {/* Mobile menu */}
         {showMobileMenu && (
           <div className="fixed inset-0 z-40 lg:hidden" onClick={() => setShowMobileMenu(false)}>
             <div className="absolute inset-0 bg-black/20 backdrop-blur-sm" />
-            <div className="absolute left-0 top-16 bottom-0 w-72 bg-white shadow-2xl animate-slideInRight overflow-y-auto" onClick={e => e.stopPropagation()}>
+            <div className="absolute left-0 top-16 bottom-0 w-72 nav-rail shadow-2xl animate-slideInRight overflow-y-auto" onClick={e => e.stopPropagation()}>
               <div className="p-4 space-y-1">
                 {tabs.map(tab => {
                   const locked = tab.requires ? !hasCapability(tier, tab.requires) : false;
                   return (
                     <button key={tab.id} onClick={() => { setActiveTab(tab.id); setShowMobileMenu(false); }}
-                      className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${activeTab === tab.id ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-50'}`}>
+                      className={`rail-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium ${activeTab === tab.id ? 'is-active' : 'text-slate-600'}`}>
                       <tab.icon className={`w-5 h-5 ${activeTab === tab.id ? 'text-indigo-500' : 'text-slate-400'}`} />
                       <span className="flex-1 text-left">{tab.label}</span>
                       {locked && <Lock className="w-3.5 h-3.5 text-slate-300" />}
@@ -660,229 +740,27 @@ export default function App() {
           </div>
         )}
 
-        <div className="py-4">{renderTab()}</div>
+        <div key={activeTab} className="page-enter py-5">{renderTab()}</div>
       </div>
 
-      {/* 3D Tech Hero - immersive, addictive landing surface */}
+      {/* Futuristic landing surface */}
       {showHero && (
-        <main
-          role="main"
-          aria-label="Velynk - all-in-one business management software"
-          className="hero-aurora fixed inset-0 z-[999] bg-[#05070d] overflow-y-auto overflow-x-hidden"
-        >
-        <div className="relative min-h-screen flex items-center justify-center overflow-hidden">
-          {/* Subtle grid backdrop */}
-          <div className="absolute inset-0 bg-[linear-gradient(rgba(99,102,241,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(99,102,241,0.05)_1px,transparent_1px)] bg-[size:88px_88px] [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_75%)]" />
-
-          {/* Ambient 3D floating shapes - restrained so they support the type */}
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-70">
-            <div
-              className="absolute w-40 h-40 -translate-x-[38vw] -translate-y-16 hidden md:block animate-float-slow"
-              style={{ transformStyle: 'preserve-3d', transform: 'rotateX(28deg) rotateY(35deg)' }}
-            >
-              <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/80 via-violet-600/80 to-fuchsia-500/80 rounded-3xl shadow-2xl shadow-indigo-500/40 border border-white/15" />
-              <div className="absolute inset-0 bg-[radial-gradient(#fff_1px,transparent_1px)] bg-[size:4px_4px] opacity-25 rounded-3xl" />
-            </div>
-            <div className="absolute w-24 h-24 translate-x-[38vw] translate-y-8 hidden md:block rounded-full bg-gradient-to-br from-cyan-400/70 to-blue-500/70 shadow-[0_0_100px_rgba(103,232,249,0.55)] animate-glow-pulse" />
-            <div
-              className="absolute w-14 h-14 -translate-x-[42vw] translate-y-40 hidden md:block bg-gradient-to-br from-violet-400/60 to-purple-600/60 rounded-2xl animate-float-slow"
-              style={{ transform: 'rotateX(35deg) rotateY(-25deg)', animationDelay: '1.5s' }}
-            />
-            <div
-              className="absolute w-10 h-10 translate-x-[45vw] -translate-y-40 hidden md:block bg-gradient-to-br from-emerald-400/60 to-teal-500/60 rounded-xl animate-float-slow"
-              style={{ transform: 'rotateX(-20deg) rotateY(40deg)', animationDelay: '3s' }}
-            />
-          </div>
-
-          {/* Vignette to focus attention on the wordmark */}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,#05070d_85%)] pointer-events-none" />
-
-          {/* Hero Content - SEO-optimised, world-class typography */}
-          <article className="relative z-10 text-center px-6 max-w-5xl">
-
-            {/* SEO H2 kicker (visually a pill, semantically a subheading) */}
-            <h2 className="animate-drift-up inline-flex items-center gap-2 mb-8 px-4 py-1.5 rounded-full border border-white/10 bg-white/[0.04] backdrop-blur-xl">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
-              </span>
-              <span className="kicker text-[10.5px] text-white/70">
-                Business operations, unified &middot; Built for modern teams
-              </span>
-            </h2>
-
-            {/* The logo mark, gently floating above the wordmark */}
-            <div className="animate-drift-up delay-1 flex justify-center mb-6">
-              <div className="relative inline-flex items-center justify-center animate-float-slow">
-                <div className="absolute inset-0 blur-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 opacity-60 rounded-3xl animate-glow-pulse" />
-                <div className="relative inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-600 to-fuchsia-500 shadow-[0_20px_60px_-15px_rgba(139,92,246,0.7)] border border-white/25">
-                  <LogoMark className="w-9 h-9" />
-                </div>
-              </div>
-            </div>
-
-            {/* H1 - the wordmark, custom-typeset with shimmer */}
-            <h1
-              className="wordmark wordmark-bold wordmark-shimmer animate-drift-up delay-2 text-white leading-none mb-6"
-              style={{ fontSize: 'clamp(4.5rem, 12vw, 8.5rem)' }}
-            >
-              Velynk
-            </h1>
-
-            {/* Hero tagline - H3 for SEO subheading hierarchy */}
-            <h3 className="animate-drift-up delay-3 text-white text-3xl sm:text-4xl md:text-5xl leading-[1.05] tracking-[-0.03em] max-w-3xl mx-auto mb-6">
-              Run your business.{' '}
-              <span className="bg-gradient-to-r from-indigo-300 via-violet-300 to-fuchsia-300 bg-clip-text text-transparent">
-                Without the busywork.
-              </span>{' '}
-              Invoices, cash flow, people and operations in one calm workspace.
-            </h3>
-
-            {/* SEO-rich lede paragraph - keyword-dense but reads naturally */}
-            <p className="animate-drift-up delay-4 text-base sm:text-lg text-white/60 max-w-2xl mx-auto mb-10 leading-relaxed">
-              A modern business workspace for freelancers, small businesses and growing teams. 
-              Send professional <strong className="text-white/85 font-medium">invoices &amp; estimates</strong>,
-              run <strong className="text-white/85 font-medium">payroll</strong>, track{' '}
-              <strong className="text-white/85 font-medium">time &amp; attendance</strong>,
-              manage <strong className="text-white/85 font-medium">projects, expenses and inventory</strong>{' '}
-              - all from one beautifully designed dashboard, on any device.
-            </p>
-
-            {/* CTAs */}
-            <div className="animate-drift-up delay-5 flex flex-col sm:flex-row gap-3 justify-center items-center">
-              <button
-                onClick={enterApp}
-                className="cta-ring group inline-flex items-center justify-center gap-2.5 px-9 py-4 rounded-2xl text-base sm:text-lg font-semibold text-white bg-gradient-to-r from-violet-500 to-indigo-600 shadow-[0_20px_50px_-15px_rgb(124,58,237)] hover:shadow-[0_25px_60px_-15px_rgb(217,70,239)] active:scale-[0.985] transition-all duration-300"
-              >
-                <Rocket className="w-5 h-5 group-hover:-translate-y-0.5 group-hover:rotate-12 transition-transform" />
-                Launch Free Dashboard
-              </button>
-              <button
-                onClick={() => { enterApp(); setActiveTab('invoices'); }}
-                className="group inline-flex items-center justify-center gap-2 px-7 py-4 rounded-2xl text-base sm:text-lg font-medium text-white/90 border border-white/15 bg-white/[0.02] backdrop-blur hover:bg-white/[0.06] hover:border-white/25 transition-all"
-              >
-                Create Your First Invoice
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </button>
-            </div>
-            <p className="animate-drift-up delay-5 mt-4 text-[11px] text-white/40 kicker">
-              Start free &middot; No credit card &middot; Cloud sync when you need it
-            </p>
-
-            {/* Trust row - social proof / feature ticks */}
-            <div className="animate-drift-up delay-5 mt-14 pt-10 border-t border-white/[0.08]">
-              <h3 className="sr-only">Why teams choose Velynk</h3>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 max-w-3xl mx-auto">
-                {[
-                  { stat: '10', label: 'Invoice templates' },
-                  { stat: '14', label: 'Currencies supported' },
-                  { stat: 'R59', label: 'Starter plan / month' },
-                  { stat: '24/7', label: 'Cloud-ready workspace' },
-                ].map((item) => (
-                  <div key={item.label} className="text-center">
-                    <div className="wordmark text-2xl sm:text-3xl font-semibold bg-gradient-to-b from-white to-white/60 bg-clip-text text-transparent">
-                      {item.stat}
-                    </div>
-                    <div className="kicker text-[9.5px] text-white/45 mt-1">
-                      {item.label}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-          </article>
-
-          {/* Bottom subtle gradient */}
-          <div className="absolute bottom-0 left-0 right-0 h-64 bg-gradient-to-t from-[#05070d] to-transparent" />
-        </div>
-
-        {/* ===== Below-the-fold: product preview + feature grid ===== */}
-        {/* A modern SaaS landing page proves the product exists rather than
-            stopping at a single splash screen - this section is the "show,
-            don't just tell" half of the hero. */}
-        <section className="relative bg-[#05070d] px-6 pb-24">
-          <div className="max-w-5xl mx-auto">
-            {/* Mocked mini product preview - a lightweight illustration of
-                the real dashboard, not a screenshot, so it never goes stale. */}
-            <div className="rounded-[28px] border border-white/10 bg-white/[0.03] backdrop-blur-xl p-3 sm:p-4 shadow-2xl">
-              <div className="flex items-center gap-1.5 px-2 pb-3">
-                <span className="w-2.5 h-2.5 rounded-full bg-red-400/70" />
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-400/70" />
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/70" />
-              </div>
-              <div className="rounded-2xl bg-white p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {[
-                  { label: 'Revenue this month', value: 'R 48,250', trend: '+12.4%', up: true },
-                  { label: 'Outstanding invoices', value: 'R 9,120', trend: '3 overdue', up: false },
-                  { label: 'Cash position (6mo fcst)', value: 'R 61,800', trend: 'Best case', up: true },
-                ].map((card) => (
-                  <div key={card.label} className="rounded-xl border border-slate-100 p-4">
-                    <p className="text-[11px] uppercase tracking-wide text-slate-400 font-semibold">{card.label}</p>
-                    <p className="text-2xl font-bold text-slate-900 mt-1">{card.value}</p>
-                    <p className={`text-xs font-medium mt-1 ${card.up ? 'text-emerald-600' : 'text-amber-600'}`}>{card.trend}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Feature grid */}
-            <div className="mt-24">
-              <h2 className="animate-drift-up text-center text-white text-3xl sm:text-4xl font-semibold tracking-[-0.02em] mb-3">
-                Everything your business needs.{' '}
-                <span className="bg-gradient-to-r from-indigo-300 via-violet-300 to-fuchsia-300 bg-clip-text text-transparent">
-                  Nothing it doesn't.
-                </span>
-              </h2>
-              <p className="text-center text-white/50 max-w-xl mx-auto mb-14">
-                One dashboard replaces a stack of separate tools - built for freelancers and growing teams alike.
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {[
-                  { icon: FileText, title: 'Smart Invoicing', desc: 'AI-drafted invoices, recurring billing, and proactive payment follow-ups - not just PDF templates.' },
-                  { icon: Camera, title: 'AI Receipt Scanning', desc: 'Snap a photo of any receipt and watch it turn into a coded, categorized expense in seconds.' },
-                  { icon: TrendingUp, title: 'Cash Flow Forecasting', desc: 'See 6 months ahead with best/likely/worst scenarios, built from your real invoice and expense history.' },
-                  { icon: Wallet, title: 'Payroll & Time Tracking', desc: 'Run payroll, track attendance, and turn billable hours straight into invoice line items.' },
-                  { icon: Package, title: 'Inventory Management', desc: 'Low-stock alerts and cost tracking, without needing a separate warehouse tool.' },
-                  { icon: Shield, title: 'Bank-Level Privacy', desc: 'Your data is yours - encrypted, exportable anytime, and never used to train anyone else\'s AI.' },
-                ].map((f) => (
-                  <div key={f.title} className="rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-xl p-6 hover:bg-white/[0.06] hover:border-white/20 transition-all">
-                    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-600 to-fuchsia-500 flex items-center justify-center mb-4 shadow-lg shadow-indigo-500/20">
-                      <f.icon className="w-5 h-5 text-white" />
-                    </div>
-                    <h3 className="text-white font-semibold mb-1.5">{f.title}</h3>
-                    <p className="text-sm text-white/50 leading-relaxed">{f.desc}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Closing CTA band */}
-            <div className="mt-24 text-center">
-              <button
-                onClick={enterApp}
-                className="cta-ring group inline-flex items-center justify-center gap-2.5 px-9 py-4 rounded-2xl text-base sm:text-lg font-semibold text-white bg-gradient-to-r from-violet-500 to-indigo-600 shadow-[0_20px_50px_-15px_rgb(124,58,237)] hover:shadow-[0_25px_60px_-15px_rgb(217,70,239)] active:scale-[0.985] transition-all duration-300"
-              >
-                <Rocket className="w-5 h-5 group-hover:-translate-y-0.5 group-hover:rotate-12 transition-transform" />
-                Get Started Free
-              </button>
-              <p className="mt-4 text-[11px] text-white/40 kicker">
-                Vertex Stream Group &middot; Free forever &middot; No credit card required
-              </p>
-            </div>
-          </div>
-        </section>
-        </main>
+        <LandingPage
+          onEnter={enterApp}
+          onEnterInvoices={() => { enterApp(); setActiveTab('invoices'); }}
+          onSignIn={() => { enterApp(); setAuthInitialMode('signin'); setShowManualAuth(true); }}
+          onSignUp={() => { enterApp(); setAuthInitialMode('signup'); setShowManualAuth(true); }}
+        />
       )}
 
       {/* Desktop sidebar */}
-      <div className="hidden lg:block fixed left-0 top-0 bottom-0 w-64 bg-white border-r border-slate-100 z-20 pt-16 no-print">
+      <div className="hidden lg:block fixed left-0 top-16 bottom-0 w-64 nav-rail z-20 no-print">
         <div className="p-3 space-y-0.5 overflow-y-auto h-full pb-8">
           {tabs.map(tab => {
             const locked = tab.requires ? !hasCapability(tier, tab.requires) : false;
             return (
               <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${activeTab === tab.id ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-50'}`}>
+                className={`rail-item w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium ${activeTab === tab.id ? 'is-active' : 'text-slate-600'}`}>
                 <tab.icon className={`w-5 h-5 flex-shrink-0 ${activeTab === tab.id ? 'text-indigo-500' : 'text-slate-400'}`} />
                 <span className="flex-1 text-left">{tab.label}</span>
                 {locked && <Lock className="w-3.5 h-3.5 text-slate-300 flex-shrink-0" />}
@@ -893,8 +771,8 @@ export default function App() {
       </div>
 
       {/* Bottom nav */}
-      <nav className="fixed bottom-0 left-0 right-0 z-30 bg-white/90 backdrop-blur-xl border-t border-slate-200 no-print lg:hidden">
-        <div className="flex items-center justify-around px-1 py-1.5">
+      <nav className="app-dock fixed bottom-0 left-0 right-0 z-30 no-print lg:hidden safe-area-bottom">
+        <div className="flex items-center justify-around px-2 py-1.5">
           {[
             { id: 'dashboard', label: 'Home', icon: LayoutDashboard },
             { id: 'clients', label: 'Clients', icon: Users },
@@ -903,9 +781,10 @@ export default function App() {
             { id: 'settings', label: 'More', icon: Settings },
           ].map(tab => (
             <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-              className={`flex flex-col items-center justify-center gap-0.5 rounded-xl px-3 py-2 text-xs font-medium transition-all duration-200 ${activeTab === tab.id ? 'bg-indigo-100 text-indigo-700' : 'text-slate-400 hover:text-slate-600'}`}>
-              <tab.icon className={`w-5 h-5 ${activeTab === tab.id ? 'text-indigo-600' : 'text-slate-400'}`} />
-              <span>{tab.label}</span>
+              className={`dock-item relative flex flex-col items-center justify-center gap-0.5 rounded-2xl px-4 py-2 text-[10.5px] font-medium ${activeTab === tab.id ? 'is-active' : 'text-slate-400 hover:text-slate-600'}`}>
+              <span className="dock-pill" aria-hidden="true" />
+              <tab.icon className={`relative w-5 h-5 ${activeTab === tab.id ? 'text-indigo-600' : 'text-slate-400'}`} />
+              <span className="relative">{tab.label}</span>
             </button>
           ))}
         </div>
@@ -948,6 +827,33 @@ export default function App() {
         />
       )}
 
+      {/* Floating quick actions — the fastest door into the palette */}
+      {!showHero && !needsAuthGate && (
+        <div className="fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-30 flex flex-col gap-2 items-end no-print">
+          <button
+            onClick={() => { setActiveTab('invoices'); setShowInvoiceBuilder(true); }}
+            className="hidden sm:inline-flex items-center gap-2 rounded-2xl bg-white text-slate-800 border border-slate-200/80 px-4 py-2.5 text-[12.5px] font-semibold shadow-[0_18px_40px_-24px_rgba(15,23,42,0.7)] hover:-translate-y-0.5 hover:border-indigo-300 transition-all"
+            title="New invoice"
+          >
+            <Plus className="w-4 h-4 text-indigo-500" />
+            New invoice
+          </button>
+          <button
+            onClick={() => setShowPalette(true)}
+            className="group relative w-12 h-12 rounded-2xl text-white shadow-[0_18px_40px_-16px_rgba(79,70,229,0.9)] hover:-translate-y-0.5 transition-all"
+            title="Search & commands (⌘K)"
+            aria-label="Open command palette"
+          >
+            <span className="absolute inset-0 rounded-2xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-violet-600" aria-hidden="true" />
+            <span className="absolute inset-0 rounded-2xl ring-1 ring-white/30" aria-hidden="true" />
+            <Search className="relative w-5 h-5 mx-auto" />
+          </button>
+        </div>
+      )}
+
+      {/* Command palette — ⌘K from anywhere */}
+      <CommandPalette open={showPalette} onClose={() => setShowPalette(false)} items={paletteItems} />
+
       {/* Manual sign-in trigger from Settings > Account (available even outside the auth gate) */}
       {showManualAuth && !user && (
         <AuthScreen
@@ -984,7 +890,8 @@ function DashboardSection({ business, clients, invoices, employees, projects, ex
     <div className="space-y-6 animate-fadeIn">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900">{business.businessName ? `Welcome, ${business.businessName.split(' ')[0]}` : 'Welcome back! 👋'}</h2>
+          <p className="kicker text-[9.5px] text-indigo-500/80 mb-1.5">Command deck · {plan.name} plan</p>
+          <h2 className="text-2xl font-bold text-slate-900 tracking-tight">{business.businessName ? `Welcome, ${business.businessName.split(' ')[0]}` : 'Welcome back! 👋'}</h2>
           <p className="text-sm text-slate-500 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span>{formatDate(today())}</span>
             <span className="text-slate-300">·</span>
@@ -1009,8 +916,9 @@ function DashboardSection({ business, clients, invoices, employees, projects, ex
       </div>
 
       {tier === 'free' && showBillboard && (
-        <div className="bg-gradient-to-br from-indigo-500 to-violet-600 rounded-2xl p-5 sm:p-6 text-white relative overflow-hidden animate-fadeIn">
-          <div className="absolute top-0 right-0 w-40 h-40 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2" />
+        <div className="relative overflow-hidden rounded-2xl p-5 sm:p-6 text-white animate-fadeIn bg-[linear-gradient(110deg,#0b1020_0%,#131a33_45%,#1b1240_100%)] ring-1 ring-white/10">
+          <div className="absolute inset-0 bg-[radial-gradient(600px_200px_at_10%_0%,rgba(34,211,238,0.22),transparent_60%),radial-gradient(500px_200px_at_90%_120%,rgba(232,121,249,0.20),transparent_60%)]" aria-hidden="true" />
+          <div className="absolute inset-0 bg-[linear-gradient(rgba(148,163,184,0.07)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,0.07)_1px,transparent_1px)] bg-[size:38px_38px] [mask-image:radial-gradient(ellipse_at_left,black,transparent_75%)]" aria-hidden="true" />
           <button 
             onClick={dismissBillboard} 
             className="absolute top-3 right-3 text-indigo-200 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition-colors"
@@ -1023,7 +931,7 @@ function DashboardSection({ business, clients, invoices, employees, projects, ex
               <div className="flex items-center gap-2 mb-1.5"><Crown className="w-4 h-4 text-amber-300" /><span className="text-xs font-semibold uppercase tracking-wider text-indigo-200">You're on the Free</span></div>
               <p className="text-sm text-indigo-200 max-w-md">Unlock unlimited clients, payroll for your team, and automated recurring invoices with the Starter Plan.</p>
             </div>
-            <button onClick={onUpgrade} className="bg-white text-indigo-600 px-6 py-2.5 rounded-xl font-semibold text-sm hover:bg-indigo-50 transition-colors shadow-lg whitespace-nowrap">See Plans &rarr;</button>
+            <button onClick={onUpgrade} className="relative bg-white text-indigo-600 px-6 py-2.5 rounded-xl font-semibold text-sm hover:bg-cyan-50 transition-colors shadow-lg whitespace-nowrap">See Plans &rarr;</button>
           </div>
         </div>
       )}
@@ -1042,8 +950,9 @@ function DashboardSection({ business, clients, invoices, employees, projects, ex
           { icon: Package, label: 'Inventory', value: inventory.length, sub: lowStock > 0 ? `${lowStock} low stock` : 'All good', tab: 'inventory' },
           { icon: Users, label: 'Clients', value: clients.length, sub: `${clients.filter((c: any) => c.totalBilled > 0).length} active`, tab: 'clients' },
         ].map((item, i) => (
-          <div key={i} onClick={() => onTabChange(item.tab)} className="bg-white rounded-xl border border-slate-100 p-4 shadow-sm hover:shadow-md transition-all cursor-pointer">
-            <div className="flex items-center gap-2 text-slate-400 mb-2"><item.icon className="w-4 h-4" /><span className="text-xs font-medium">{item.label}</span></div>
+          <div key={i} onClick={() => onTabChange(item.tab)} className="group relative overflow-hidden bg-white rounded-xl border border-slate-200/70 p-4 shadow-[0_14px_30px_-28px_rgba(15,23,42,0.6)] hover:border-indigo-200 hover:-translate-y-0.5 transition-all cursor-pointer">
+            <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-400/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" aria-hidden="true" />
+            <div className="flex items-center gap-2 text-slate-400 mb-2"><item.icon className="w-4 h-4 group-hover:text-indigo-500 transition-colors" /><span className="text-xs font-medium">{item.label}</span></div>
             <p className="text-xl font-bold text-slate-900">{item.value}</p>
             <p className="text-xs text-slate-400 mt-1">{item.sub}</p>
           </div>
@@ -1051,7 +960,8 @@ function DashboardSection({ business, clients, invoices, employees, projects, ex
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm">
+        <div className="relative bg-white rounded-2xl border border-slate-200/70 p-5 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.6)]">
+          <span className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent" aria-hidden="true" />
           <div className="flex items-center justify-between mb-4"><h3 className="font-semibold text-slate-900">Recent Invoices</h3><button onClick={() => onTabChange('invoices')} className="text-xs font-medium text-indigo-600 hover:text-indigo-800">View all</button></div>
           {recentInvoices.length === 0 ? (
             <div className="text-center py-8"><FileText className="w-10 h-10 text-slate-200 mx-auto mb-2" /><p className="text-sm text-slate-400">No invoices yet. Create your first one!</p></div>
@@ -1059,7 +969,7 @@ function DashboardSection({ business, clients, invoices, employees, projects, ex
             <div className="space-y-2">{recentInvoices.map((inv: any) => {
               const total = inv.items.reduce((s: number, i: any) => s + i.quantity * i.rate, 0);
               return (
-                <div key={inv.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors">
+                <div key={inv.id} className="group/row flex items-center justify-between p-3 rounded-xl bg-slate-50/80 border border-transparent hover:bg-white hover:border-indigo-200/70 hover:shadow-[0_14px_30px_-26px_rgba(15,23,42,0.7)] transition-all">
                   <div className="flex items-center gap-3">
                     <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${inv.status === 'paid' ? 'bg-emerald-100' : inv.status === 'overdue' ? 'bg-red-100' : 'bg-slate-100'}`}>
                       <FileText className={`w-4 h-4 ${inv.status === 'paid' ? 'text-emerald-600' : inv.status === 'overdue' ? 'text-red-600' : 'text-slate-500'}`} />
@@ -1090,7 +1000,8 @@ function DashboardSection({ business, clients, invoices, employees, projects, ex
             })}</div>
           )}
         </div>
-        <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm">
+        <div className="relative bg-white rounded-2xl border border-slate-200/70 p-5 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.6)]">
+          <span className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-violet-400/50 to-transparent" aria-hidden="true" />
           <div className="flex items-center justify-between mb-4"><h3 className="font-semibold text-slate-900">Active Projects</h3><button onClick={() => onTabChange('projects')} className="text-xs font-medium text-indigo-600 hover:text-indigo-800">View all</button></div>
           {activeProjs.length === 0 ? (
             <div className="text-center py-8"><Briefcase className="w-10 h-10 text-slate-200 mx-auto mb-2" /><p className="text-sm text-slate-400">No active projects</p></div>
@@ -1098,10 +1009,10 @@ function DashboardSection({ business, clients, invoices, employees, projects, ex
             <div className="space-y-3">{activeProjs.slice(0, 4).map((proj: any) => {
               const progress = proj.budget > 0 ? Math.min((proj.spent / proj.budget) * 100, 100) : 0;
               return (
-                <div key={proj.id} className="p-3 rounded-xl bg-slate-50">
+                <div key={proj.id} className="p-3 rounded-xl bg-slate-50/80 border border-transparent hover:border-violet-200/70 hover:bg-white transition-all">
                   <div className="flex items-center justify-between mb-2"><p className="text-sm font-medium text-slate-900">{proj.name}</p><Badge status={proj.priority} size="xs" /></div>
                   <div className="flex items-center justify-between text-xs text-slate-400 mb-2"><span>Budget: {fmt(proj.budget)}</span><span>Spent: {fmt(proj.spent)}</span></div>
-                  <div className="h-2 rounded-full bg-slate-100 overflow-hidden"><div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all duration-500" style={{ width: `${progress}%` }} /></div>
+                  <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-indigo-500 to-violet-500 shadow-[0_0_12px_rgba(99,102,241,0.55)] transition-all duration-700" style={{ width: `${progress}%` }} /></div>
                 </div>
               );
             })}</div>
@@ -1156,7 +1067,7 @@ function ClientsSection({ clients, setClients, invoices, fmt, tier, onUpgradeNee
   return (
     <div className="space-y-4 animate-fadeIn">
       <div className="flex items-center justify-between">
-        <div><h2 className="text-xl font-bold text-slate-900">Clients</h2><p className="text-sm text-slate-500">{clients.length}{plan.maxClients ? ` / ${plan.maxClients}` : ''} total · {clients.filter((c: any) => c.totalBilled > 0).length} with invoices</p></div>
+        <div><h2 className="text-xl font-bold text-slate-900 tracking-tight">Clients</h2><p className="text-sm text-slate-500">{clients.length}{plan.maxClients ? ` / ${plan.maxClients}` : ''} total · {clients.filter((c: any) => c.totalBilled > 0).length} with invoices</p></div>
         <button onClick={openNew} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg hover:shadow-xl transition-all flex items-center gap-2"><Plus className="w-4 h-4" /> Add Client</button>
       </div>
       {atLimit && (
@@ -1242,7 +1153,7 @@ function InvoicesSection({ invoices, setInvoices, clients, setClients, business,
   return (
     <div className="space-y-4 animate-fadeIn">
       <div className="flex items-center justify-between">
-        <div><h2 className="text-xl font-bold text-slate-900">Invoices</h2><p className="text-sm text-slate-500">{invoices.length}{plan.maxInvoicesPerMonth ? ` / ${plan.maxInvoicesPerMonth} this month` : ''} · {fmt(invoices.filter((i: any) => i.status === 'paid').reduce((s: number, i: any) => s + i.items.reduce((ss: number, it: any) => ss + it.quantity * it.rate, 0), 0))} collected</p></div>
+        <div><h2 className="text-xl font-bold text-slate-900 tracking-tight">Invoices</h2><p className="text-sm text-slate-500">{invoices.length}{plan.maxInvoicesPerMonth ? ` / ${plan.maxInvoicesPerMonth} this month` : ''} · {fmt(invoices.filter((i: any) => i.status === 'paid').reduce((s: number, i: any) => s + i.items.reduce((ss: number, it: any) => ss + it.quantity * it.rate, 0), 0))} collected</p></div>
         <div className="flex gap-2">
           <button onClick={() => { if (atLimit) { onUpgradeNeeded?.(); return; } setShowForm(true); }} className="hidden sm:flex rounded-xl border-2 border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 items-center gap-2"><Plus className="w-4 h-4" /> Quick Add</button>
           <button onClick={openNew} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2"><FileText className="w-4 h-4" /> Invoice Builder</button>
@@ -1632,7 +1543,7 @@ function EstimatesSection({ estimates, setEstimates, clients, fmt, currency, tie
   return (
     <div className="space-y-4 animate-fadeIn">
       <div className="flex items-center justify-between">
-        <div><h2 className="text-xl font-bold text-slate-900">Estimates & Quotes</h2><p className="text-sm text-slate-500">{estimates.length}{plan.maxEstimatesPerMonth ? ` · ${countCurrentMonth(estimates, 'date')} / ${plan.maxEstimatesPerMonth} this month` : ''}</p></div>
+        <div><h2 className="text-xl font-bold text-slate-900 tracking-tight">Estimates & Quotes</h2><p className="text-sm text-slate-500">{estimates.length}{plan.maxEstimatesPerMonth ? ` · ${countCurrentMonth(estimates, 'date')} / ${plan.maxEstimatesPerMonth} this month` : ''}</p></div>
         <button onClick={() => setShowForm(true)} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2"><Plus className="w-4 h-4" /> New Estimate</button>
       </div>
       {estimates.length === 0 ? (
@@ -1706,7 +1617,7 @@ function TimeAttendanceSection({ employees, attendance, setAttendance, timeEntri
 
   return (
     <div className="space-y-4 animate-fadeIn">
-      <div className="flex items-center justify-between"><h2 className="text-xl font-bold text-slate-900">Time & Attendance</h2><button onClick={() => showToast('Attendance report exported')} className="rounded-xl border-2 border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 flex items-center gap-2"><Download className="w-4 h-4" /> Export</button></div>
+      <div className="flex items-center justify-between"><h2 className="text-xl font-bold text-slate-900 tracking-tight">Time & Attendance</h2><button onClick={() => showToast('Attendance report exported')} className="rounded-xl border-2 border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 flex items-center gap-2"><Download className="w-4 h-4" /> Export</button></div>
 
       <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm text-center">
         <div className="mb-4">
@@ -1787,7 +1698,7 @@ function EmployeesSection({ employees, setEmployees, fmt, currency }: any) {
   return (
     <div className="space-y-4 animate-fadeIn">
       <div className="flex items-center justify-between">
-        <div><h2 className="text-xl font-bold text-slate-900">Employees</h2><p className="text-sm text-slate-500">{employees.length} total · {employees.filter((e: any) => e.status === 'active').length} active</p></div>
+        <div><h2 className="text-xl font-bold text-slate-900 tracking-tight">Employees</h2><p className="text-sm text-slate-500">{employees.length} total · {employees.filter((e: any) => e.status === 'active').length} active</p></div>
         <button onClick={openNew} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2"><Plus className="w-4 h-4" /> Add Employee</button>
       </div>
       <SearchBar value={search} onChange={setSearch} placeholder="Search employees..." />
@@ -1867,7 +1778,7 @@ function PayrollSection({ employees, payrolls, setPayrolls, fmt, currency }: any
   return (
     <div className="space-y-4 animate-fadeIn">
       <div className="flex items-center justify-between">
-        <div><h2 className="text-xl font-bold text-slate-900">Payroll</h2><p className="text-sm text-slate-500">{payrolls.length} records</p></div>
+        <div><h2 className="text-xl font-bold text-slate-900 tracking-tight">Payroll</h2><p className="text-sm text-slate-500">{payrolls.length} records</p></div>
         <button onClick={generatePayroll} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2"><Calculator className="w-4 h-4" /> Generate Payroll</button>
       </div>
       {payrolls.length === 0 ? (
@@ -1911,7 +1822,7 @@ function ProjectsSection({ projects, setProjects, employees, fmt, currency }: an
   return (
     <div className="space-y-4 animate-fadeIn">
       <div className="flex items-center justify-between">
-        <div><h2 className="text-xl font-bold text-slate-900">Projects</h2><p className="text-sm text-slate-500">{projects.length} total · {projects.filter((p: any) => p.status === 'active').length} active</p></div>
+        <div><h2 className="text-xl font-bold text-slate-900 tracking-tight">Projects</h2><p className="text-sm text-slate-500">{projects.length} total · {projects.filter((p: any) => p.status === 'active').length} active</p></div>
         <button onClick={() => setShowForm(true)} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2"><Plus className="w-4 h-4" /> New Project</button>
       </div>
       {projects.length === 0 ? (
@@ -2038,7 +1949,7 @@ function ExpensesSection({ expenses, setExpenses, projects, fmt, currency, tier,
   return (
     <div className="space-y-4 animate-fadeIn">
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <div><h2 className="text-xl font-bold text-slate-900">Expenses</h2><p className="text-sm text-slate-500">Total: {fmt(total)} · {expenses.length} entries</p></div>
+        <div><h2 className="text-xl font-bold text-slate-900 tracking-tight">Expenses</h2><p className="text-sm text-slate-500">Total: {fmt(total)} · {expenses.length} entries</p></div>
         <div className="flex items-center gap-2">
           <input ref={receiptInputRef} type="file" accept="image/*,application/pdf" capture="environment" className="hidden" onChange={e => { const file = e.target.files?.[0]; if (file) scanReceipt(file); e.target.value = ''; }} />
           <button onClick={() => receiptInputRef.current?.click()} disabled={scanning} className="rounded-xl border-2 border-indigo-200 bg-white px-5 py-3 text-sm font-semibold text-indigo-600 flex items-center gap-2 disabled:opacity-60">
@@ -2155,7 +2066,7 @@ function InventorySection({ inventory, setInventory, fmt, currency, tier, onUpgr
   return (
     <div className="space-y-4 animate-fadeIn">
       <div className="flex items-center justify-between">
-        <div><h2 className="text-xl font-bold text-slate-900">Inventory</h2><p className="text-sm text-slate-500">{inventory.length}{plan.maxInventoryItems ? ` / ${plan.maxInventoryItems}` : ''} items · {inventory.filter((i: any) => i.quantity <= i.minQuantity).length} low stock</p></div>
+        <div><h2 className="text-xl font-bold text-slate-900 tracking-tight">Inventory</h2><p className="text-sm text-slate-500">{inventory.length}{plan.maxInventoryItems ? ` / ${plan.maxInventoryItems}` : ''} items · {inventory.filter((i: any) => i.quantity <= i.minQuantity).length} low stock</p></div>
         <button onClick={addItem} className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-lg flex items-center gap-2"><Plus className="w-4 h-4" /> Add Item</button>
       </div>
       {atLimit && (
@@ -2486,11 +2397,11 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
           {activeSection === 'plans' && (
             <div className="space-y-4">
               {/* Hero pricing header */}
-              <div className="rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-violet-900 p-6 sm:p-8 text-white shadow-xl overflow-hidden relative">
-                <div className="absolute -top-10 -right-10 w-48 h-48 bg-fuchsia-500/20 rounded-full blur-3xl" />
-                <div className="absolute -bottom-10 -left-10 w-48 h-48 bg-indigo-500/20 rounded-full blur-3xl" />
+              <div className="relative overflow-hidden rounded-3xl p-6 sm:p-8 text-white bg-[linear-gradient(115deg,#05070f_0%,#0d1430_46%,#1a1038_100%)] ring-1 ring-white/10 shadow-xl">
+                <div className="absolute inset-0 bg-[radial-gradient(700px_240px_at_8%_-10%,rgba(34,211,238,0.24),transparent_62%),radial-gradient(560px_220px_at_92%_120%,rgba(232,121,249,0.22),transparent_62%)]" aria-hidden="true" />
+                <div className="absolute inset-0 bg-[linear-gradient(rgba(148,163,184,0.08)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,0.08)_1px,transparent_1px)] bg-[size:42px_42px] [mask-image:radial-gradient(ellipse_at_left,black,transparent_72%)]" aria-hidden="true" />
                 <div className="relative">
-                  <span className="inline-block px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[10px] font-bold uppercase tracking-widest text-white/90">Pricing</span>
+                  <span className="inline-block px-3 py-1 rounded-full bg-white/10 border border-white/20 kicker text-[9px] text-white/90">Pricing</span>
                   <h3 className="text-2xl sm:text-3xl font-extrabold mt-3 tracking-tight">Grow at your own pace.</h3>
                   <p className="text-sm text-white/70 mt-1 max-w-xl">Start free. Upgrade the moment your business needs more. Downgrade anytime. No lock-in, no hidden fees.</p>
                   <div className="flex flex-wrap items-center gap-4 mt-4 text-[11px] text-white/60">
@@ -2511,14 +2422,14 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                   return (
                     <div key={tKey} className={`relative rounded-3xl p-6 border-2 flex flex-col ${
                       isFeatured
-                        ? 'border-indigo-400 bg-gradient-to-b from-indigo-50 via-white to-white shadow-xl scale-[1.02]'
+                        ? 'border-indigo-400/70 bg-gradient-to-b from-indigo-50/90 via-white to-white shadow-[0_30px_70px_-40px_rgba(79,70,229,0.85)] scale-[1.02]'
                         : isPro
-                        ? 'border-slate-900 bg-slate-900 text-white shadow-lg'
+                        ? 'border-white/10 bg-[linear-gradient(160deg,#0b1020,#0a0e1a)] text-white shadow-[0_30px_70px_-45px_rgba(0,0,0,0.9)]'
                         : 'border-slate-200 bg-white'
                     }`}>
                       {isFeatured && (
-                        <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-indigo-500 to-violet-500 text-white text-[10px] font-bold uppercase tracking-widest px-4 py-1 rounded-full shadow-lg">
-                          \u2605 Most Popular
+                        <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-cyan-400 via-indigo-400 to-violet-400 text-[#05070d] kicker text-[9px] px-4 py-1 rounded-full shadow-[0_10px_26px_-12px_rgba(34,211,238,0.9)]">
+                          ★ Most Popular
                         </span>
                       )}
                       {isPro && (
