@@ -8,9 +8,9 @@
 // materially below the large-suite alternatives.
 //
 //   starter-pack  Free        Freelancers and side businesses
-//   starter       R79/month   Small and medium businesses
-//   pro           R149/month  Established SMEs with teams
-//   enterprise    R299/month  Large organisations, multi-entity
+//   starter       R99/month   Small and medium businesses
+//   pro           R249/month  Established SMEs with teams
+//   enterprise    R499/month  Large organisations, multi-entity
 //
 // The internal tier keys ('free' | 'growth' | 'pro' | 'enterprise') are
 // deliberately stable: they are persisted in localStorage, stored in the
@@ -71,6 +71,24 @@ export interface PlanCapabilities {
   advancedCalculators: boolean;
   /** Consolidated group-level reporting across entities. */
   consolidatedReporting: boolean;
+
+  // ---- Collections capabilities (added after the 41-site market review) ----
+  /** Client statements with a running balance carried forward. */
+  clientStatements: boolean;
+  /** Receivables ageing in 30/60/90/90+ buckets. */
+  ageingReports: boolean;
+  /** WhatsApp delivery of invoices via a click-to-chat deep link. */
+  whatsappDelivery: boolean;
+  /** SARS VAT201 worksheet with field numbers ready to copy across. */
+  vat201Worksheet: boolean;
+  /** SARS statutory deadline calendar. */
+  taxCalendar: boolean;
+  /** Credit notes against an issued invoice. */
+  creditNotes: boolean;
+  /** Contractual late fees and interest on overdue invoices. */
+  lateFees: boolean;
+  /** Per-tier monthly allowance of AI actions. */
+  aiActions: boolean;
 }
 
 export interface PlanLimits {
@@ -90,6 +108,8 @@ export interface PlanLimits {
   maxStorageMB: number | null;
   /** Number of legal entities / branches included. */
   maxEntities?: number;
+  /** Monthly AI action allowance. null / undefined = unlimited. */
+  maxAiActionsPerMonth?: number | null;
   /** Display label used on the pricing grid ("Starter Pack", "Enterprise"). */
   shortName?: string;
   /** Who the tier is for, shown as a one-line badge on pricing cards. */
@@ -123,6 +143,7 @@ const FREE: PlanLimits = {
   maxTeamMembers: 1,
   maxStorageMB: 50,
   maxEntities: 1,
+  maxAiActionsPerMonth: 0,
   capabilities: {
     invoicing: true, estimates: true, recurringInvoices: false, paymentReminders: false, customBranding: false,
     clientCRM: true, timeTracking: false, attendanceGPS: false, payroll: false,
@@ -134,6 +155,9 @@ const FREE: PlanLimits = {
     multiEntity: false, approvalWorkflows: false, auditLogs: false, sso: false, rbac: false,
     sandboxEnvironment: false, scheduledExports: false, slaGuarantee: false,
     advancedCalculators: false, consolidatedReporting: false,
+    clientStatements: false, ageingReports: false, whatsappDelivery: true,
+    vat201Worksheet: false, taxCalendar: true, creditNotes: false,
+    lateFees: false, aiActions: false,
   },
   unlockedTemplates: ['classic-ledger', 'mono-typewriter'],
   features: [
@@ -144,12 +168,15 @@ const FREE: PlanLimits = {
     'Local device storage (50 MB)',
     'PDF & CSV export',
     'Public invoice sharing links',
+    'Send invoices on WhatsApp with one tap',
+    'SARS deadline calendar',
     'Basic quote-to-invoice calculators',
   ],
   limitations: [
     'No recurring billing or automated reminders',
     'No payroll, time tracking or cloud sync',
-    'No receipt scanning or advanced reporting',
+    'No receipt scanning or AI actions',
+    'No client statements or VAT201 worksheet',
   ],
 };
 
@@ -161,7 +188,7 @@ const GROWTH: PlanLimits = {
   order: 1,
   featured: true,
   tagline: 'Run a small or medium business end to end',
-  priceZAR: 79,
+  priceZAR: 99,
   emoji: '🚀',
   targetAudience: 'Small and medium businesses with a small team',
   maxClients: null,
@@ -173,6 +200,7 @@ const GROWTH: PlanLimits = {
   maxTeamMembers: 5,
   maxStorageMB: 5_000,
   maxEntities: 1,
+  maxAiActionsPerMonth: 100,
   capabilities: {
     invoicing: true, estimates: true, recurringInvoices: true, paymentReminders: true, customBranding: true,
     clientCRM: true, timeTracking: true, attendanceGPS: true, payroll: true,
@@ -184,6 +212,9 @@ const GROWTH: PlanLimits = {
     multiEntity: false, approvalWorkflows: false, auditLogs: false, sso: false, rbac: false,
     sandboxEnvironment: false, scheduledExports: false, slaGuarantee: false,
     advancedCalculators: false, consolidatedReporting: false,
+    clientStatements: true, ageingReports: true, whatsappDelivery: true,
+    vat201Worksheet: true, taxCalendar: true, creditNotes: true,
+    lateFees: true, aiActions: true,
   },
   unlockedTemplates: [
     'classic-ledger', 'mono-typewriter', 'mageplaza-bold',
@@ -198,6 +229,10 @@ const GROWTH: PlanLimits = {
     'Projects, tasks, expenses & receipt capture',
     'Inventory with low-stock alerts (250 items)',
     'P&L + VAT/tax reporting',
+    'VAT201 worksheet + SARS deadline calendar',
+    'Client statements, receivables ageing & credit notes',
+    'Late fees and 6-step reminder schedule',
+    '100 AI actions a month (receipt scan + drafting)',
     'Full calculator suite: VAT, margin, break-even, PAYE',
     'Secure account sync (5 GB) & team access',
   ],
@@ -210,7 +245,7 @@ const PRO: PlanLimits = {
   segment: 'SMEs',
   order: 2,
   tagline: 'Advanced control for established, multi-project teams',
-  priceZAR: 149,
+  priceZAR: 249,
   emoji: '🏢',
   targetAudience: 'Agencies and established SMEs running several projects at once',
   maxClients: null,
@@ -222,6 +257,7 @@ const PRO: PlanLimits = {
   maxTeamMembers: null,
   maxStorageMB: 25_000,
   maxEntities: 1,
+  maxAiActionsPerMonth: 300,
   capabilities: {
     invoicing: true, estimates: true, recurringInvoices: true, paymentReminders: true, customBranding: true,
     clientCRM: true, timeTracking: true, attendanceGPS: true, payroll: true,
@@ -233,6 +269,9 @@ const PRO: PlanLimits = {
     multiEntity: false, approvalWorkflows: false, auditLogs: false, sso: false, rbac: false,
     sandboxEnvironment: false, scheduledExports: false, slaGuarantee: false,
     advancedCalculators: true, consolidatedReporting: false,
+    clientStatements: true, ageingReports: true, whatsappDelivery: true,
+    vat201Worksheet: true, taxCalendar: true, creditNotes: true,
+    lateFees: true, aiActions: true,
   },
   unlockedTemplates: [
     'classic-ledger', 'mono-typewriter', 'mageplaza-bold', 'go-receipt',
@@ -248,6 +287,8 @@ const PRO: PlanLimits = {
     'Cash runway, capacity & growth planning tools',
     'Bulk data exports (CSV / PDF)',
     'All 10 professional invoice templates',
+    '300 AI actions a month, across scanning and drafting',
+    'Bank statement import (CSV / OFX) for reconciliation',
     'Priority support + team access',
     '25 GB cloud storage',
   ],
@@ -260,7 +301,7 @@ const ENTERPRISE: PlanLimits = {
   segment: 'Enterprises',
   order: 3,
   tagline: 'Organisation-grade governance for large, multi-entity teams',
-  priceZAR: 299,
+  priceZAR: 499,
   emoji: '🛡️',
   targetAudience: 'Large organisations, groups and multi-entity companies',
   maxClients: null,
@@ -272,6 +313,7 @@ const ENTERPRISE: PlanLimits = {
   maxTeamMembers: null,
   maxStorageMB: 100_000,
   maxEntities: 10,
+  maxAiActionsPerMonth: null,
   capabilities: {
     invoicing: true, estimates: true, recurringInvoices: true, paymentReminders: true, customBranding: true,
     clientCRM: true, timeTracking: true, attendanceGPS: true, payroll: true,
@@ -283,6 +325,9 @@ const ENTERPRISE: PlanLimits = {
     multiEntity: true, approvalWorkflows: true, auditLogs: true, sso: true, rbac: true,
     sandboxEnvironment: true, scheduledExports: true, slaGuarantee: true,
     advancedCalculators: true, consolidatedReporting: true,
+    clientStatements: true, ageingReports: true, whatsappDelivery: true,
+    vat201Worksheet: true, taxCalendar: true, creditNotes: true,
+    lateFees: true, aiActions: true,
   },
   unlockedTemplates: [
     'classic-ledger', 'mono-typewriter', 'mageplaza-bold', 'go-receipt',
@@ -299,6 +344,7 @@ const ENTERPRISE: PlanLimits = {
     'Single sign-on (SAML / OIDC)',
     'Sandbox company for training and change testing',
     'Scheduled automated exports',
+    'Unlimited AI actions and WhatsApp delivery volume',
     'Named success manager + uptime SLA',
   ],
 };
@@ -369,6 +415,9 @@ export const FEATURE_MATRIX: FeatureRow[] = [
   { category: 'Invoicing & Estimates', label: 'Automated payment reminders', values: { free: false, growth: true, pro: true, enterprise: true } },
   { category: 'Invoicing & Estimates', label: 'Custom branding & logo', values: { free: false, growth: true, pro: true, enterprise: true } },
   { category: 'Invoicing & Estimates', label: 'Invoice approval workflows', values: { free: false, growth: false, pro: false, enterprise: true } },
+  { category: 'Invoicing & Estimates', label: 'Send invoices on WhatsApp', values: { free: true, growth: true, pro: true, enterprise: true } },
+  { category: 'Invoicing & Estimates', label: 'Credit notes', values: { free: false, growth: true, pro: true, enterprise: true } },
+  { category: 'Invoicing & Estimates', label: 'Gapless invoice numbering', values: { free: true, growth: true, pro: true, enterprise: true } },
 
   // ---- People & payroll ----
   { category: 'People & Payroll', label: 'Client CRM', values: { free: 'Basic', growth: 'Full', pro: 'Full', enterprise: 'Full' } },
@@ -388,12 +437,22 @@ export const FEATURE_MATRIX: FeatureRow[] = [
   { category: 'Operations', label: 'Barcode / SKU scanning', values: { free: false, growth: false, pro: true, enterprise: true } },
   { category: 'Operations', label: 'Legal entities / branches', values: { free: '1', growth: '1', pro: '1', enterprise: 'Up to 10' } },
 
+  // ---- Collections ----
+  { category: 'Collections', label: 'Client statements', values: { free: false, growth: true, pro: true, enterprise: true } },
+  { category: 'Collections', label: 'Receivables ageing (30/60/90+)', values: { free: false, growth: true, pro: true, enterprise: true } },
+  { category: 'Collections', label: 'Reminder schedule', values: { free: false, growth: '6 steps', pro: '6 steps', enterprise: 'Custom' } },
+  { category: 'Collections', label: 'Late fees & interest', values: { free: false, growth: true, pro: true, enterprise: true } },
+  { category: 'Collections', label: 'Bank statement import', values: { free: false, growth: false, pro: 'CSV / OFX', enterprise: 'CSV / OFX' } },
+
   // ---- Finance & reporting ----
   { category: 'Finance & Reporting', label: 'Multi-currency', values: { free: false, growth: false, pro: true, enterprise: true } },
   { category: 'Finance & Reporting', label: 'VAT / tax reports', values: { free: false, growth: true, pro: true, enterprise: true } },
   { category: 'Finance & Reporting', label: 'Profit & Loss', values: { free: false, growth: true, pro: true, enterprise: true } },
   { category: 'Finance & Reporting', label: 'Cash-flow forecasting & runway', values: { free: false, growth: false, pro: true, enterprise: true } },
   { category: 'Finance & Reporting', label: 'Consolidated group reporting', values: { free: false, growth: false, pro: false, enterprise: true } },
+  { category: 'Finance & Reporting', label: 'VAT201 worksheet', values: { free: false, growth: true, pro: true, enterprise: true } },
+  { category: 'Finance & Reporting', label: 'SARS deadline calendar', values: { free: 'View only', growth: true, pro: true, enterprise: true } },
+  { category: 'Finance & Reporting', label: 'AI actions per month', values: { free: '0', growth: '100', pro: '300', enterprise: 'Unlimited' } },
 
   // ---- Calculators & planning tools ----
   { category: 'Calculators & Planning', label: 'VAT & quote calculators', values: { free: 'Basic', growth: 'Full', pro: 'Full', enterprise: 'Full' } },

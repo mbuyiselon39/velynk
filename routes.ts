@@ -180,9 +180,9 @@ export const ROUTES: RouteMeta[] = [
   },
   {
     path: '/pricing',
-    title: 'Pricing: Free, R79, R149 and Enterprise | Velynk',
+    title: 'Pricing: Free, R99, R249 and Enterprise | Velynk',
     description:
-      'Four plans for four kinds of business: Starter Pack free for freelancers, Starter at R79 and Pro at R149 for SMEs, and Enterprise at R299 for large organisations.',
+      'Free, R99, R249 or R499 a month: four plans for four kinds of business, paid in rand. WhatsApp invoice delivery and the SARS deadline calendar on every plan.',
     label: 'Pricing',
     group: 'product',
     public: true,

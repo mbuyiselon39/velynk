@@ -201,8 +201,10 @@ html.dark {
 .dark .text-indigo-700 { color: #9aabff; }
 .dark .text-indigo-600 { color: #6d80fa; }
 
-.dark .bg-purple-100 { background-color: rgba(168, 85, 247, 0.2); }
-.dark .text-purple-700 { color: #d8b4fe; }
+/* Retired violet, kept only for the estimate-status pill. Remapped onto the
+   cool indigo-violet that replaced it so no magenta survives in dark mode. */
+.dark .bg-purple-100 { background-color: rgba(111, 92, 240, 0.2); }
+.dark .text-purple-700 { color: #b4adff; }
 
 .dark .bg-rose-100 { background-color: rgba(244, 63, 94, 0.2); }
 
@@ -346,6 +348,17 @@ html.dark {
   /* One gradient, one axis. The old three-stop cyan-to-magenta ramp read as a
      consumer app; a single cobalt ramp reads as infrastructure. */
   --vl-signal: linear-gradient(100deg, #3f8fe8 0%, #3f57e8 52%, #4a6cf0 100%);
+
+  /* ---- Futuristic console layer ----
+     A HUD reads as "instrument" rather than "dashboard" through three
+     things: a persistent hairline grid, phosphor emission on the active
+     element, and corner brackets that suggest a viewfinder. These tokens
+     are the single place those three are tuned. */
+  --vl-hud-line: rgba(63, 143, 232, 0.16);
+  --vl-hud-line-strong: rgba(63, 143, 232, 0.34);
+  --vl-glow-soft: 0 0 24px -6px rgba(63, 143, 232, 0.55);
+  --vl-glow-strong: 0 0 42px -8px rgba(74, 108, 240, 0.8);
+  --vl-bracket: rgba(63, 143, 232, 0.5);
   --vl-curve: cubic-bezier(0.16, 1, 0.3, 1);
   --vl-radius: 20px;
 }
@@ -524,7 +537,7 @@ html.dark {
 
 .vl-btn-primary {
   color: #080a12;
-  background: linear-gradient(100deg, #67e8f9 0%, #9aabff 52%, #8ed3ff 100%);
+  background: linear-gradient(100deg, #8ed3ff 0%, #b4adff 46%, #6d80fa 100%);
   box-shadow: 0 16px 40px -16px rgba(63, 143, 232, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 .vl-btn-primary:hover {
@@ -704,33 +717,125 @@ html.dark {
 }
 .vl-nav-link:hover::after { transform: scaleX(1); }
 
+/* ---------- Instrumentation ---------- */
+/* A telemetry band: the strip of monospace readouts that runs under the hero.
+   The dashed rules and the tick marks are what make it read as instrumentation
+   rather than as a stats bar. */
+.vl-telemetry {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0)),
+    #070a11;
+}
+.vl-telemetry > * + * { border-left: 1px solid rgba(255, 255, 255, 0.06); }
+
+/* A ruler: evenly spaced ticks along the top edge, for section headers. */
+.vl-ruler {
+  height: 18px;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(63, 143, 232, 0.42) 0 1px, transparent 1px 8px),
+    repeating-linear-gradient(90deg, rgba(63, 143, 232, 0.75) 0 1px, transparent 1px 40px);
+  background-size: 100% 8px, 100% 18px;
+  background-position: bottom left, bottom left;
+  background-repeat: repeat-x;
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  opacity: 0.55;
+}
+
+/* A section label with a signal lead-in: a short glowing rule then the text. */
+.vl-rail-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: rgba(226, 232, 240, 0.55);
+}
+.vl-rail-label::before {
+  content: '';
+  width: 34px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--vl-hud-line-strong));
+  box-shadow: 0 0 10px rgba(63, 143, 232, 0.7);
+}
+
+/* Monospace numeric readout that aligns across cards. */
+.vl-num {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* A vertical scan line that drifts down the hero once every 18 seconds. Slow
+   enough to notice only as a change, not as motion. */
+.vl-sweep {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(86, 184, 252, 0.55), transparent);
+  animation: vl-sweep-down 18s linear infinite;
+  pointer-events: none;
+}
+@keyframes vl-sweep-down {
+  0%   { transform: translateY(0); opacity: 0; }
+  6%   { opacity: 1; }
+  94%  { opacity: 1; }
+  100% { transform: translateY(760px); opacity: 0; }
+}
+
 /* ===================================================== */
 /* ============ IN-APP · COMMAND DECK CHROME ============ */
 /* ===================================================== */
 .app-shell { position: relative; }
 
-/* App page backdrop: soft studio gradient in light, aurora in dark */
+/* App page backdrop: an instrument plane. Two low-opacity aurora pools give
+   depth, and a 44px grid underneath reads as a measuring surface rather than
+   decoration. The grid is drawn with a single repeating-linear-gradient each
+   way, so it costs one paint and does not re-rasterise on scroll. */
 .page-aurora {
   background:
     radial-gradient(1100px 620px at 8% -10%, rgba(63, 143, 232, 0.10), transparent 60%),
     radial-gradient(900px 560px at 92% 0%, rgba(74, 108, 240, 0.12), transparent 58%),
+    repeating-linear-gradient(90deg, rgba(63, 87, 232, 0.045) 0 1px, transparent 1px 44px),
+    repeating-linear-gradient(0deg, rgba(63, 87, 232, 0.045) 0 1px, transparent 1px 44px),
     #f6f8fd;
 }
 .dark .page-aurora,
 .dark.page-aurora {
   background:
-    radial-gradient(1100px 620px at 8% -10%, rgba(63, 143, 232, 0.13), transparent 60%),
-    radial-gradient(900px 560px at 92% 0%, rgba(74, 108, 240, 0.18), transparent 58%),
+    radial-gradient(1100px 620px at 8% -10%, rgba(63, 143, 232, 0.16), transparent 60%),
+    radial-gradient(900px 560px at 92% 0%, rgba(74, 108, 240, 0.20), transparent 58%),
+    repeating-linear-gradient(90deg, rgba(99, 140, 255, 0.055) 0 1px, transparent 1px 44px),
+    repeating-linear-gradient(0deg, rgba(99, 140, 255, 0.055) 0 1px, transparent 1px 44px),
     #070a12;
 }
 
 /* Top command bar */
 .cmd-bar {
+  position: relative;
   background: rgba(255, 255, 255, 0.82);
   backdrop-filter: blur(24px) saturate(160%);
   -webkit-backdrop-filter: blur(24px) saturate(160%);
   border-bottom: 1px solid rgba(15, 23, 42, 0.07);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 14px 34px -30px rgba(15, 23, 42, 0.5);
+}
+/* The top bar carries the brand as an emitted line rather than a border: a
+   gradient hairline that fades out at both ends so it reads as a light
+   source instead of a divider. */
+.cmd-bar::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--vl-hud-line-strong) 22%, var(--vl-hud-line-strong) 78%, transparent);
+  pointer-events: none;
 }
 .dark .cmd-bar {
   background: rgba(9, 12, 21, 0.78);
@@ -745,8 +850,19 @@ html.dark {
   backdrop-filter: blur(20px);
 }
 .dark .nav-rail {
-  background: linear-gradient(180deg, rgba(11, 14, 24, 0.96), rgba(8, 10, 18, 0.98));
+  background:
+    linear-gradient(180deg, rgba(11, 14, 24, 0.96), rgba(8, 10, 18, 0.98));
   border-right-color: rgba(148, 163, 184, 0.12);
+}
+/* A faint vertical falloff on the dark rail, so the list appears to sit in
+   depth rather than on a flat panel. */
+.dark .nav-rail::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 220px;
+  background: radial-gradient(120% 100% at 50% 0%, rgba(63, 143, 232, 0.14), transparent 70%);
+  pointer-events: none;
 }
 
 .rail-item {
@@ -775,6 +891,21 @@ html.dark {
   background: var(--vl-signal);
   box-shadow: 0 0 12px rgba(63, 143, 232, 0.85);
 }
+/* On hover the tick grows before the item is selected, which telegraphs the
+   interaction without a tooltip. */
+.rail-item::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 50%;
+  width: 0; height: 18px;
+  transform: translateY(-50%);
+  border-radius: 0 4px 4px 0;
+  background: var(--vl-signal);
+  opacity: 0;
+  transition: width 0.22s var(--vl-curve), opacity 0.22s;
+}
+.rail-item:hover::before { width: 2px; opacity: 0.5; }
+.rail-item.is-active::before { width: 3px; opacity: 1; }
 
 /* Bottom dock (mobile) */
 .app-dock {
@@ -842,6 +973,76 @@ html.dark {
 }
 
 /* ===================================================== */
+/* ============ FUTURISTIC CARD CONSOLE ================ */
+/* ===================================================== */
+/* The .vl-console class is applied per card in the JSX (never a blanket
+   selector over every rounded panel) so the treatment is opt-in and can be
+   audited by counting its occurrences. It adds three things:
+     1. a top hairline that fades in from each side - reads as an edge light
+     2. corner brackets, drawn with two pseudo-elements - a viewfinder
+     3. on hover, a slow rise and a phosphor bloom
+   Nothing here changes layout, only paint, so it is safe to add to cards
+   inside grids without reflowing them. */
+.vl-console {
+  position: relative;
+  isolation: isolate;
+  transition: transform 0.4s var(--vl-curve), box-shadow 0.4s var(--vl-curve),
+    border-color 0.4s var(--vl-curve);
+}
+.vl-console::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--vl-hud-line-strong), transparent);
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.7;
+  transition: opacity 0.4s var(--vl-curve);
+}
+.vl-console::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  /* Two L-shaped brackets, one top-left and one bottom-right. */
+  background:
+    linear-gradient(var(--vl-bracket), var(--vl-bracket)) 10px 10px / 10px 1px no-repeat,
+    linear-gradient(var(--vl-bracket), var(--vl-bracket)) 10px 10px / 1px 10px no-repeat,
+    linear-gradient(var(--vl-bracket), var(--vl-bracket)) calc(100% - 10px) calc(100% - 10px) / 10px 1px no-repeat,
+    linear-gradient(var(--vl-bracket), var(--vl-bracket)) calc(100% - 10px) calc(100% - 10px) / 1px 10px no-repeat;
+  opacity: 0.45;
+  transition: opacity 0.4s var(--vl-curve);
+}
+.vl-console:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 24px 50px -34px rgba(15, 23, 42, 0.5), var(--vl-glow-soft);
+}
+.vl-console:hover::before { opacity: 1; }
+.vl-console:hover::after { opacity: 0.85; }
+
+.dark .vl-console:hover {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 26px 54px -34px #000, var(--vl-glow-strong);
+}
+.dark .vl-console::before { opacity: 0.5; }
+.dark .vl-console::after { opacity: 0.3; }
+.dark .vl-console:hover::before { opacity: 0.9; }
+
+/* A static variant for cards that must not lift - KPI tiles inside a grid,
+   which would jitter if they moved under the cursor. */
+.vl-console-static::after { opacity: 0.3; }
+.vl-console-static:hover { transform: none; box-shadow: inherit; }
+
+/* Reading surface for the number that matters on a screen: one figure,
+   set in the mono face so digits align across cards. */
+.vl-readout {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* ===================================================== */
 /* ============ MOTION SAFETY ========================== */
 /* ===================================================== */
 /* Mobile: drop the most expensive compositing work so the hero stays at 60fps
@@ -867,4 +1068,9 @@ html.dark {
   .vl-caret::after { animation: none !important; }
   .vl-reveal { opacity: 1; transform: none; filter: none; transition: none; }
   .vl-draw { stroke-dashoffset: 0; }
+  .vl-console,
+  .vl-console::before,
+  .vl-console::after { transition: none !important; }
+  .vl-console:hover { transform: none; }
+  .vl-sweep { animation: none !important; opacity: 0; }
 }

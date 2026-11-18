@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { ArrowRight, Menu, X, Shield, FileText, Lock, Sparkles } from 'lucide-react';
 import { ROUTES, TOOL_ROUTES, type RouteMeta } from './routes';
 import { applyRouteMeta } from './seo';
-import { PLANS, PLAN_ORDER, formatZAR, planLabel } from './plans';
+import { PLANS, PLAN_ORDER, FEATURE_MATRIX, formatZAR, planLabel } from './plans';
 import { ToolsIndex, renderTool } from './ToolsPages';
 
 /* =====================================================================
@@ -45,7 +45,7 @@ export function SiteHeader({ path, onNavigate, onOpenApp, onSignIn }: Omit<SiteS
     <header className={`sticky top-0 z-40 transition-all ${scrolled ? 'bg-white/85 backdrop-blur-xl border-b border-slate-200/70 shadow-[0_10px_30px_-28px_rgba(15,23,42,0.5)]' : 'bg-white/60 backdrop-blur-sm border-b border-transparent'}`}>
       <div className="mx-auto max-w-6xl px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
         <button onClick={() => onNavigate('/')} className="flex items-center gap-2.5 group" aria-label="Velynk home">
-          <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500 shadow-[0_8px_20px_-8px_rgba(63, 143, 232,0.8)] group-hover:scale-105 transition-transform">
+          <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-300 via-indigo-400 to-indigo-600 shadow-[0_8px_20px_-8px_rgba(63, 143, 232,0.8)] group-hover:scale-105 transition-transform">
             <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="#080a12" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
               <path d="M4 5l7 14 7-14" />
             </svg>
@@ -135,7 +135,7 @@ export function SiteFooter({ onNavigate }: { onNavigate: (path: string) => void 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-8">
           <div className="col-span-2 sm:col-span-3 lg:col-span-1">
             <div className="flex items-center gap-2.5">
-              <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500">
+              <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-300 via-indigo-400 to-indigo-600">
                 <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="#080a12" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M4 5l7 14 7-14" />
                 </svg>
@@ -274,11 +274,14 @@ export function PricingPage({ onNavigate, onOpenApp }: { onNavigate: (p: string)
       <div className="mt-10 rounded-2xl border border-slate-200 bg-white p-6">
         <h2 className="text-[15px] font-semibold text-slate-900">What is the difference between Starter and Pro?</h2>
         <p className="mt-2 text-[13px] text-slate-600 leading-relaxed max-w-3xl">
-          Starter covers a small team end to end: unlimited invoicing, payroll for up to five people,
-          projects, expenses and inventory. Pro removes the employee and project ceilings, adds
-          multi-currency invoicing, barcode inventory and cash-flow forecasting. Enterprise adds the
-          governance layer on top: up to ten legal entities, consolidated group reporting, role-based
-          access control, approval workflows, audit logs, SSO and a sandbox company.
+          Every plan sends invoices. Starter adds the collections suite: WhatsApp delivery, client
+          statements with a balance brought forward, receivables ageing, the VAT201 worksheet, credit
+          notes, late fees and 100 AI actions a month, alongside payroll for up to five people,
+          projects, expenses and inventory. Pro removes the employee and project ceilings and adds
+          multi-currency invoicing, barcode inventory, bank statement import, cash-flow forecasting
+          and 300 AI actions. Enterprise adds the governance layer on top: up to ten legal entities,
+          consolidated group reporting, role-based access control, approval workflows, audit logs,
+          SSO, a sandbox company and unlimited AI actions.
         </p>
         <div className="mt-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {PLAN_ORDER.map((tier) => (
@@ -291,6 +294,75 @@ export function PricingPage({ onNavigate, onOpenApp }: { onNavigate: (p: string)
         <button onClick={() => onNavigate('/tools')} className="mt-4 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-indigo-600 hover:text-indigo-800">
           Try the free calculators first <ArrowRight className="w-3.5 h-3.5" />
         </button>
+      </div>
+
+      {/* Full comparison. Rendered from FEATURE_MATRIX so a capability can
+          never be advertised here without also existing in the plan model. */}
+      <div className="mt-10 rounded-2xl border border-slate-200 bg-white overflow-hidden">
+        <div className="px-6 pt-5 pb-3 border-b border-slate-100">
+          <h2 className="text-[15px] font-semibold text-slate-900">Everything, side by side</h2>
+          <p className="mt-1 text-[12.5px] text-slate-500">
+            Every capability in the product, and the plan it starts on.
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-[12px] min-w-[620px]">
+            <thead className="sticky top-0">
+              <tr className="bg-slate-50/95 backdrop-blur">
+                <th className="px-6 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                  Capability
+                </th>
+                {PLAN_ORDER.map((tier) => (
+                  <th key={tier} className="px-4 py-2.5 text-center text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                    {PLANS[tier].name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {FEATURE_MATRIX.map((row, index) => {
+                // A category change gets a labelled separator row, so the
+                // matrix reads as groups rather than as one long list.
+                const newCategory = index === 0 || FEATURE_MATRIX[index - 1].category !== row.category;
+                return (
+                  <Fragment key={`${row.category}-${row.label}`}>
+                    {newCategory && (
+                      <tr>
+                        <td
+                          colSpan={1 + PLAN_ORDER.length}
+                          className="px-6 pt-4 pb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-indigo-600"
+                        >
+                          {row.category}
+                        </td>
+                      </tr>
+                    )}
+                    <tr className="border-t border-slate-100">
+                      <td className="px-6 py-2 text-slate-700">{row.label}</td>
+                      {PLAN_ORDER.map((tier) => {
+                        const value = row.values[tier];
+                        return (
+                          <td key={tier} className="px-4 py-2 text-center">
+                            {typeof value === 'boolean' ? (
+                              value ? (
+                                <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 mx-auto text-emerald-500" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-label="Included">
+                                  <path d="M20 6L9 17l-5-5" />
+                                </svg>
+                              ) : (
+                                <span className="text-slate-300" aria-label="Not included">-</span>
+                              )
+                            ) : (
+                              <span className="font-medium text-slate-700">{value}</span>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

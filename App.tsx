@@ -10,13 +10,14 @@ import {
   Calculator, Star, Sparkles, Crown, Rocket,
   Database, Info, Send, Edit3, AlertCircle,
   Check, Phone, ShoppingBag, ArrowRight, LogOut, Cloud, CloudOff, Lock,
-  Camera, Loader2, Link2, Command, PlusCircle
+  Camera, Loader2, Link2, Command, PlusCircle, MessageCircle
 } from 'lucide-react';
 import { useAuth } from './auth';
 import AuthScreen from './AuthScreen';
 import LandingPage from './LandingPage';
 import CommandPalette, { type CommandItem } from './CommandPalette';
 import CalcSection from './CalcSection';
+import ReceivablesSection from './ReceivablesSection';
 import InvoiceBuilder from './InvoiceBuilder';
 import PaystackCheckout from './PaystackCheckout';
 import { AIInvoicePrompt } from './AIInvoicePrompt';
@@ -535,6 +536,7 @@ export default function App() {
     { id: 'clients', label: 'Clients', icon: Users },
     { id: 'invoices', label: 'Invoices', icon: FileText },
     { id: 'estimates', label: 'Estimates', icon: Receipt },
+    { id: 'collections', label: 'Collections', icon: MessageCircle, requires: 'ageingReports' },
     { id: 'time', label: 'Time & Attendance', icon: Clock, requires: 'timeTracking' },
     { id: 'employees', label: 'Employees', icon: UserPlus, requires: 'payroll' },
     { id: 'payroll', label: 'Payroll', icon: Wallet, requires: 'payroll' },
@@ -551,7 +553,7 @@ export default function App() {
   // every id here is looked up in `tabs` so gating stays in one place.
   const navGroups = [
     { label: 'Workspace', ids: ['dashboard'] },
-    { label: 'Revenue', ids: ['clients', 'invoices', 'estimates'] },
+    { label: 'Revenue', ids: ['clients', 'invoices', 'estimates', 'collections'] },
     { label: 'People', ids: ['time', 'employees', 'payroll', 'projects'] },
     { label: 'Operations', ids: ['expenses', 'inventory', 'calculators', 'reports'] },
     { label: 'Account', ids: ['settings'] },
@@ -626,6 +628,7 @@ export default function App() {
       case 'clients': return <ClientsSection clients={clients} setClients={setClients} invoices={invoices} fmt={boundFmt} tier={tier} onUpgradeNeeded={() => openSettings('plans')} />;
       case 'invoices': return <InvoicesSection invoices={invoices} setInvoices={setInvoices} clients={clients} setClients={setClients} business={business} fmt={boundFmt} currency={currency} tier={tier} selectedTemplate={selectedTemplate} onUpgradeNeeded={() => openSettings('plans')} onOpenBuilder={() => setShowInvoiceBuilder(true)} timeEntries={timeEntries} setTimeEntries={setTimeEntries} projects={projects} />;
       case 'estimates': return <EstimatesSection estimates={estimates} setEstimates={setEstimates} clients={clients} fmt={boundFmt} currency={currency} tier={tier} />;
+      case 'collections': return <ReceivablesSection invoices={invoices} clients={clients} business={business} fmt={boundFmt} currency={currency} tier={tier} onUpgrade={() => openSettings('plans')} showToast={showToast} />;
       case 'time': return (
         <FeatureGate tier={tier} capability="timeTracking" icon={Clock}
           title="Time & Attendance"
@@ -713,7 +716,7 @@ export default function App() {
                 <Menu className="w-5 h-5 text-slate-600" />
               </button>
               <button onClick={backToHero} className="flex items-center gap-2.5 group" title="Back to home">
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500 flex items-center justify-center shadow-[0_10px_26px_-12px_rgba(63, 143, 232,0.9)] group-hover:scale-105 group-active:scale-95 transition-transform">
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-300 via-indigo-400 to-indigo-600 flex items-center justify-center shadow-[0_10px_26px_-12px_rgba(63, 143, 232,0.9)] group-hover:scale-105 group-active:scale-95 transition-transform">
                   <LogoMark className="w-5 h-5" />
                 </div>
                 <div className="text-left">
@@ -2887,7 +2890,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
               {/* Hero card - perfectly left-aligned for settings symmetry */}
               <div className="bg-white rounded-2xl border border-slate-100 p-6 sm:p-8 shadow-sm">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-600 to-fuchsia-500 flex items-center justify-center shadow-lg shadow-indigo-200 flex-shrink-0">
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-200 flex-shrink-0">
                     <LogoMark className="w-9 h-9" />
                   </div>
                   <div className="space-y-1 text-left">
@@ -2939,7 +2942,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                   {[
                     { icon: Shield, title: 'Your data belongs to you', desc: 'Local mode keeps data in the browser; connected accounts use Supabase with row-level security for tenant isolation.' },
                     { icon: Rocket, title: 'Zero friction', desc: 'No email required to try it. No 20-step setup. Pick a template, add a client, send an invoice - in under 60 seconds.' },
-                    { icon: DollarSign, title: 'Priced for real businesses', desc: 'Free for solo freelancers (Starter Pack). ZAR 79/mo for SMEs (Starter). ZAR 149/mo for established teams (Pro). ZAR 299/mo for organisations (Enterprise). No per-seat gouging, no hidden add-ons.' },
+                    { icon: DollarSign, title: 'Priced for real businesses', desc: 'Free for solo freelancers (Starter Pack). ZAR 99/mo for SMEs (Starter). ZAR 249/mo for established teams (Pro). ZAR 499/mo for organisations (Enterprise). Every tier includes WhatsApp delivery and the SARS deadline calendar. No per-seat gouging, no hidden add-ons.' },
                     { icon: Cloud, title: 'Works offline, syncs when you\u2019re online', desc: 'Installable as a phone app (PWA). Your data is available even without a network connection.' },
                   ].map((p, i) => (
                     <div key={i} className="flex items-start gap-3 p-3.5 rounded-xl bg-gradient-to-br from-slate-50 to-white border border-slate-100">
@@ -2959,7 +2962,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                   { value: '10', label: 'Invoice templates' },
                   { value: '14', label: 'Currencies supported' },
                   { value: '100%', label: 'Data privacy' },
-                  { value: 'ZAR 79', label: 'From per month' },
+                  { value: 'ZAR 99', label: 'From per month' },
                 ].map((s, i) => (
                   <div key={i} className="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm text-center">
                     <p className="text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-br from-indigo-500 to-violet-600">{s.value}</p>
@@ -3030,6 +3033,11 @@ const REQUIRED_TIER_FOR: Partial<Record<keyof PlanCapabilities, SubscriptionTier
   profitLossReports: 'growth',
   taxReports: 'growth',
   inventoryLowStockAlerts: 'growth',
+  ageingReports: 'growth',
+  clientStatements: 'growth',
+  vat201Worksheet: 'growth',
+  creditNotes: 'growth',
+  lateFees: 'growth',
   multiCurrency: 'pro',
   cashFlowForecasts: 'pro',
   inventoryBarcode: 'pro',
@@ -3080,7 +3088,7 @@ function FeatureGate({
         <div className="absolute inset-0 flex items-center justify-center p-4">
           <div className="w-full max-w-xl bg-white/70 dark:bg-slate-900/80 backdrop-blur-md rounded-[32px] border border-slate-200/50 dark:border-slate-800/50 p-6 sm:p-10 shadow-2xl text-center">
             
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-600 to-fuchsia-500 mx-auto flex items-center justify-center shadow-lg shadow-indigo-200 dark:shadow-indigo-900/30 mb-5">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-violet-600 mx-auto flex items-center justify-center shadow-lg shadow-indigo-200 dark:shadow-indigo-900/30 mb-5">
               <Icon className="w-7 h-7 text-white" />
             </div>
 

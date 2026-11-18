@@ -84,7 +84,14 @@ export function getInvoicesNeedingReminder(invoices: any[], clients: any[], toda
   return out.sort((a, b) => order.indexOf(a.stage) - order.indexOf(b.stage));
 }
 
-function invoiceTotal(invoice: any): number {
+/**
+ * Invoice total including per-line tax and discount.
+ *
+ * Exported because the collections view (statements, ageing, WhatsApp
+ * drafts) must use exactly the same arithmetic as the reminder engine -
+ * two implementations of a total is how a statement stops reconciling.
+ */
+export function invoiceTotal(invoice: any): number {
   return (invoice.items || []).reduce((s: number, i: any) => {
     const line = (i.quantity || 0) * (i.rate || 0);
     const tax = (line * (i.taxRate || 0)) / 100;
