@@ -98,11 +98,11 @@ export default function CommandPalette({ open, onClose, items }: Props) {
 
   return (
     <div className="fixed inset-0 z-[200] flex items-start justify-center px-4 pt-[12vh]" role="dialog" aria-modal="true" aria-label="Command palette">
-      <div className="absolute inset-0 bg-[#04050a]/70 backdrop-blur-md animate-fadeIn" onClick={onClose} />
+      <div className="absolute inset-0 bg-[#06080e]/70 backdrop-blur-md animate-fadeIn" onClick={onClose} />
 
       <div className="relative w-full max-w-xl rounded-2xl overflow-hidden animate-scaleIn
                       bg-[#0a0d16]/95 border border-white/12
-                      shadow-[0_40px_100px_-30px_rgba(0,0,0,0.9),0_0_0_1px_rgba(34,211,238,0.10)]
+                      shadow-[0_40px_100px_-30px_rgba(0,0,0,0.9),0_0_0_1px_rgba(63, 143, 232,0.10)]
                       backdrop-blur-2xl">
         {/* signal hairline */}
         <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-400/70 to-transparent" aria-hidden="true" />

@@ -1,3 +1,4 @@
+import { formatCurrencyPrecise } from './currencies.ts';
 // =====================================================================
 // VELYNK · FINANCIAL & COMMERCIAL ENGINE
 // =====================================================================
@@ -808,15 +809,12 @@ export function growthToTarget(currentMonthlyRevenue: number, monthlyGrowthPct: 
 // Kept here so calculators, invoices and reports always render money
 // identically for a given currency and locale.
 
-export function formatMoney(amount: number, currency = 'ZAR', locale = 'en-ZA'): string {
+export function formatMoney(amount: number, currency = 'ZAR', locale?: string): string {
+  // Delegates to the currency registry. The old implementation forced two
+  // decimal places for every currency, which rendered yen as "¥1,500.00".
   const safe = Number.isFinite(Number(amount)) ? Number(amount) : 0;
   try {
-    return new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(safe);
+    return formatCurrencyPrecise(safe, currency, locale);
   } catch {
     return `${currency} ${round2(safe).toFixed(2)}`;
   }

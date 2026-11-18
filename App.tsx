@@ -34,13 +34,18 @@ import {
   inventoryApi, invoiceCompositeApi, inventoryCompositeApi,
   collaboratorsApi, type CollaboratorRow,
 } from './api';
+import {
+  CURRENCIES, formatMoney, currencyOptions, currencySymbol, getCurrency,
+  isSupportedCurrency,
+} from './currencies';
 
 // ========= UTILITIES =========
 function genId() { return crypto.randomUUID(); }
 function today() { return new Date().toISOString().split('T')[0]; }
 function fmt(n: number, code: string = 'ZAR') {
-  const c = currencies.find(c => c.code === code) || currencies[0];
-  return `${c.symbol}${n.toFixed(2)}`;
+  // Delegates to the registry so grouping separators, zero-decimal currencies
+  // (JPY, KRW, VND, IDR) and suffix symbols (EUR) are all handled in one place.
+  return formatMoney(n, code);
 }
 function formatDate(d: string) {
   if (!d) return '';
@@ -77,22 +82,10 @@ function truncate(str: string, len: number) {
 }
 
 // ========= CONSTANTS =========
-const currencies = [
-  { code: 'USD', symbol: '$', name: 'US Dollar', flag: '🇺🇸' },
-  { code: 'EUR', symbol: '€', name: 'Euro', flag: '🇪🇺' },
-  { code: 'GBP', symbol: '£', name: 'British Pound', flag: '🇬🇧' },
-  { code: 'JPY', symbol: '¥', name: 'Japanese Yen', flag: '🇯🇵' },
-  { code: 'CAD', symbol: 'C$', name: 'Canadian Dollar', flag: '🇨🇦' },
-  { code: 'AUD', symbol: 'A$', name: 'Australian Dollar', flag: '🇦🇺' },
-  { code: 'CHF', symbol: 'Fr', name: 'Swiss Franc', flag: '🇨🇭' },
-  { code: 'CNY', symbol: '¥', name: 'Chinese Yuan', flag: '🇨🇳' },
-  { code: 'INR', symbol: '₹', name: 'Indian Rupee', flag: '🇮🇳' },
-  { code: 'MXN', symbol: '$', name: 'Mexican Peso', flag: '🇲🇽' },
-  { code: 'BRL', symbol: 'R$', name: 'Brazilian Real', flag: '🇧🇷' },
-  { code: 'ZAR', symbol: 'R', name: 'South African Rand', flag: '🇿🇦' },
-  { code: 'SGD', symbol: 'S$', name: 'Singapore Dollar', flag: '🇸🇬' },
-  { code: 'TRY', symbol: '₺', name: 'Turkish Lira', flag: '🇹🇷' },
-];
+// The currency registry lives in currencies.ts so the Settings picker, the
+// invoice builder and auto-detection all read one list. `currencies` is kept
+// as an alias because the whole workspace already maps over it.
+const currencies = CURRENCIES;
 
 const expenseCategories = ['Office Supplies', 'Travel', 'Meals', 'Software', 'Utilities', 'Rent', 'Equipment', 'Marketing', 'Professional Services', 'Transportation', 'Insurance', 'Taxes', 'Other'];
 
@@ -125,15 +118,15 @@ function LogoMark({ className = 'w-6 h-6' }: { className?: string }) {
   return (
     <svg viewBox="0 0 48 48" className={className} fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
-        <linearGradient id="vmFront" x1="7" y1="5" x2="42" y2="44" gradientUnits="userSpaceOnUse"><stop stopColor="#c4b5fd"/><stop offset=".35" stopColor="#818cf8"/><stop offset=".7" stopColor="#a855f7"/><stop offset="1" stopColor="#f0abfc"/></linearGradient>
-        <linearGradient id="vmSide" x1="12" y1="12" x2="38" y2="44" gradientUnits="userSpaceOnUse"><stop stopColor="#4338ca"/><stop offset="1" stopColor="#86198f"/></linearGradient>
+        <linearGradient id="vmFront" x1="7" y1="5" x2="42" y2="44" gradientUnits="userSpaceOnUse"><stop stopColor="#b4adff"/><stop offset=".35" stopColor="#6d80fa"/><stop offset=".7" stopColor="#6f5cf0"/><stop offset="1" stopColor="#8ed3ff"/></linearGradient>
+        <linearGradient id="vmSide" x1="12" y1="12" x2="38" y2="44" gradientUnits="userSpaceOnUse"><stop stopColor="#2c40cf"/><stop offset="1" stopColor="#195fa6"/></linearGradient>
         <linearGradient id="vmShine" x1="15" y1="8" x2="32" y2="30" gradientUnits="userSpaceOnUse"><stop stopColor="#fff" stopOpacity=".95"/><stop offset="1" stopColor="#fff" stopOpacity="0"/></linearGradient>
         <filter id="vmShadow" x="-40%" y="-30%" width="180%" height="190%"><feDropShadow dx="0" dy="3" stdDeviation="2.5" floodColor="#000" floodOpacity=".35"/></filter>
       </defs>
       <path d="M6 10 L21 39 Q24 44 27 39 L42 10" stroke="url(#vmSide)" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" transform="translate(0 2)"/>
       <path d="M6 10 L21 39 Q24 44 27 39 L42 10" stroke="url(#vmFront)" strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" filter="url(#vmShadow)"/>
       <path d="M13 10 L24 29 L35 10" stroke="url(#vmShine)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      <circle cx="24" cy="30" r="4.5" fill="#0b1020" fillOpacity=".72" stroke="#fff" strokeOpacity=".35"/>
+      <circle cx="24" cy="30" r="4.5" fill="#0d1120" fillOpacity=".72" stroke="#fff" strokeOpacity=".35"/>
       <circle cx="24" cy="30" r="2.2" fill="#fff"/>
     </svg>
   );
@@ -280,7 +273,7 @@ function FormSelect({ label, children, ...props }: any) {
 function StatCard({ title, value, icon: Icon, trend, color, subtitle, onClick }: any) {
   const colors: any = { indigo: 'from-indigo-500 to-violet-500', emerald: 'from-emerald-500 to-green-500', amber: 'from-amber-400 to-orange-500', rose: 'from-rose-500 to-pink-500', blue: 'from-blue-500 to-cyan-500', purple: 'from-purple-500 to-pink-500' };
   return (
-    <div onClick={onClick} className={`group relative overflow-hidden rounded-2xl p-5 bg-white border border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_18px_40px_-32px_rgba(15,23,42,0.5)] hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-[0_24px_50px_-30px_rgba(79,70,229,0.45)] transition-all duration-300 ${onClick ? 'cursor-pointer' : ''}`}>
+    <div onClick={onClick} className={`group relative overflow-hidden rounded-2xl p-5 bg-white border border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_18px_40px_-32px_rgba(15,23,42,0.5)] hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-[0_24px_50px_-30px_rgba(44, 64, 207,0.45)] transition-all duration-300 ${onClick ? 'cursor-pointer' : ''}`}>
       <span className={`pointer-events-none absolute -right-8 -top-10 w-28 h-28 rounded-full blur-2xl opacity-0 group-hover:opacity-30 transition-opacity duration-500 ${colors[color] ? `bg-gradient-to-br ${colors[color]}` : 'bg-indigo-400'}`} aria-hidden="true" />
       <div className="relative flex items-start justify-between">
         <div className="space-y-1">
@@ -512,6 +505,17 @@ export default function App() {
     return () => { toastListeners = toastListeners.filter(h => h !== handler); };
   }, []);
 
+  // A currency chosen on a public tool page is carried into the workspace, so
+  // the visitor does not have to pick it twice.
+  useEffect(() => {
+    const onCurrency = (e: Event) => {
+      const code = (e as CustomEvent).detail;
+      if (isSupportedCurrency(code)) setBusiness((prev: any) => ({ ...prev, currency: code }));
+    };
+    window.addEventListener('velynk:currency', onCurrency);
+    return () => window.removeEventListener('velynk:currency', onCurrency);
+  }, []);
+
   const currency = business.currency || 'ZAR';
   // Currency-bound formatter: always formats using the user's current
   // (auto-detected or manually chosen) currency. Passed down to every
@@ -709,7 +713,7 @@ export default function App() {
                 <Menu className="w-5 h-5 text-slate-600" />
               </button>
               <button onClick={backToHero} className="flex items-center gap-2.5 group" title="Back to home">
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500 flex items-center justify-center shadow-[0_10px_26px_-12px_rgba(34,211,238,0.9)] group-hover:scale-105 group-active:scale-95 transition-transform">
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500 flex items-center justify-center shadow-[0_10px_26px_-12px_rgba(63, 143, 232,0.9)] group-hover:scale-105 group-active:scale-95 transition-transform">
                   <LogoMark className="w-5 h-5" />
                 </div>
                 <div className="text-left">
@@ -776,7 +780,7 @@ export default function App() {
                   </button>
                   <button
                     onClick={() => { setAuthInitialMode('signup'); setShowManualAuth(true); }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 via-indigo-500 to-violet-500 px-4 py-1.5 text-sm font-semibold text-white shadow-[0_10px_26px_-12px_rgba(34,211,238,0.9)] hover:shadow-lg hover:-translate-y-px transition-all"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 via-indigo-500 to-violet-500 px-4 py-1.5 text-sm font-semibold text-white shadow-[0_10px_26px_-12px_rgba(63, 143, 232,0.9)] hover:shadow-lg hover:-translate-y-px transition-all"
                   >
                     <UserPlus className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">Sign Up</span>
@@ -974,7 +978,7 @@ export default function App() {
           </button>
           <button
             onClick={() => setShowPalette(true)}
-            className="group relative w-12 h-12 rounded-2xl text-white shadow-[0_18px_40px_-16px_rgba(79,70,229,0.9)] hover:-translate-y-0.5 transition-all"
+            className="group relative w-12 h-12 rounded-2xl text-white shadow-[0_18px_40px_-16px_rgba(44, 64, 207,0.9)] hover:-translate-y-0.5 transition-all"
             title="Search & commands (⌘K)"
             aria-label="Open command palette"
           >
@@ -1034,7 +1038,7 @@ function DashboardSection({ business, clients, invoices, employees, projects, ex
             <span>{clients.length} clients</span>
             <span className="text-slate-300">·</span>
             <span className="inline-flex items-center gap-1 text-indigo-600 font-medium" title="Auto-detected from your location. Change in Settings > Business Profile.">
-              {(currencies.find((c: any) => c.code === currency) || currencies[0]).flag} {currency}
+              {getCurrency(currency).flag} {currency}
             </span>
           </p>
         </div>
@@ -1050,8 +1054,8 @@ function DashboardSection({ business, clients, invoices, employees, projects, ex
       </div>
 
       {tier === 'free' && showBillboard && (
-        <div className="relative overflow-hidden rounded-2xl p-5 sm:p-6 text-white animate-fadeIn bg-[linear-gradient(110deg,#0b1020_0%,#131a33_45%,#1b1240_100%)] ring-1 ring-white/10">
-          <div className="absolute inset-0 bg-[radial-gradient(600px_200px_at_10%_0%,rgba(34,211,238,0.22),transparent_60%),radial-gradient(500px_200px_at_90%_120%,rgba(232,121,249,0.20),transparent_60%)]" aria-hidden="true" />
+        <div className="relative overflow-hidden rounded-2xl p-5 sm:p-6 text-white animate-fadeIn bg-[linear-gradient(110deg,#0d1120_0%,#131a33_45%,#141a3d_100%)] ring-1 ring-white/10">
+          <div className="absolute inset-0 bg-[radial-gradient(600px_200px_at_10%_0%,rgba(63, 143, 232,0.22),transparent_60%),radial-gradient(500px_200px_at_90%_120%,rgba(86, 184, 252,0.20),transparent_60%)]" aria-hidden="true" />
           <div className="absolute inset-0 bg-[linear-gradient(rgba(148,163,184,0.07)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,0.07)_1px,transparent_1px)] bg-[size:38px_38px] [mask-image:radial-gradient(ellipse_at_left,black,transparent_75%)]" aria-hidden="true" />
           <button 
             onClick={dismissBillboard} 
@@ -1146,7 +1150,7 @@ function DashboardSection({ business, clients, invoices, employees, projects, ex
                 <div key={proj.id} className="p-3 rounded-xl bg-slate-50/80 border border-transparent hover:border-violet-200/70 hover:bg-white transition-all">
                   <div className="flex items-center justify-between mb-2"><p className="text-sm font-medium text-slate-900">{proj.name}</p><Badge status={proj.priority} size="xs" /></div>
                   <div className="flex items-center justify-between text-xs text-slate-400 mb-2"><span>Budget: {fmt(proj.budget)}</span><span>Spent: {fmt(proj.spent)}</span></div>
-                  <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-indigo-500 to-violet-500 shadow-[0_0_12px_rgba(99,102,241,0.55)] transition-all duration-700" style={{ width: `${progress}%` }} /></div>
+                  <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-indigo-500 to-violet-500 shadow-[0_0_12px_rgba(63, 87, 232,0.55)] transition-all duration-700" style={{ width: `${progress}%` }} /></div>
                 </div>
               );
             })}</div>
@@ -1390,7 +1394,7 @@ function InvoicesSection({ invoices, setInvoices, clients, setClients, business,
               business: { name: business?.businessName || 'Your Business', address: business?.address || '', email: business?.email || '', phone: business?.phone || '', taxId: business?.taxId || '' },
               client: { name: client?.name || 'Client', company: client?.company, address: client?.address || '', email: client?.email || '' },
               items: inv.items, notes: inv.notes, terms: inv.terms,
-              currencySymbol: (currencies.find(c => c.code === business?.currency) || currencies[0]).symbol,
+              currencySymbol: currencySymbol(business?.currency),
             });
             const printInv = () => { const w = window.open('', '_blank'); if(!w) return; w.document.write(html); w.document.close(); w.print(); };
             const downloadPDF = () => { const el = document.createElement('div'); el.innerHTML = html; document.body.appendChild(el); html2pdf().from(el).save(`Invoice-${inv.number}.pdf`).then(() => el.remove()); };
@@ -2327,15 +2331,15 @@ function ReportsSection({ invoices, expenses, employees, payrolls, projects, inv
               <AreaChart data={forecastData} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="forecastGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#6366f1" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#6366f1" stopOpacity={0.02} />
+                    <stop offset="5%" stopColor="#3f57e8" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="#3f57e8" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
                 <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} tickFormatter={(v: number) => fmt(v).replace(/\.00$/, '')} width={70} />
                 <Tooltip formatter={(value: number) => fmt(value)} contentStyle={{ borderRadius: 12, border: '1px solid #e2e8f0', fontSize: 12 }} />
                 <ReferenceLine x={forecastData.find((p: any) => p.isProjection)?.label} stroke="#cbd5e1" strokeDasharray="3 3" />
-                <Area type="monotone" dataKey="runningBalance" name="Cash position" stroke="#6366f1" strokeWidth={2} fill="url(#forecastGradient)" strokeDasharray={undefined} dot={false} />
+                <Area type="monotone" dataKey="runningBalance" name="Cash position" stroke="#3f57e8" strokeWidth={2} fill="url(#forecastGradient)" strokeDasharray={undefined} dot={false} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -2526,9 +2530,22 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                 <div className="sm:col-span-2"><FormInput label="Address" value={business.address} onChange={e => setBusiness({...business, address: e.target.value})} /></div>
                 <FormInput label="Tax ID / VAT" value={business.taxId} onChange={e => setBusiness({...business, taxId: e.target.value})} />
                 <FormSelect label="Currency" value={business.currency} onChange={e => { markCurrencyAsUserSet(); setBusiness({...business, currency: e.target.value}); }}>
-                  {currencies.map((c: any) => <option key={c.code} value={c.code}>{c.flag} {c.code} - {c.name}</option>)}
+                  {currencyOptions(business.currency).map((c) => <option key={c.code} value={c.code}>{c.flag} {c.code} - {c.name}</option>)}
                 </FormSelect>
               </div>
+              {/* Worked example so the choice is legible before it is saved: it is
+                  easy to pick a code and only later discover the yen shows no cents. */}
+              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-slate-200/70 bg-slate-50/80 px-4 py-3">
+                <span className="kicker text-[9px] text-slate-400">Preview</span>
+                <span className="text-[13px] text-slate-600">An invoice of R 1 234,50 renders as</span>
+                <span className="text-[13px] font-semibold text-slate-900 tabular-nums">{fmt(1234.5, business.currency)}</span>
+                <span className="text-[11.5px] text-slate-400">
+                  {getCurrency(business.currency).code} · {getCurrency(business.currency).decimals === 0 ? 'no decimal places' : 'two decimal places'}
+                </span>
+              </div>
+              <p className="mt-2 text-[11.5px] leading-relaxed text-slate-500">
+                Your currency changes how amounts are displayed and printed. Existing invoices keep the amount they were issued with - Velynk does not restate past figures at a new rate.
+              </p>
               <button onClick={async () => {
                 showToast('Business profile saved');
                 try {
@@ -2578,7 +2595,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
             <div className="space-y-4">
               {/* Hero pricing header */}
               <div className="relative overflow-hidden rounded-3xl p-6 sm:p-8 text-white bg-[linear-gradient(115deg,#05070f_0%,#0d1430_46%,#1a1038_100%)] ring-1 ring-white/10 shadow-xl">
-                <div className="absolute inset-0 bg-[radial-gradient(700px_240px_at_8%_-10%,rgba(34,211,238,0.24),transparent_62%),radial-gradient(560px_220px_at_92%_120%,rgba(232,121,249,0.22),transparent_62%)]" aria-hidden="true" />
+                <div className="absolute inset-0 bg-[radial-gradient(700px_240px_at_8%_-10%,rgba(63, 143, 232,0.24),transparent_62%),radial-gradient(560px_220px_at_92%_120%,rgba(86, 184, 252,0.22),transparent_62%)]" aria-hidden="true" />
                 <div className="absolute inset-0 bg-[linear-gradient(rgba(148,163,184,0.08)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,0.08)_1px,transparent_1px)] bg-[size:42px_42px] [mask-image:radial-gradient(ellipse_at_left,black,transparent_72%)]" aria-hidden="true" />
                 <div className="relative">
                   <span className="inline-block px-3 py-1 rounded-full bg-white/10 border border-white/20 kicker text-[9px] text-white/90">Pricing</span>
@@ -2602,13 +2619,13 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                   return (
                     <div key={tKey} className={`relative rounded-3xl p-6 border-2 flex flex-col ${
                       isFeatured
-                        ? 'border-indigo-400/70 bg-gradient-to-b from-indigo-50/90 via-white to-white shadow-[0_30px_70px_-40px_rgba(79,70,229,0.85)] scale-[1.02]'
+                        ? 'border-indigo-400/70 bg-gradient-to-b from-indigo-50/90 via-white to-white shadow-[0_30px_70px_-40px_rgba(44, 64, 207,0.85)] scale-[1.02]'
                         : isPro
-                        ? 'border-white/10 bg-[linear-gradient(160deg,#0b1020,#0a0e1a)] text-white shadow-[0_30px_70px_-45px_rgba(0,0,0,0.9)]'
+                        ? 'border-white/10 bg-[linear-gradient(160deg,#0d1120,#0c0f19)] text-white shadow-[0_30px_70px_-45px_rgba(0,0,0,0.9)]'
                         : 'border-slate-200 bg-white'
                     }`}>
                       {isFeatured && (
-                        <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-cyan-400 via-indigo-400 to-violet-400 text-[#05070d] kicker text-[9px] px-4 py-1 rounded-full shadow-[0_10px_26px_-12px_rgba(34,211,238,0.9)]">
+                        <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-cyan-400 via-indigo-400 to-violet-400 text-[#080a12] kicker text-[9px] px-4 py-1 rounded-full shadow-[0_10px_26px_-12px_rgba(63, 143, 232,0.9)]">
                           ★ Most Popular
                         </span>
                       )}

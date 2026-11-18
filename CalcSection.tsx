@@ -29,8 +29,10 @@ const PLAN_LABELS: Record<string, string> = {
   enterprise: 'Enterprise',
 };
 
-const zar = (n: number) =>
-  `R ${round2(n).toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+// The in-app suite formats in the workspace currency, not a hardcoded Rand.
+// `money` is created per render so a currency change in Settings is reflected
+// immediately, without a reload.
+import { formatMoney, currencySymbol, readStoredCurrency } from './currencies';
 
 type ToolKey = 'vat' | 'rate' | 'paye' | 'breakeven' | 'loan' | 'runway' | 'capacity' | 'risk';
 
@@ -79,7 +81,7 @@ function Out({ label, value, strong }: { label: string; value: string; strong?: 
 
 export default function CalcSection({
   tier,
-  currencyCode = 'ZAR',
+  currencyCode,
   revenue,
   expenses,
   employeeCount,
@@ -93,6 +95,13 @@ export default function CalcSection({
   onUpgrade: () => void;
 }) {
   const [active, setActive] = useState<ToolKey>('vat');
+
+  // Bound to the user's currency so every figure in the suite agrees with the
+  // invoices it was pre-filled from. Falls back to the visitor's stored choice,
+  // then the registry default, if no currency prop was passed.
+  const activeCurrency = currencyCode || readStoredCurrency();
+  const money = (n: number) => formatMoney(n, activeCurrency);
+  const symbol = currencySymbol(activeCurrency);
 
   // Header context: how much of the suite this plan opens up.
   const available = TOOLS.filter((t) => !t.cap || hasCapability(tier, t.cap)).length;
@@ -187,9 +196,9 @@ export default function CalcSection({
               </div>
             </div>
             <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
-              <Out label="Net" value={zar(r.net)} />
-              <Out label={`VAT ${r.rate}%`} value={zar(r.vat)} />
-              <Out label="Gross" value={zar(r.gross)} strong />
+              <Out label="Net" value={money(r.net)} />
+              <Out label={`VAT ${r.rate}%`} value={money(r.vat)} />
+              <Out label="Gross" value={money(r.gross)} strong />
             </div>
           </div>
         );
@@ -209,9 +218,9 @@ export default function CalcSection({
             </div>
             <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
               <Out label="Billable hours / year" value={r.billableHoursPerYear.toLocaleString('en-ZA')} />
-              <Out label="Required revenue" value={zar(r.requiredRevenue)} />
-              <Out label="Day rate" value={zar(r.dayRate)} />
-              <Out label="Hourly rate" value={zar(r.hourlyRate)} strong />
+              <Out label="Required revenue" value={money(r.requiredRevenue)} />
+              <Out label="Day rate" value={money(r.dayRate)} />
+              <Out label="Hourly rate" value={money(r.hourlyRate)} strong />
             </div>
           </div>
         );
@@ -227,10 +236,10 @@ export default function CalcSection({
               </p>
             </div>
             <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
-              <Out label="PAYE" value={zar(r.paye.monthlyTax)} />
-              <Out label="UIF (employee)" value={zar(r.uifEmployee)} />
-              <Out label="Net pay" value={zar(r.monthlyNet)} />
-              <Out label="Cost to employer" value={zar(r.monthlyCostToEmployer)} strong />
+              <Out label="PAYE" value={money(r.paye.monthlyTax)} />
+              <Out label="UIF (employee)" value={money(r.uifEmployee)} />
+              <Out label="Net pay" value={money(r.monthlyNet)} />
+              <Out label="Cost to employer" value={money(r.monthlyCostToEmployer)} strong />
             </div>
           </div>
         );
@@ -246,10 +255,10 @@ export default function CalcSection({
               <Field label="Variable cost / unit" prefix="R" value={unitVarCost} onChange={setUnitVarCost} />
             </div>
             <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
-              <Out label="Contribution / unit" value={zar(r.contributionPerUnit)} />
+              <Out label="Contribution / unit" value={money(r.contributionPerUnit)} />
               <Out label="Margin" value={`${r.contributionMarginPct}%`} />
               <Out label="Break-even units" value={impossible ? 'Never' : r.breakEvenUnits.toLocaleString('en-ZA')} />
-              <Out label="Break-even revenue" value={impossible ? '-' : zar(r.breakEvenRevenue)} strong />
+              <Out label="Break-even revenue" value={impossible ? '-' : money(r.breakEvenRevenue)} strong />
             </div>
           </div>
         );
@@ -264,9 +273,9 @@ export default function CalcSection({
               <Field label="Term" suffix="months" value={loanMonths} onChange={setLoanMonths} />
             </div>
             <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
-              <Out label="Monthly repayment" value={zar(r.monthlyPayment)} />
-              <Out label="Total repaid" value={zar(r.totalPaid)} />
-              <Out label="Total interest" value={zar(r.totalInterest)} strong />
+              <Out label="Monthly repayment" value={money(r.monthlyPayment)} />
+              <Out label="Total repaid" value={money(r.totalPaid)} />
+              <Out label="Total interest" value={money(r.totalInterest)} strong />
             </div>
           </div>
         );
@@ -281,7 +290,7 @@ export default function CalcSection({
               <Field label="Monthly costs" prefix="R" value={monthlyOut} onChange={() => {}} hint="From your expense records" />
             </div>
             <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
-              <Out label="Net monthly burn" value={zar(Math.abs(r.monthlyBurn))} />
+              <Out label="Net monthly burn" value={money(Math.abs(r.monthlyBurn))} />
               <Out label="Runway" value={r.isProfitable ? 'Cash positive' : `${r.runwayMonths} months`} strong />
               <p className="text-[10.5px] text-slate-400 mt-2">
                 Plan against 60-70% of this figure: one late-paying client can shorten it sharply.
@@ -307,8 +316,8 @@ export default function CalcSection({
             </div>
             <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
               <Out label="Billable hours / year" value={r.totalBillableHours.toLocaleString('en-ZA')} />
-              <Out label="Monthly capacity" value={zar(r.monthlyRevenueCapacity)} />
-              <Out label="Annual capacity" value={zar(r.annualRevenueCapacity)} strong />
+              <Out label="Monthly capacity" value={money(r.monthlyRevenueCapacity)} />
+              <Out label="Annual capacity" value={money(r.annualRevenueCapacity)} strong />
             </div>
           </div>
         );

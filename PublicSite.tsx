@@ -45,8 +45,8 @@ export function SiteHeader({ path, onNavigate, onOpenApp, onSignIn }: Omit<SiteS
     <header className={`sticky top-0 z-40 transition-all ${scrolled ? 'bg-white/85 backdrop-blur-xl border-b border-slate-200/70 shadow-[0_10px_30px_-28px_rgba(15,23,42,0.5)]' : 'bg-white/60 backdrop-blur-sm border-b border-transparent'}`}>
       <div className="mx-auto max-w-6xl px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
         <button onClick={() => onNavigate('/')} className="flex items-center gap-2.5 group" aria-label="Velynk home">
-          <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500 shadow-[0_8px_20px_-8px_rgba(34,211,238,0.8)] group-hover:scale-105 transition-transform">
-            <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="#05060c" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+          <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500 shadow-[0_8px_20px_-8px_rgba(63, 143, 232,0.8)] group-hover:scale-105 transition-transform">
+            <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="#080a12" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
               <path d="M4 5l7 14 7-14" />
             </svg>
           </span>
@@ -75,7 +75,7 @@ export function SiteHeader({ path, onNavigate, onOpenApp, onSignIn }: Omit<SiteS
           </button>
           <button
             onClick={onOpenApp}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-[13px] font-semibold text-white shadow-[0_12px_28px_-14px_rgba(79,70,229,0.9)] hover:-translate-y-px transition-all"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-[13px] font-semibold text-white shadow-[0_12px_28px_-14px_rgba(44, 64, 207,0.9)] hover:-translate-y-px transition-all"
           >
             Open app <ArrowRight className="w-3.5 h-3.5" />
           </button>
@@ -136,7 +136,7 @@ export function SiteFooter({ onNavigate }: { onNavigate: (path: string) => void 
           <div className="col-span-2 sm:col-span-3 lg:col-span-1">
             <div className="flex items-center gap-2.5">
               <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500">
-                <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="#05060c" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="#080a12" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M4 5l7 14 7-14" />
                 </svg>
               </span>
@@ -209,14 +209,14 @@ export function PricingPage({ onNavigate, onOpenApp }: { onNavigate: (p: string)
               key={tier}
               className={`relative flex flex-col rounded-2xl p-5 ${
                 featured
-                  ? 'border-2 border-indigo-400/70 bg-gradient-to-b from-indigo-50/70 via-white to-white shadow-[0_30px_70px_-45px_rgba(79,70,229,0.9)]'
+                  ? 'border-2 border-indigo-400/70 bg-gradient-to-b from-indigo-50/70 via-white to-white shadow-[0_30px_70px_-45px_rgba(44, 64, 207,0.9)]'
                   : isEnterprise
-                  ? 'border border-slate-800 bg-[linear-gradient(160deg,#0b1020,#0a0e1a)] text-white shadow-[0_30px_70px_-50px_rgba(0,0,0,0.9)]'
+                  ? 'border border-slate-800 bg-[linear-gradient(160deg,#0d1120,#0c0f19)] text-white shadow-[0_30px_70px_-50px_rgba(0,0,0,0.9)]'
                   : 'border border-slate-200 bg-white'
               }`}
             >
               {featured && (
-                <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-cyan-400 via-indigo-400 to-violet-400 px-3 py-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#05070d]">
+                <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-cyan-400 via-indigo-400 to-violet-400 px-3 py-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#080a12]">
                   Most popular
                 </span>
               )}
@@ -247,7 +247,7 @@ export function PricingPage({ onNavigate, onOpenApp }: { onNavigate: (p: string)
                 onClick={onOpenApp}
                 className={`mt-4 w-full rounded-xl py-2.5 text-[13px] font-semibold transition-all ${
                   featured
-                    ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-[0_14px_30px_-16px_rgba(79,70,229,0.9)] hover:-translate-y-px'
+                    ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-[0_14px_30px_-16px_rgba(44, 64, 207,0.9)] hover:-translate-y-px'
                     : isEnterprise
                     ? 'bg-white text-slate-900 hover:bg-slate-100'
                     : 'border border-slate-300 text-slate-800 hover:bg-slate-50'
