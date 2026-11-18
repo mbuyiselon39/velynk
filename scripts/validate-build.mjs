@@ -57,6 +57,9 @@ const required = [
   // Currency registry and its tests
   "currencies.ts",
   "tests/currencies.test.ts",
+  // Receivables engine (statements, ageing, VAT201, reminders, WhatsApp)
+  "receivables.ts",
+  "tests/receivables.test.ts",
   // Infrastructure
   "_redirects",
   "_headers",
@@ -74,13 +77,50 @@ for (const file of required) {
 // fine; the em dash is deliberately excluded from the product's copy.
 // ---------------------------------------------------------------------
 const emDash = "\u2014";
-const sourceFiles = ["index.html", "plans.ts", "routes.ts", "finance.ts", "currencies.ts", "App.tsx", "LandingPage.tsx", "PublicSite.tsx", "ToolsPages.tsx", "CalcSection.tsx"];
+const sourceFiles = ["index.html", "plans.ts", "routes.ts", "finance.ts", "currencies.ts", "receivables.ts", "App.tsx", "LandingPage.tsx", "PublicSite.tsx", "ToolsPages.tsx", "CalcSection.tsx"];
 for (const file of sourceFiles) {
   const full = resolve(root, file);
   if (!existsSync(full)) continue;
   const contents = readFileSync(full, "utf8");
   if (contents.includes(emDash)) {
     fail(`"${file}" contains an em dash. Use a plain hyphen instead.`);
+  }
+}
+
+// ---------------------------------------------------------------------
+// Pricing gate: the price a customer is shown must be the price the plan
+// model charges. Repricing touches seven files, so it is checked rather
+// than trusted - a stale "R79" in marketing copy is a refund.
+// ---------------------------------------------------------------------
+const planSource = readFileSync(resolve(root, "plans.ts"), "utf8");
+const tierPrice = (tier) => {
+  const match = new RegExp(`const ${tier}: PlanLimits = \\{[\\s\\S]*?priceZAR: (\\d+)`).exec(planSource);
+  return match ? Number(match[1]) : null;
+};
+const prices = {
+  growth: tierPrice("GROWTH"),
+  pro: tierPrice("PRO"),
+  enterprise: tierPrice("ENTERPRISE"),
+};
+for (const [tier, value] of Object.entries(prices)) {
+  if (value === null) fail(`plans.ts does not declare a priceZAR for ${tier}.`);
+}
+const charged = readFileSync(resolve(root, "functions/api/paystack-initialize.ts"), "utf8");
+const centsFor = (key) => {
+  const match = new RegExp(`${key}: \\{ amount: (\\d+)`).exec(charged);
+  return match ? Number(match[1]) : null;
+};
+for (const [tier, value] of Object.entries(prices)) {
+  const expected = value * 100;
+  const actual = centsFor(tier);
+  if (actual !== expected) {
+    fail(`paystack-initialize.ts charges ${actual} cents for ${tier} but plans.ts publishes R${value} (${expected} cents).`);
+  }
+}
+const published = readFileSync(resolve(root, "index.html"), "utf8");
+for (const [tier, value] of Object.entries(prices)) {
+  if (!published.includes(`"price": "${value}"`)) {
+    fail(`index.html structured data does not publish the ${tier} price of R${value}.`);
   }
 }
 
@@ -92,7 +132,18 @@ for (const file of sourceFiles) {
 // they carry meaning and are allowed to stay.
 // ---------------------------------------------------------------------
 const retiredHues = ["#22d3ee", "#8b5cf6", "#6366f1", "#e879f9", "#f0abfc", "#a855f7"];
-const paletteFiles = ["index.css", "App.tsx", "LandingPage.tsx", "PublicSite.tsx", "ToolsPages.tsx", "AuthScreen.tsx", "CalcSection.tsx", "CommandPalette.tsx"];
+// The same hues written as rgb()/rgba() triples. The hex list alone missed a
+// retired violet that survived as rgba(168, 85, 247, ...) in a hand-written
+// dark-mode rule, so both spellings are checked.
+const retiredTriples = [
+  "34, 211, 238", "34,211,238",
+  "139, 92, 246", "139,92,246",
+  "99, 102, 241", "99,102,241",
+  "232, 121, 249", "232,121,249",
+  "240, 171, 252", "240,171,252",
+  "168, 85, 247", "168,85,247",
+];
+const paletteFiles = ["index.css", "App.tsx", "LandingPage.tsx", "PublicSite.tsx", "ToolsPages.tsx", "AuthScreen.tsx", "CalcSection.tsx", "CommandPalette.tsx", "ReceivablesSection.tsx"];
 for (const file of paletteFiles) {
   const full = resolve(root, file);
   if (!existsSync(full)) continue;
@@ -100,6 +151,11 @@ for (const file of paletteFiles) {
   for (const hue of retiredHues) {
     if (contents.includes(hue)) {
       fail(`"${file}" still contains the retired palette colour ${hue}.`);
+    }
+  }
+  for (const triple of retiredTriples) {
+    if (contents.includes(triple)) {
+      fail(`"${file}" still contains the retired palette triple rgb(${triple}).`);
     }
   }
 }

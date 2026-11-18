@@ -3,6 +3,7 @@ import {
   ArrowRight, ArrowUpRight, Sparkles, Zap, ShieldCheck, FileText, Camera,
   TrendingUp, Wallet, Package, Users, Check, ChevronRight, Activity, Cpu,
   Gauge, Layers, Rocket, Lock, Globe, Star, Terminal, Menu, X,
+  MessageCircle, FileSpreadsheet, Landmark,
 } from 'lucide-react';
 import { PLANS, PLAN_ORDER } from './plans';
 
@@ -11,7 +12,8 @@ import { PLANS, PLAN_ORDER } from './plans';
    ---------------------------------------------------------------------
    A single dark, high-density "operating system" landing page.
    Design intent:
-   - Deep-space canvas + cyan→violet signal colour = futuristic, calm.
+   - Deep-space canvas + cobalt signal colour, on an instrument grid, so the
+     page reads as a console rather than as a brochure.
    - Show the product, don't describe it: a live command-deck mock sits
      inside the hero instead of a static tagline billboard.
    - Motion is scroll-triggered and restrained (reveal / spotlight /
@@ -207,8 +209,8 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
             onClick={(e) => { e.preventDefault(); scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' }); }}
             className="flex items-center gap-2.5 group"
           >
-            <span className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500 shadow-[0_10px_30px_-10px_rgba(63, 143, 232,0.8)]">
-              <span className="absolute inset-0 rounded-xl blur-md bg-gradient-to-br from-cyan-400 to-fuchsia-500 opacity-50 group-hover:opacity-80 transition-opacity" />
+            <span className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-300 via-indigo-400 to-indigo-600 shadow-[0_10px_30px_-10px_rgba(63, 143, 232,0.8)]">
+              <span className="absolute inset-0 rounded-xl blur-md bg-gradient-to-br from-cyan-300 to-indigo-500 opacity-50 group-hover:opacity-80 transition-opacity" />
               <svg viewBox="0 0 24 24" className="relative w-5 h-5" fill="none" stroke="#080a12" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M4 5l7 14 7-14" />
               </svg>
@@ -263,6 +265,7 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
         <div className="absolute inset-0 vl-grid" aria-hidden="true" />
         <div className="vl-floor" aria-hidden="true" />
         <div className="vl-scan" aria-hidden="true" />
+        <div className="vl-sweep" aria-hidden="true" />
         <div className="vl-noise" aria-hidden="true" />
 
         {/* orbits */}
@@ -282,19 +285,20 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
               </div>
 
               <h1 className="vl-display mt-6 text-white text-[clamp(2.6rem,7vw,4.5rem)]">
-                Your entire
+                Invoice it.
                 <br />
-                business,
+                Send it on
                 <br />
-                <span className="vl-signal-text">one console.</span>
+                <span className="vl-signal-text">WhatsApp.</span>
               </h1>
 
               <LiveReadout />
 
               <p className="mt-5 text-[15px] sm:text-base leading-relaxed text-white/55 max-w-lg">
-                Velynk replaces the spreadsheet stack with a single command deck -
-                invoicing, cash-flow forecasting, payroll, time, projects and
-                inventory, wired together and aware of each other.
+                One console for the whole business: invoices your clients actually
+                open, reminders that chase for you, statements and the VAT201
+                already worked out - plus payroll, time, projects and inventory
+                reading from the same ledger.
               </p>
 
               <div className="mt-8 flex flex-col sm:flex-row gap-3">
@@ -318,8 +322,8 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
               {/* inline proof */}
               <div className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-3">
                 {[
-                  { k: '10', v: 'invoice templates' },
-                  { k: '14', v: 'currencies' },
+                  { k: '34', v: 'currencies' },
+                  { k: '11', v: 'free calculators' },
                   { k: '6mo', v: 'cash forecast' },
                 ].map((s) => (
                   <div key={s.v} className="flex items-baseline gap-2">
@@ -340,7 +344,7 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
 
             {/* ---- command deck mock ---- */}
             <div className="relative">
-              <div className="absolute -inset-6 bg-gradient-to-tr from-cyan-500/20 via-indigo-500/15 to-fuchsia-500/20 blur-3xl rounded-[40px] pointer-events-none" aria-hidden="true" />
+              <div className="absolute -inset-6 bg-gradient-to-tr from-cyan-500/22 via-indigo-500/18 to-violet-500/22 blur-3xl rounded-[40px] pointer-events-none" aria-hidden="true" />
 
               <div className="relative vl-glass vl-hud p-3 sm:p-4 vl-float" style={{ animationDuration: '9s' }}>
                 {/* window chrome */}
@@ -439,13 +443,37 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
         </div>
       </section>
 
+      {/* ================= TELEMETRY ================= */}
+      {/* Six real readouts from the product, set as instrument output. Every
+          figure here is something the app actually computes: the reminder
+          curve, the ageing buckets, the VAT201 fields, the currency count. */}
+      <section className="vl-telemetry" aria-label="Platform telemetry">
+        {[
+          { label: 'reminder step', value: '6', unit: 'per invoice', hint: '-3d .. +30d' },
+          { label: 'ageing buckets', value: '05', unit: 'bands', hint: 'current .. 90+' },
+          { label: 'vat201 fields', value: '07', unit: 'mapped', hint: 'field 19 net' },
+          { label: 'currencies', value: '34', unit: 'registry', hint: 'ZAR default' },
+          { label: 'whatsapp', value: 'R0', unit: 'per send', hint: 'no credits' },
+          { label: 'invoice no.', value: '0001', unit: 'gapless', hint: 'SARS s20' },
+        ].map((item) => (
+          <div key={item.label} className="px-4 sm:px-5 py-3.5">
+            <p className="kicker text-[8.5px] text-white/30">{item.label}</p>
+            <p className="mt-1 flex items-baseline gap-1.5">
+              <span className="vl-num text-[15px] text-white leading-none">{item.value}</span>
+              <span className="text-[9.5px] text-white/35">{item.unit}</span>
+            </p>
+            <p className="kicker text-[8px] text-cyan-300/45 mt-1">{item.hint}</p>
+          </div>
+        ))}
+      </section>
+
       {/* ================= MODULE TICKER ================= */}
       <section className="relative border-y border-white/8 bg-[#06070e]/80 overflow-hidden">
         <div className="vl-fade-x py-3.5">
           <div className="vl-ticker items-center">
             {[0, 1].map((dup) => (
               <div key={dup} className="flex gap-10 items-center pr-10" aria-hidden={dup === 1}>
-                {['Invoicing', 'Estimates', 'Recurring billing', 'Reminders', 'Payroll', 'GPS attendance', 'Projects & tasks', 'Expenses', 'Receipt AI', 'Inventory', 'P&L reports', 'Cash forecast', 'Multi-currency', 'Cloud sync'].map((m) => (
+                {['Invoicing', 'WhatsApp delivery', 'Client statements', 'Ageing 30/60/90', 'Recurring billing', 'Reminder schedule', 'Late fees', 'VAT201 worksheet', 'SARS calendar', 'Credit notes', 'Estimates', 'Payroll', 'GPS attendance', 'Projects & tasks', 'Expenses', 'Receipt AI', 'Inventory', 'P&L reports', 'Cash forecast', '34 currencies', 'Cloud sync'].map((m) => (
                   <span key={m + dup} className="flex items-center gap-2.5 kicker text-[10px] text-white/32 whitespace-nowrap">
                     <span className="w-1 h-1 rounded-full bg-cyan-300/60" />
                     {m}
@@ -514,9 +542,48 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
               <div className="mt-4 h-16"><HeroSparkline id="b" /></div>
             </article>
 
+            {/* feature: collections (wide) */}
+            <article
+              onMouseMove={spotlightFromEvent}
+              className="vl-reveal vl-glass vl-glass-hover vl-spotlight md:col-span-6 p-6 sm:p-7 overflow-hidden"
+            >
+              <div className="flex flex-col lg:flex-row lg:items-center gap-6">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-400/90 to-teal-500/90 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                      <MessageCircle className="w-5 h-5 text-[#080a12]" />
+                    </div>
+                    <span className="kicker text-[9px] text-emerald-300/70 border border-emerald-300/20 rounded-full px-2.5 py-1">
+                      New · Collections
+                    </span>
+                  </div>
+                  <h3 className="vl-display text-white text-xl mt-5">Built to close the gap between sent and paid.</h3>
+                  <p className="text-[13.5px] text-white/50 mt-2 leading-relaxed max-w-lg">
+                    Send the invoice as a WhatsApp message from your own number, then let a six-step
+                    reminder curve chase it. Statements carry the balance forward, ageing sorts what
+                    is late into 30/60/90 bands, and the VAT201 arrives with the SARS field numbers
+                    already filled in.
+                  </p>
+                </div>
+                <div className="lg:w-[280px] flex-shrink-0 rounded-xl bg-[#070a12]/80 border border-white/8 p-3.5 space-y-2">
+                  {[
+                    { k: 'WhatsApp', v: 'R0 / send' },
+                    { k: 'Reminders', v: '6 per invoice' },
+                    { k: 'Ageing', v: '5 buckets' },
+                    { k: 'Late fee', v: 'cap 10%' },
+                  ].map((row) => (
+                    <div key={row.k} className="flex items-center justify-between gap-3">
+                      <span className="kicker text-[8.5px] text-white/35">{row.k}</span>
+                      <span className="vl-num text-[11px] text-cyan-200/80">{row.v}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </article>
+
             {/* three small */}
             {[
-              { icon: Wallet, title: 'Payroll & time', desc: 'GPS-verified attendance flows straight into payslips.', grad: 'from-violet-400/90 to-fuchsia-500/90' },
+              { icon: Wallet, title: 'Payroll & time', desc: 'GPS-verified attendance flows straight into payslips.', grad: 'from-indigo-400/90 to-violet-500/90' },
               { icon: Camera, title: 'Receipt AI', desc: 'Snap a photo, get a coded expense in seconds.', grad: 'from-amber-300/90 to-orange-500/90' },
               { icon: Package, title: 'Inventory', desc: 'Low-stock alerts before you lose the sale.', grad: 'from-sky-400/90 to-blue-500/90' },
             ].map((f) => (
@@ -560,23 +627,27 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 vl-reveal">
             <div>
               <p className="vl-eyebrow">Every module included</p>
-              <h2 className="vl-display text-white text-[clamp(1.8rem,3.8vw,2.6rem)] mt-3">One subscription. Ten surfaces.</h2>
+              <h2 className="vl-display text-white text-[clamp(1.8rem,3.8vw,2.6rem)] mt-3">One subscription. Fourteen surfaces.</h2>
             </div>
-            <p className="text-[13px] text-white/40 max-w-xs">No bolt-ons, no per-seat surprises. Pick a plan and the whole deck unlocks.</p>
+            <p className="text-[13px] text-white/40 max-w-xs">No bolt-ons and no per-seat surprises. WhatsApp delivery and the SARS deadline calendar are on every plan, including the free one.</p>
           </div>
 
           <div className="mt-10 grid grid-cols-2 lg:grid-cols-5 gap-px bg-white/8 rounded-2xl overflow-hidden border border-white/8 vl-reveal">
             {[
               { icon: FileText, name: 'Invoicing' },
               { icon: Layers, name: 'Estimates' },
+              { icon: MessageCircle, name: 'WhatsApp' },
+              { icon: FileSpreadsheet, name: 'Statements' },
+              { icon: Landmark, name: 'VAT201' },
               { icon: Wallet, name: 'Payroll' },
               { icon: Users, name: 'Clients' },
-              { icon: Globe, name: 'Multi-currency' },
+              { icon: Globe, name: '34 currencies' },
               { icon: Cpu, name: 'AI drafting' },
               { icon: Camera, name: 'Receipt capture' },
               { icon: Activity, name: 'Time & GPS' },
               { icon: Package, name: 'Inventory' },
               { icon: Gauge, name: 'Forecasting' },
+              { icon: ShieldCheck, name: 'Audit & SSO' },
             ].map((m) => (
               <div key={m.name} className="group bg-[#090b14] hover:bg-[#0b0f1a] transition-colors px-4 py-6 flex flex-col items-center justify-center gap-2.5 text-center">
                 <m.icon className="w-5 h-5 text-white/35 group-hover:text-cyan-300 transition-colors" />
@@ -714,7 +785,7 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
                   style={{ transitionDelay: `${i * 60}ms` }}
                 >
                   {featured && (
-                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 kicker text-[9px] text-[#080a12] bg-gradient-to-r from-cyan-300 to-fuchsia-300 px-3 py-1 rounded-full font-semibold">
+                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 kicker text-[9px] text-[#080a12] bg-gradient-to-r from-cyan-300 via-indigo-300 to-violet-300 px-3 py-1 rounded-full font-semibold">
                       Most chosen
                     </span>
                   )}
@@ -795,7 +866,7 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
         <div className="max-w-7xl mx-auto px-5 sm:px-8 py-10">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="flex items-center gap-2.5">
-              <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500">
+              <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-300 via-indigo-400 to-indigo-600">
                 <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="#080a12" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M4 5l7 14 7-14" />
                 </svg>

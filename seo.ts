@@ -69,9 +69,9 @@ function structuredDataFor(route: RouteMeta): Record<string, unknown> {
         operatingSystem: 'Web, iOS, Android (PWA)',
         offers: [
           { '@type': 'Offer', name: 'Starter Pack', price: '0', priceCurrency: 'ZAR' },
-          { '@type': 'Offer', name: 'Starter', price: '79', priceCurrency: 'ZAR' },
-          { '@type': 'Offer', name: 'Pro', price: '149', priceCurrency: 'ZAR' },
-          { '@type': 'Offer', name: 'Enterprise', price: '299', priceCurrency: 'ZAR' },
+          { '@type': 'Offer', name: 'Starter', price: '99', priceCurrency: 'ZAR' },
+          { '@type': 'Offer', name: 'Pro', price: '249', priceCurrency: 'ZAR' },
+          { '@type': 'Offer', name: 'Enterprise', price: '499', priceCurrency: 'ZAR' },
         ],
         publisher: { '@type': 'Organization', name: 'Vertex Stream Group', url: 'https://vertexsg.co.za/' },
       };

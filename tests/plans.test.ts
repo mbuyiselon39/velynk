@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict';
 import {
   PLANS, PLAN_ORDER, PAID_TIERS, FEATURED_TIER, UNSOLD_CAPABILITIES, planLabel,
-  formatZAR, withinLimit, hasCapability, getPlan,
+  formatZAR, withinLimit, hasCapability, getPlan, FEATURE_MATRIX,
   type SubscriptionTier, type PlanCapabilities,
 } from '../plans.ts';
 
@@ -53,20 +53,20 @@ test('Starter Pack is free', () => {
   assert.equal(PLANS.free.name, 'Starter Pack');
 });
 
-test('Starter is R79 per month for SMEs', () => {
-  assert.equal(PLANS.growth.priceZAR, 79);
+test('Starter is R99 per month for SMEs', () => {
+  assert.equal(PLANS.growth.priceZAR, 99);
   assert.equal(PLANS.growth.name, 'Starter');
   assert.equal(PLANS.growth.segment, 'SMEs');
 });
 
-test('Pro is R149 per month for SMEs', () => {
-  assert.equal(PLANS.pro.priceZAR, 149);
+test('Pro is R249 per month for SMEs', () => {
+  assert.equal(PLANS.pro.priceZAR, 249);
   assert.equal(PLANS.pro.name, 'Pro');
   assert.equal(PLANS.pro.segment, 'SMEs');
 });
 
-test('Enterprise is R299 per month', () => {
-  assert.equal(PLANS.enterprise.priceZAR, 299);
+test('Enterprise is R499 per month', () => {
+  assert.equal(PLANS.enterprise.priceZAR, 499);
   assert.equal(PLANS.enterprise.name, 'Enterprise');
 });
 
@@ -89,9 +89,9 @@ test('the featured tier is a paid SME tier', () => {
 
 test('formatZAR renders each price as a customer-facing label', () => {
   assert.equal(formatZAR(0), 'Free');
-  assert.equal(formatZAR(79), 'ZAR 79');
-  assert.equal(formatZAR(149), 'ZAR 149');
-  assert.equal(formatZAR(299), 'ZAR 299');
+  assert.equal(formatZAR(99), 'ZAR 99');
+  assert.equal(formatZAR(249), 'ZAR 249');
+  assert.equal(formatZAR(499), 'ZAR 499');
 });
 
 test('planLabel combines the plan name with its segment', () => {
@@ -251,6 +251,71 @@ test('no tier advertises a capability the app cannot deliver', () => {
   for (const tier of PLAN_ORDER) {
     assert.equal(PLANS[tier].capabilities.quickBooksExport, false, `${tier} must not sell QuickBooks export`);
     assert.equal(PLANS[tier].capabilities.apiAccess, false, `${tier} must not sell API access`);
+  }
+});
+
+// ---------------------------------------------------------------------
+// Collections capabilities (added after the 41-site market review)
+// ---------------------------------------------------------------------
+test('WhatsApp delivery is offered on every tier, including free', () => {
+  for (const tier of PLAN_ORDER) {
+    assert.equal(PLANS[tier].capabilities.whatsappDelivery, true, `${tier} should allow WhatsApp`);
+  }
+});
+
+test('the collections suite is a paid capability, not a free one', () => {
+  const collections: (keyof typeof PLANS.free.capabilities)[] = [
+    'clientStatements', 'ageingReports', 'vat201Worksheet', 'creditNotes', 'lateFees',
+  ];
+  for (const cap of collections) {
+    assert.equal(PLANS.free.capabilities[cap], false, `free must not sell ${cap}`);
+    for (const tier of ['growth', 'pro', 'enterprise'] as const) {
+      assert.equal(PLANS[tier].capabilities[cap], true, `${tier} should include ${cap}`);
+    }
+  }
+});
+
+test('the SARS deadline calendar is viewable on every tier', () => {
+  for (const tier of PLAN_ORDER) {
+    assert.equal(PLANS[tier].capabilities.taxCalendar, true, `${tier} should show the tax calendar`);
+  }
+});
+
+test('AI actions are metered per tier and never unlimited below Enterprise', () => {
+  assert.equal(PLANS.free.maxAiActionsPerMonth, 0);
+  assert.equal(PLANS.growth.maxAiActionsPerMonth, 100);
+  assert.equal(PLANS.pro.maxAiActionsPerMonth, 300);
+  assert.equal(PLANS.enterprise.maxAiActionsPerMonth, null);
+  assert.ok(PLANS.growth.maxAiActionsPerMonth! < PLANS.pro.maxAiActionsPerMonth!);
+});
+
+test('a tier that sells AI actions is the only one that can use them', () => {
+  for (const tier of PLAN_ORDER) {
+    const allowance = PLANS[tier].maxAiActionsPerMonth;
+    const canUse = PLANS[tier].capabilities.aiActions;
+    assert.equal(canUse, allowance === 0 ? false : true, `${tier} capability must match its allowance`);
+  }
+});
+
+test('the new capabilities are reflected in the published feature matrix', () => {
+  const labels = FEATURE_MATRIX.map((row) => row.label);
+  for (const expected of [
+    'Send invoices on WhatsApp',
+    'Credit notes',
+    'Client statements',
+    'Receivables ageing (30/60/90+)',
+    'VAT201 worksheet',
+    'AI actions per month',
+  ]) {
+    assert.ok(labels.includes(expected), `feature matrix is missing "${expected}"`);
+  }
+});
+
+test('every feature matrix row is defined for all four tiers', () => {
+  for (const row of FEATURE_MATRIX) {
+    for (const tier of PLAN_ORDER) {
+      assert.ok(row.values[tier] !== undefined, `${row.label} is missing a ${tier} value`);
+    }
   }
 });
 

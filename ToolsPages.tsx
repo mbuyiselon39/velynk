@@ -109,7 +109,7 @@ function ToolPage({
           </div>
           <button
             onClick={onOpenApp}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-300 via-indigo-300 to-fuchsia-300 px-5 py-3 text-[13.5px] font-semibold text-[#080a12] shadow-[0_16px_40px_-16px_rgba(63, 143, 232,0.8)] hover:-translate-y-0.5 transition-all whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-300 via-indigo-300 to-violet-300 px-5 py-3 text-[13.5px] font-semibold text-[#080a12] shadow-[0_16px_40px_-16px_rgba(63, 143, 232,0.8)] hover:-translate-y-0.5 transition-all whitespace-nowrap"
           >
             Open the console <ArrowRight className="w-4 h-4" />
           </button>
@@ -1048,7 +1048,7 @@ export function ToolsIndex({ onNavigate, onOpenApp }: { onNavigate: (path: strin
             <p className="mt-1.5 text-[13px] text-slate-600 leading-relaxed">
               The VAT and invoice total calculators are free forever. The planning tools - PAYE, margin,
               break-even, loan, runway, capacity and payment risk - are included from the Starter plan
-              (R79/month) upward, inside the workspace. The public versions on this page stay free.
+              (R99/month) upward, inside the workspace. The public versions on this page stay free.
             </p>
             <button
               onClick={onOpenApp}
