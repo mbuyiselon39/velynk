@@ -21,11 +21,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 const inputCls = 'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-300 transition-all';
 
-const currencies = [
-  { code: 'USD', symbol: '$' }, { code: 'EUR', symbol: '\u20ac' }, { code: 'GBP', symbol: '\u00a3' },
-  { code: 'ZAR', symbol: 'R' }, { code: 'INR', symbol: '\u20b9' }, { code: 'JPY', symbol: '\u00a5' },
-  { code: 'CAD', symbol: 'C$' }, { code: 'AUD', symbol: 'A$' },
-];
+// One registry for the whole app. This used to be an 8-entry local list, so an
+// invoice could not be issued in the currency the business had already chosen.
+import { currencyOptions, formatMoney, getCurrency } from './currencies';
 
 interface InvoiceBuilderProps {
   business: any;
@@ -56,7 +54,7 @@ export default function InvoiceBuilder({ business, clients, setClients, unlocked
   const [templateId, setTemplateId] = useState(unlockedTemplates[0] || 'classic-ledger');
   const [showTemplates, setShowTemplates] = useState(false);
 
-  const currencySymbol = currencies.find(c => c.code === currency)?.symbol || '$';
+  const currencySymbol = getCurrency(currency).symbol;
 
   const selectExistingClient = (id: string) => {
     setClientId(id);
@@ -209,7 +207,7 @@ export default function InvoiceBuilder({ business, clients, setClients, unlocked
               </div>
               <div className="mt-3"><Field label="Currency">
                 <select className={inputCls} value={currency} onChange={e => setCurrency(e.target.value)}>
-                  {currencies.map(c => <option key={c.code} value={c.code}>{c.code} ({c.symbol})</option>)}
+                  {currencyOptions(currency).map(c => <option key={c.code} value={c.code}>{c.flag} {c.code} - {c.name}</option>)}
                 </select>
               </Field></div>
             </div>
@@ -235,9 +233,9 @@ export default function InvoiceBuilder({ business, clients, setClients, unlocked
                 ))}
               </div>
               <div className="mt-4 rounded-xl bg-slate-900 text-white p-4 text-sm space-y-1">
-                <div className="flex justify-between text-slate-300"><span>Subtotal</span><span>{currencySymbol}{subtotal.toFixed(2)}</span></div>
-                <div className="flex justify-between text-slate-300"><span>Tax</span><span>{currencySymbol}{tax.toFixed(2)}</span></div>
-                <div className="flex justify-between font-bold text-lg pt-1 border-t border-white/10"><span>Total</span><span>{currencySymbol}{total.toFixed(2)}</span></div>
+                <div className="flex justify-between text-slate-300"><span>Subtotal</span><span>{formatMoney(subtotal, currency)}</span></div>
+                <div className="flex justify-between text-slate-300"><span>Tax</span><span>{formatMoney(tax, currency)}</span></div>
+                <div className="flex justify-between font-bold text-lg pt-1 border-t border-white/10"><span>Total</span><span>{formatMoney(total, currency)}</span></div>
               </div>
             </div>
 

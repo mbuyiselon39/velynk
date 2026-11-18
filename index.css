@@ -55,8 +55,8 @@ body {
   to { transform: scale(1); opacity: 1; }
 }
 @keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.4); }
-  50% { box-shadow: 0 0 0 15px rgba(99, 102, 241, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(63, 87, 232, 0.4); }
+  50% { box-shadow: 0 0 0 15px rgba(63, 87, 232, 0); }
 }
 
 .animate-fadeIn { animation: fadeIn 0.4s ease-out; }
@@ -168,8 +168,8 @@ html.dark {
 .dark .hover\:bg-red-50:hover { background-color: rgba(239, 68, 68, 0.15); }
 .dark .hover\:bg-emerald-50:hover { background-color: rgba(16, 185, 129, 0.15); }
 .dark .hover\:bg-blue-50:hover { background-color: rgba(59, 130, 246, 0.15); }
-.dark .hover\:bg-indigo-50:hover { background-color: rgba(99, 102, 241, 0.18); }
-.dark .hover\:text-indigo-800:hover { color: #a5b4fc; }
+.dark .hover\:bg-indigo-50:hover { background-color: rgba(63, 87, 232, 0.18); }
+.dark .hover\:text-indigo-800:hover { color: #9aabff; }
 .dark .hover\:text-red-600:hover { color: #f87171; }
 .dark .hover\:text-slate-600:hover { color: #cbd5e1; }
 .dark .hover\:text-slate-800:hover { color: #e2e8f0; }
@@ -196,10 +196,10 @@ html.dark {
 .dark .text-amber-700 { color: #fcd34d; }
 .dark .text-amber-600 { color: #fbbf24; }
 
-.dark .bg-indigo-50 { background-color: rgba(99, 102, 241, 0.15); }
-.dark .bg-indigo-100 { background-color: rgba(99, 102, 241, 0.25); }
-.dark .text-indigo-700 { color: #a5b4fc; }
-.dark .text-indigo-600 { color: #818cf8; }
+.dark .bg-indigo-50 { background-color: rgba(63, 87, 232, 0.15); }
+.dark .bg-indigo-100 { background-color: rgba(63, 87, 232, 0.25); }
+.dark .text-indigo-700 { color: #9aabff; }
+.dark .text-indigo-600 { color: #6d80fa; }
 
 .dark .bg-purple-100 { background-color: rgba(168, 85, 247, 0.2); }
 .dark .text-purple-700 { color: #d8b4fe; }
@@ -222,6 +222,109 @@ html.dark {
 .dark .text-slate-500 { color: #a5b1c6; }
 
 /* ===================================================== */
+/* ===================================================== */
+/* ============ VELYNK · PALETTE (SINGLE SOURCE) ======== */
+/* ===================================================== */
+/* TAILWIND SCALE REMAP
+   =====================================================================
+   The components reference colour utilities by name (`indigo-500`,
+   `violet-500`, `cyan-400`) in about 1,000 places. Rather than rewrite every
+   call site, the scales themselves are redefined here, so one file decides
+   the entire identity while the markup stays readable.
+
+   WHY THIS SHAPE OF PALETTE
+   ---------------------------------------------------------------------
+   The old identity was cyan + violet + fuchsia: three saturated hues at
+   similar lightness. That reads "consumer crypto app", and it broke down in
+   the workspace, where a violet gradient button competed with a cyan chart
+   and a fuchsia accent for the same attention.
+
+   The new identity is a cobalt signal on graphite, with a single warm accent
+   reserved for money that has actually landed:
+
+     brand    deep cobalt  ->  electric cobalt   (depth and authority)
+     accent   amber        - reserved for premium / Enterprise only
+     success  emerald      - unchanged, means paid / positive
+     warning  amber        - unchanged, means pending / attention
+     danger   red / rose   - unchanged, means overdue / destructive
+
+   The four status scales are deliberately NOT redefined: colour there is
+   information, not decoration. An outstanding invoice must stay amber and a
+   paid one must stay emerald, or the workspace stops being readable at a
+   glance. Only the brand and neutral ranges move.
+
+   Aliases map the retired nature hues (cyan, violet, fuchsia) onto the brand
+   range so that no surviving `text-cyan-400` renders as the old teal.
+   ===================================================================== */
+
+@theme {
+  /* Brand - cobalt. 50..950, tuned for both light cards and dark panels. */
+  --color-indigo-50: #eef2ff;
+  --color-indigo-100: #dfe5ff;
+  --color-indigo-200: #c3ceff;
+  --color-indigo-300: #9aabff;
+  --color-indigo-400: #6d80fa;
+  --color-indigo-500: #3f57e8;
+  --color-indigo-600: #2c40cf;
+  --color-indigo-700: #2433a8;
+  --color-indigo-800: #212d87;
+  --color-indigo-900: #1f2a63;
+  --color-indigo-950: #141a3d;
+
+  /* Retired violet -> cool indigo-violet, one step bluer and less pink. */
+  --color-violet-50: #f2f1ff;
+  --color-violet-100: #e8e6ff;
+  --color-violet-200: #d4d0ff;
+  --color-violet-300: #b4adff;
+  --color-violet-400: #8f83fb;
+  --color-violet-500: #6f5cf0;
+  --color-violet-600: #5b45d6;
+  --color-violet-700: #4a37ad;
+  --color-violet-800: #3d2f89;
+  --color-violet-900: #352b6b;
+  --color-violet-950: #201944;
+
+  /* Retired cyan -> glacier blue. No longer teal, no longer a second brand. */
+  --color-cyan-50: #eef8ff;
+  --color-cyan-100: #d9efff;
+  --color-cyan-200: #bce4ff;
+  --color-cyan-300: #8ed3ff;
+  --color-cyan-400: #56b8fc;
+  --color-cyan-500: #2f98ef;
+  --color-cyan-600: #1b78cd;
+  --color-cyan-700: #195fa6;
+  --color-cyan-800: #1a5088;
+  --color-cyan-900: #1a4470;
+  --color-cyan-950: #112a4a;
+
+  /* Retired fuchsia -> warm signal accent, used sparingly for Enterprise. */
+  --color-fuchsia-50: #fff5f0;
+  --color-fuchsia-100: #ffe8dc;
+  --color-fuchsia-200: #ffcdb4;
+  --color-fuchsia-300: #ffab84;
+  --color-fuchsia-400: #fd8355;
+  --color-fuchsia-500: #f26330;
+  --color-fuchsia-600: #e04a1c;
+  --color-fuchsia-700: #b93a17;
+  --color-fuchsia-800: #933217;
+  --color-fuchsia-900: #772d16;
+  --color-fuchsia-950: #401509;
+
+  /* Neutrals - cool graphite rather than blue-grey, so panels sit in the
+     same temperature as the cobalt brand instead of fighting it. */
+  --color-slate-50: #f7f8fa;
+  --color-slate-100: #eef0f4;
+  --color-slate-200: #dfe3ea;
+  --color-slate-300: #c3cad6;
+  --color-slate-400: #8f9aab;
+  --color-slate-500: #66748a;
+  --color-slate-600: #4c5a70;
+  --color-slate-700: #3a465a;
+  --color-slate-800: #2a3446;
+  --color-slate-900: #1b2333;
+  --color-slate-950: #0f1520;
+}
+
 /* ============ VELYNK · FUTURISTIC UI LAYER ============ */
 /* ===================================================== */
 /* A single source of truth for the "next-gen operating       */
@@ -230,16 +333,19 @@ html.dark {
 /* restrained motion that never fights readability.          */
 
 :root {
-  --vl-cyan: #22d3ee;
-  --vl-violet: #8b5cf6;
-  --vl-fuchsia: #e879f9;
-  --vl-lime: #a3e635;
+  /* Brand tokens. These mirror the @theme scale above; keep the two in step. */
+  --vl-cyan: #3f8fe8;      /* glacier: secondary signal, formerly teal */
+  --vl-violet: #4a6cf0;    /* brand-blue: second stop of the signal gradient */
+  --vl-fuchsia: #56b8fc;   /* cool highlight, formerly magenta */
+  --vl-lime: #7dd3a0;
   --vl-mint: #34d399;
-  --vl-void: #05060c;
-  --vl-deep: #080a14;
-  --vl-panel: #0b0e1a;
+  --vl-void: #080a12;
+  --vl-deep: #0b0e16;
+  --vl-panel: #0f131f;
   --vl-line: rgba(148, 163, 184, 0.14);
-  --vl-signal: linear-gradient(100deg, #22d3ee 0%, #818cf8 46%, #e879f9 100%);
+  /* One gradient, one axis. The old three-stop cyan-to-magenta ramp read as a
+     consumer app; a single cobalt ramp reads as infrastructure. */
+  --vl-signal: linear-gradient(100deg, #3f8fe8 0%, #3f57e8 52%, #4a6cf0 100%);
   --vl-curve: cubic-bezier(0.16, 1, 0.3, 1);
   --vl-radius: 20px;
 }
@@ -255,15 +361,15 @@ html.dark {
   -webkit-overflow-scrolling: touch;
 }
 .vl-landing ::-webkit-scrollbar { width: 0; height: 0; }
-.vl-landing ::selection { background: rgba(34, 211, 238, 0.35); color: #fff; }
+.vl-landing ::selection { background: rgba(63, 143, 232, 0.35); color: #fff; }
 
 /* Deep-space mesh: three soft signals bleeding through black */
 .vl-mesh {
   background:
-    radial-gradient(900px 600px at 12% -8%, rgba(34, 211, 238, 0.20), transparent 62%),
-    radial-gradient(760px 540px at 88% 4%, rgba(139, 92, 246, 0.24), transparent 60%),
-    radial-gradient(1000px 700px at 50% 108%, rgba(232, 121, 249, 0.14), transparent 62%),
-    linear-gradient(180deg, #05060c 0%, #070911 48%, #05060c 100%);
+    radial-gradient(900px 600px at 12% -8%, rgba(63, 143, 232, 0.20), transparent 62%),
+    radial-gradient(760px 540px at 88% 4%, rgba(74, 108, 240, 0.24), transparent 60%),
+    radial-gradient(1000px 700px at 50% 108%, rgba(86, 184, 252, 0.14), transparent 62%),
+    linear-gradient(180deg, #080a12 0%, #070911 48%, #080a12 100%);
 }
 
 /* Fine engineering grid, faded at the edges */
@@ -283,8 +389,8 @@ html.dark {
   bottom: -12%;
   height: 62%;
   background-image:
-    linear-gradient(to right, rgba(34, 211, 238, 0.22) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(139, 92, 246, 0.20) 1px, transparent 1px);
+    linear-gradient(to right, rgba(63, 143, 232, 0.22) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(74, 108, 240, 0.20) 1px, transparent 1px);
   background-size: 78px 78px;
   transform: perspective(520px) rotateX(66deg);
   transform-origin: bottom center;
@@ -314,7 +420,7 @@ html.dark {
   position: absolute;
   left: 0; right: 0;
   height: 40%;
-  background: linear-gradient(180deg, transparent, rgba(34, 211, 238, 0.055), transparent);
+  background: linear-gradient(180deg, transparent, rgba(63, 143, 232, 0.055), transparent);
   animation: vl-scan-move 9s ease-in-out infinite;
   pointer-events: none;
 }
@@ -339,10 +445,10 @@ html.dark {
 .vl-glass-hover { transition: transform 0.5s var(--vl-curve), border-color 0.4s, background 0.4s, box-shadow 0.5s; }
 .vl-glass-hover:hover {
   transform: translateY(-4px);
-  border-color: rgba(34, 211, 238, 0.34);
+  border-color: rgba(63, 143, 232, 0.34);
   box-shadow:
     0 34px 80px -32px rgba(0, 0, 0, 0.9),
-    0 0 0 1px rgba(34, 211, 238, 0.12),
+    0 0 0 1px rgba(63, 143, 232, 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
@@ -355,7 +461,7 @@ html.dark {
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.4s ease;
-  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(34, 211, 238, 0.14), transparent 70%);
+  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(63, 143, 232, 0.14), transparent 70%);
 }
 .vl-spotlight:hover::after { opacity: 1; }
 
@@ -366,7 +472,7 @@ html.dark {
   content: '';
   position: absolute;
   width: 18px; height: 18px;
-  border-color: rgba(34, 211, 238, 0.55);
+  border-color: rgba(63, 143, 232, 0.55);
   border-style: solid;
   pointer-events: none;
 }
@@ -417,12 +523,12 @@ html.dark {
 .vl-btn:active { transform: translateY(1px) scale(0.994); }
 
 .vl-btn-primary {
-  color: #05070d;
-  background: linear-gradient(100deg, #67e8f9 0%, #a5b4fc 52%, #f0abfc 100%);
-  box-shadow: 0 16px 40px -16px rgba(34, 211, 238, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  color: #080a12;
+  background: linear-gradient(100deg, #67e8f9 0%, #9aabff 52%, #8ed3ff 100%);
+  box-shadow: 0 16px 40px -16px rgba(63, 143, 232, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 .vl-btn-primary:hover {
-  box-shadow: 0 22px 55px -18px rgba(139, 92, 246, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  box-shadow: 0 22px 55px -18px rgba(74, 108, 240, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.75);
   transform: translateY(-2px);
 }
 /* light sweep on hover */
@@ -444,7 +550,7 @@ html.dark {
 }
 .vl-btn-ghost:hover {
   background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(34, 211, 238, 0.5);
+  border-color: rgba(63, 143, 232, 0.5);
   color: #fff;
   transform: translateY(-2px);
 }
@@ -559,7 +665,7 @@ html.dark {
   height: 2px;
   background: var(--vl-signal);
   z-index: 60;
-  box-shadow: 0 0 14px rgba(34, 211, 238, 0.9);
+  box-shadow: 0 0 14px rgba(63, 143, 232, 0.9);
 }
 
 /* ---------- Landing nav ---------- */
@@ -606,15 +712,15 @@ html.dark {
 /* App page backdrop: soft studio gradient in light, aurora in dark */
 .page-aurora {
   background:
-    radial-gradient(1100px 620px at 8% -10%, rgba(34, 211, 238, 0.10), transparent 60%),
-    radial-gradient(900px 560px at 92% 0%, rgba(139, 92, 246, 0.12), transparent 58%),
+    radial-gradient(1100px 620px at 8% -10%, rgba(63, 143, 232, 0.10), transparent 60%),
+    radial-gradient(900px 560px at 92% 0%, rgba(74, 108, 240, 0.12), transparent 58%),
     #f6f8fd;
 }
 .dark .page-aurora,
 .dark.page-aurora {
   background:
-    radial-gradient(1100px 620px at 8% -10%, rgba(34, 211, 238, 0.13), transparent 60%),
-    radial-gradient(900px 560px at 92% 0%, rgba(139, 92, 246, 0.18), transparent 58%),
+    radial-gradient(1100px 620px at 8% -10%, rgba(63, 143, 232, 0.13), transparent 60%),
+    radial-gradient(900px 560px at 92% 0%, rgba(74, 108, 240, 0.18), transparent 58%),
     #070a12;
 }
 
@@ -647,16 +753,16 @@ html.dark {
   position: relative;
   transition: background 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
 }
-.rail-item:hover { background: rgba(99, 102, 241, 0.07); }
+.rail-item:hover { background: rgba(63, 87, 232, 0.07); }
 .dark .rail-item:hover { background: rgba(148, 163, 184, 0.09); }
 .rail-item.is-active {
-  background: linear-gradient(100deg, rgba(34, 211, 238, 0.14), rgba(139, 92, 246, 0.16));
-  color: #4338ca;
-  box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.16), 0 10px 24px -20px rgba(79, 70, 229, 0.9);
+  background: linear-gradient(100deg, rgba(63, 143, 232, 0.14), rgba(74, 108, 240, 0.16));
+  color: #2c40cf;
+  box-shadow: inset 0 0 0 1px rgba(63, 87, 232, 0.16), 0 10px 24px -20px rgba(44, 64, 207, 0.9);
 }
 .dark .rail-item.is-active {
   color: #e9edff;
-  box-shadow: inset 0 0 0 1px rgba(139, 92, 246, 0.34), 0 12px 28px -22px rgba(34, 211, 238, 0.8);
+  box-shadow: inset 0 0 0 1px rgba(74, 108, 240, 0.34), 0 12px 28px -22px rgba(63, 143, 232, 0.8);
 }
 /* glowing tick on the active rail item */
 .rail-item.is-active::before {
@@ -667,7 +773,7 @@ html.dark {
   transform: translateY(-50%);
   border-radius: 0 4px 4px 0;
   background: var(--vl-signal);
-  box-shadow: 0 0 12px rgba(34, 211, 238, 0.85);
+  box-shadow: 0 0 12px rgba(63, 143, 232, 0.85);
 }
 
 /* Bottom dock (mobile) */
@@ -683,7 +789,7 @@ html.dark {
 }
 .dock-item { transition: color 0.2s, transform 0.25s var(--vl-curve); }
 .dock-item.is-active { color: #4f46e5; }
-.dark .dock-item.is-active { color: #a5b4fc; }
+.dark .dock-item.is-active { color: #9aabff; }
 .dock-item.is-active .dock-pill {
   opacity: 1;
   transform: translateY(0) scale(1);
@@ -692,7 +798,7 @@ html.dark {
   position: absolute;
   inset: 0;
   border-radius: 14px;
-  background: linear-gradient(100deg, rgba(34, 211, 238, 0.16), rgba(139, 92, 246, 0.18));
+  background: linear-gradient(100deg, rgba(63, 143, 232, 0.16), rgba(74, 108, 240, 0.18));
   opacity: 0;
   transform: translateY(4px) scale(0.9);
   transition: opacity 0.3s, transform 0.35s var(--vl-curve);

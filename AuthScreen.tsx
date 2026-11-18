@@ -61,9 +61,9 @@ export default function AuthScreen({ onSkip, initialMode = 'signin', onClose }: 
         )}
         <div className="vl-glass vl-hud p-8 animate-scaleIn">
           <div className="text-center mb-6">
-            <div className="relative inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500 shadow-[0_18px_45px_-18px_rgba(34,211,238,0.9)] mb-4">
+            <div className="relative inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500 shadow-[0_18px_45px_-18px_rgba(63, 143, 232,0.9)] mb-4">
               <span className="absolute inset-0 rounded-2xl blur-lg bg-gradient-to-br from-cyan-400 to-fuchsia-500 opacity-45" aria-hidden="true" />
-              <Shield className="relative w-7 h-7 text-[#05060c]" />
+              <Shield className="relative w-7 h-7 text-[#080a12]" />
             </div>
             <h2 className="vl-display text-2xl text-white">
               {mode === 'signup' ? 'Create your account' : mode === 'reset' ? 'Reset your password' : 'Welcome back'}

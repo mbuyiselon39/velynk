@@ -85,13 +85,13 @@ function HeroSparkline({ id = 'a' }: { id?: string }) {
     <svg viewBox="0 0 320 96" className="w-full h-full" fill="none" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient id={stroke} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#22d3ee" />
-          <stop offset="52%" stopColor="#818cf8" />
-          <stop offset="100%" stopColor="#e879f9" />
+          <stop offset="0%" stopColor="#3f8fe8" />
+          <stop offset="52%" stopColor="#6d80fa" />
+          <stop offset="100%" stopColor="#56b8fc" />
         </linearGradient>
         <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.32" />
-          <stop offset="100%" stopColor="#22d3ee" stopOpacity="0" />
+          <stop offset="0%" stopColor="#3f8fe8" stopOpacity="0.32" />
+          <stop offset="100%" stopColor="#3f8fe8" stopOpacity="0" />
         </linearGradient>
       </defs>
       {[24, 48, 72].map((y) => (
@@ -109,7 +109,7 @@ function HeroSparkline({ id = 'a' }: { id?: string }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle r="3.4" fill="#f0abfc">
+      <circle r="3.4" fill="#8ed3ff">
         <animateMotion
           dur="3s"
           repeatCount="indefinite"
@@ -207,9 +207,9 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
             onClick={(e) => { e.preventDefault(); scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' }); }}
             className="flex items-center gap-2.5 group"
           >
-            <span className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500 shadow-[0_10px_30px_-10px_rgba(34,211,238,0.8)]">
+            <span className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500 shadow-[0_10px_30px_-10px_rgba(63, 143, 232,0.8)]">
               <span className="absolute inset-0 rounded-xl blur-md bg-gradient-to-br from-cyan-400 to-fuchsia-500 opacity-50 group-hover:opacity-80 transition-opacity" />
-              <svg viewBox="0 0 24 24" className="relative w-5 h-5" fill="none" stroke="#05060c" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+              <svg viewBox="0 0 24 24" className="relative w-5 h-5" fill="none" stroke="#080a12" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M4 5l7 14 7-14" />
               </svg>
             </span>
@@ -482,7 +482,7 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-400/90 to-indigo-500/90 flex items-center justify-center shadow-lg shadow-cyan-500/20">
-                  <Sparkles className="w-5 h-5 text-[#05060c]" />
+                  <Sparkles className="w-5 h-5 text-[#080a12]" />
                 </div>
                 <span className="kicker text-[9px] text-cyan-300/70 border border-cyan-300/20 rounded-full px-2.5 py-1">AI core</span>
               </div>
@@ -505,7 +505,7 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
               className="vl-reveal vl-glass vl-glass-hover vl-spotlight md:col-span-2 p-6 overflow-hidden"
             >
               <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-400/90 to-teal-500/90 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-                <TrendingUp className="w-5 h-5 text-[#05060c]" />
+                <TrendingUp className="w-5 h-5 text-[#080a12]" />
               </div>
               <h3 className="vl-display text-white text-lg mt-5">Six months ahead</h3>
               <p className="text-[13px] text-white/50 mt-2 leading-relaxed">
@@ -526,7 +526,7 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
                 className="vl-reveal vl-glass vl-glass-hover vl-spotlight md:col-span-2 p-6"
               >
                 <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${f.grad} flex items-center justify-center shadow-lg`}>
-                  <f.icon className="w-[18px] h-[18px] text-[#05060c]" />
+                  <f.icon className="w-[18px] h-[18px] text-[#080a12]" />
                 </div>
                 <h3 className="text-white font-semibold text-[15px] mt-4">{f.title}</h3>
                 <p className="text-[12.5px] text-white/45 mt-1.5 leading-relaxed">{f.desc}</p>
@@ -555,7 +555,7 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
       </section>
 
       {/* ================= MODULES GRID ================= */}
-      <section id="modules" className="relative bg-[#05060c] py-20 sm:py-24 border-y border-white/8">
+      <section id="modules" className="relative bg-[#080a12] py-20 sm:py-24 border-y border-white/8">
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 vl-reveal">
             <div>
@@ -578,7 +578,7 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
               { icon: Package, name: 'Inventory' },
               { icon: Gauge, name: 'Forecasting' },
             ].map((m) => (
-              <div key={m.name} className="group bg-[#070910] hover:bg-[#0b0f1a] transition-colors px-4 py-6 flex flex-col items-center justify-center gap-2.5 text-center">
+              <div key={m.name} className="group bg-[#090b14] hover:bg-[#0b0f1a] transition-colors px-4 py-6 flex flex-col items-center justify-center gap-2.5 text-center">
                 <m.icon className="w-5 h-5 text-white/35 group-hover:text-cyan-300 transition-colors" />
                 <span className="text-[11.5px] text-white/60 group-hover:text-white transition-colors">{m.name}</span>
               </div>
@@ -623,7 +623,7 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
       </section>
 
       {/* ================= FREE TOOLS ================= */}
-      <section className="relative bg-[#05060c] py-16 border-t border-white/8 overflow-hidden">
+      <section className="relative bg-[#080a12] py-16 border-t border-white/8 overflow-hidden">
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 vl-reveal">
             <div>
@@ -669,7 +669,7 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
       </section>
 
       {/* ================= TRUST / WHO IT'S FOR ================= */}
-      <section className="relative bg-[#05060c] py-16 border-y border-white/8 overflow-hidden">
+      <section className="relative bg-[#080a12] py-16 border-y border-white/8 overflow-hidden">
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-white/8 rounded-2xl overflow-hidden border border-white/8 vl-reveal">
             {[
@@ -678,7 +678,7 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
               { k: '0', v: 'Spreadsheets required to run the business' },
               { k: '30s', v: 'From landing page to first sent invoice' },
             ].map((s) => (
-              <div key={s.v} className="bg-[#070910] px-5 py-7">
+              <div key={s.v} className="bg-[#090b14] px-5 py-7">
                 <p className="vl-display text-2xl sm:text-[1.9rem] vl-signal-text">{s.k}</p>
                 <p className="text-[11.5px] text-white/40 mt-2 leading-relaxed">{s.v}</p>
               </div>
@@ -688,7 +688,7 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
       </section>
 
       {/* ================= PRICING ================= */}
-      <section id="pricing" className="relative bg-[#05060c] py-20 sm:py-28 border-y border-white/8">
+      <section id="pricing" className="relative bg-[#080a12] py-20 sm:py-28 border-y border-white/8">
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
           <div className="text-center max-w-2xl mx-auto vl-reveal">
             <p className="vl-eyebrow">Pricing</p>
@@ -708,13 +708,13 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
                   onMouseMove={spotlightFromEvent}
                   className={`vl-reveal vl-spotlight relative flex flex-col p-6 sm:p-7 rounded-[22px] ${
                     featured
-                      ? 'bg-gradient-to-b from-[#0d1424] to-[#0a0e1a] border border-cyan-400/35 shadow-[0_30px_80px_-40px_rgba(34,211,238,0.7)] md:-translate-y-2'
+                      ? 'bg-gradient-to-b from-[#0d1424] to-[#0c0f19] border border-cyan-400/35 shadow-[0_30px_80px_-40px_rgba(63, 143, 232,0.7)] md:-translate-y-2'
                       : 'vl-glass vl-glass-hover'
                   }`}
                   style={{ transitionDelay: `${i * 60}ms` }}
                 >
                   {featured && (
-                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 kicker text-[9px] text-[#05060c] bg-gradient-to-r from-cyan-300 to-fuchsia-300 px-3 py-1 rounded-full font-semibold">
+                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 kicker text-[9px] text-[#080a12] bg-gradient-to-r from-cyan-300 to-fuchsia-300 px-3 py-1 rounded-full font-semibold">
                       Most chosen
                     </span>
                   )}
@@ -791,12 +791,12 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
       </section>
 
       {/* ================= FOOTER ================= */}
-      <footer className="relative border-t border-white/8 bg-[#04050a]">
+      <footer className="relative border-t border-white/8 bg-[#06080e]">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 py-10">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="flex items-center gap-2.5">
               <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500">
-                <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="#05060c" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="#080a12" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M4 5l7 14 7-14" />
                 </svg>
               </span>

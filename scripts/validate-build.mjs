@@ -54,6 +54,9 @@ const required = [
   "functions/api/paystack-verify.ts",
   "functions/api/paystack-webhook.ts",
   "functions/api/public-invoice.ts",
+  // Currency registry and its tests
+  "currencies.ts",
+  "tests/currencies.test.ts",
   // Infrastructure
   "_redirects",
   "_headers",
@@ -71,13 +74,33 @@ for (const file of required) {
 // fine; the em dash is deliberately excluded from the product's copy.
 // ---------------------------------------------------------------------
 const emDash = "\u2014";
-const sourceFiles = ["index.html", "plans.ts", "routes.ts", "finance.ts", "App.tsx", "LandingPage.tsx", "PublicSite.tsx", "ToolsPages.tsx", "CalcSection.tsx"];
+const sourceFiles = ["index.html", "plans.ts", "routes.ts", "finance.ts", "currencies.ts", "App.tsx", "LandingPage.tsx", "PublicSite.tsx", "ToolsPages.tsx", "CalcSection.tsx"];
 for (const file of sourceFiles) {
   const full = resolve(root, file);
   if (!existsSync(full)) continue;
   const contents = readFileSync(full, "utf8");
   if (contents.includes(emDash)) {
     fail(`"${file}" contains an em dash. Use a plain hyphen instead.`);
+  }
+}
+
+// ---------------------------------------------------------------------
+// Palette gate: the retired identity hues must not reappear. The palette
+// rework moved the brand to cobalt; a stray teal or magenta hex would quietly
+// reintroduce the old look, so it fails the build instead.
+// Status colours (emerald, amber, rose, red) are intentionally NOT listed:
+// they carry meaning and are allowed to stay.
+// ---------------------------------------------------------------------
+const retiredHues = ["#22d3ee", "#8b5cf6", "#6366f1", "#e879f9", "#f0abfc", "#a855f7"];
+const paletteFiles = ["index.css", "App.tsx", "LandingPage.tsx", "PublicSite.tsx", "ToolsPages.tsx", "AuthScreen.tsx", "CalcSection.tsx", "CommandPalette.tsx"];
+for (const file of paletteFiles) {
+  const full = resolve(root, file);
+  if (!existsSync(full)) continue;
+  const contents = readFileSync(full, "utf8").toLowerCase();
+  for (const hue of retiredHues) {
+    if (contents.includes(hue)) {
+      fail(`"${file}" still contains the retired palette colour ${hue}.`);
+    }
   }
 }
 

@@ -16,32 +16,51 @@
 // once they do, we respect that choice and never overwrite it.
 // =====================================================================
 
+// Detection reads the same registry the picker offers, so a currency can never
+// be detectable but unpickable (or the reverse).
+import { SUPPORTED_CURRENCY_CODES as SUPPORTED_CODES, DEFAULT_CURRENCY } from './currencies.ts';
+
 const CACHE_KEY = 'velynk_detected_currency';
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 const OVERRIDE_KEY = 'velynk_currency_user_set';
 
-const SUPPORTED_CODES = new Set([
-  'USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'CHF', 'CNY',
-  'INR', 'MXN', 'BRL', 'ZAR', 'SGD', 'TRY',
-]);
-
-// Country -> currency ISO4217 map for the Intl fallback path.
-// Only covers countries whose currency is in SUPPORTED_CODES; anything
-// else resolves to USD.
+// Country -> currency ISO4217 map, used by both the Intl and IP fallback paths.
+// Every code here is in the registry; a country that is absent falls through to
+// the next detection strategy rather than guessing a currency.
 const COUNTRY_TO_CURRENCY: Record<string, string> = {
-  US: 'USD',
+  US: 'USD', EC: 'USD', SV: 'USD', PA: 'USD',
   CA: 'CAD',
   GB: 'GBP', UK: 'GBP',
-  AU: 'AUD',
+  AU: 'AUD', KI: 'AUD', NR: 'AUD', TV: 'AUD',
+  NZ: 'NZD',
   JP: 'JPY',
-  CH: 'CHF',
+  CH: 'CHF', LI: 'CHF',
   CN: 'CNY',
-  IN: 'INR',
+  IN: 'INR', BT: 'INR',
   MX: 'MXN',
   BR: 'BRL',
   ZA: 'ZAR',
   SG: 'SGD',
   TR: 'TRY',
+  KR: 'KRW',
+  HK: 'HKD',
+  SE: 'SEK',
+  NO: 'NOK', SJ: 'NOK', BV: 'NOK',
+  DK: 'DKK', FO: 'DKK', GL: 'DKK',
+  AE: 'AED',
+  SA: 'SAR',
+  PL: 'PLN',
+  TW: 'TWD',
+  TH: 'THB',
+  ID: 'IDR',
+  MY: 'MYR',
+  PH: 'PHP',
+  VN: 'VND',
+  NG: 'NGN',
+  EG: 'EGP',
+  PK: 'PKR',
+  BD: 'BDT',
+  KE: 'KES',
   // Eurozone
   DE: 'EUR', FR: 'EUR', IT: 'EUR', ES: 'EUR', NL: 'EUR', BE: 'EUR',
   AT: 'EUR', PT: 'EUR', IE: 'EUR', FI: 'EUR', GR: 'EUR', LU: 'EUR',
@@ -199,7 +218,7 @@ export async function detectLocalCurrency(): Promise<CachedDetection> {
   // (pricing is quoted in ZAR). Falls through to USD only if ZAR is somehow
   // not in the supported list.
   const detection: CachedDetection = {
-    currency: SUPPORTED_CODES.has('ZAR') ? 'ZAR' : 'USD',
+    currency: DEFAULT_CURRENCY,
     detectedAt: Date.now(),
     source: 'fallback',
   };

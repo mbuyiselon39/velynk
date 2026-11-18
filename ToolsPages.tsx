@@ -23,7 +23,48 @@ import {
    produces.
    ===================================================================== */
 
-const zar = (n: number) => formatMoney(n, 'ZAR');
+// Every tool formats through the currency registry, so a visitor in Lagos or
+// Berlin sees their own currency rather than a Rand sign.
+import { getCurrency, currencyOptions, readStoredCurrency, storeCurrency } from './currencies';
+
+/**
+ * The visitor's chosen display currency, persisted across tools and visits.
+ * Kept as a hook so the picker and the formatter can never disagree.
+ */
+function useCurrencyChoice() {
+  const [currency, setCurrencyState] = useState<string>(() => readStoredCurrency());
+  const setCurrency = (next: string) => {
+    setCurrencyState(next);
+    storeCurrency(next);
+    // The invoice builder and the workspace read the same key, so a choice made
+    // here is already in effect when the visitor opens the app.
+    try {
+      window.dispatchEvent(new CustomEvent('velynk:currency', { detail: next }));
+    } catch {}
+  };
+  return [currency, setCurrency] as const;
+}
+
+/** The currency selector shown at the top of every money-based tool. */
+function CurrencyPicker({ value, onChange }: { value: string; onChange: (code: string) => void }) {
+  return (
+    <label className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] font-medium text-slate-600 shadow-[0_2px_10px_-6px_rgba(15,23,42,0.4)]">
+      <span className="kicker text-[9px] text-slate-400">Currency</span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="bg-transparent font-semibold text-slate-800 outline-none cursor-pointer"
+        aria-label="Display currency"
+      >
+        {currencyOptions(value).map((c) => (
+          <option key={c.code} value={c.code}>
+            {c.flag} {c.code} - {c.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 /** Shared page framing for every tool: heading, lede and CTA. */
 function ToolPage({
@@ -56,8 +97,8 @@ function ToolPage({
 
       <div className="mt-8">{children}</div>
 
-      <div className="mt-10 rounded-2xl border border-slate-200/80 bg-gradient-to-br from-[#0b1020] via-[#121a33] to-[#1a1240] p-6 sm:p-7 text-white relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(600px_200px_at_10%_0%,rgba(34,211,238,0.18),transparent_60%),radial-gradient(500px_200px_at_90%_120%,rgba(232,121,249,0.16),transparent_60%)]" aria-hidden="true" />
+      <div className="mt-10 rounded-2xl border border-slate-200/80 bg-gradient-to-br from-[#0d1120] via-[#121a33] to-[#1a1240] p-6 sm:p-7 text-white relative overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(600px_200px_at_10%_0%,rgba(63, 143, 232,0.18),transparent_60%),radial-gradient(500px_200px_at_90%_120%,rgba(86, 184, 252,0.16),transparent_60%)]" aria-hidden="true" />
         <div className="relative flex flex-col sm:flex-row sm:items-center gap-5 justify-between">
           <div>
             <p className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-cyan-300/80">Do it for real</p>
@@ -68,7 +109,7 @@ function ToolPage({
           </div>
           <button
             onClick={onOpenApp}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-300 via-indigo-300 to-fuchsia-300 px-5 py-3 text-[13.5px] font-semibold text-[#05070d] shadow-[0_16px_40px_-16px_rgba(34,211,238,0.8)] hover:-translate-y-0.5 transition-all whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-300 via-indigo-300 to-fuchsia-300 px-5 py-3 text-[13.5px] font-semibold text-[#080a12] shadow-[0_16px_40px_-16px_rgba(63, 143, 232,0.8)] hover:-translate-y-0.5 transition-all whitespace-nowrap"
           >
             Open the console <ArrowRight className="w-4 h-4" />
           </button>
@@ -82,6 +123,9 @@ function ToolPage({
    1. VAT CALCULATOR
    --------------------------------------------------------------------- */
 export function VatCalculator({ onOpenApp }: { onOpenApp: () => void }) {
+  const [currency, setCurrency] = useCurrencyChoice();
+  const symbol = getCurrency(currency).symbol;
+  const money = (n: number) => formatMoney(n, currency);
   const amount = useNumberState(1000);
   const [rate, setRate] = useState('15');
   const [mode, setMode] = useState<'exclusive' | 'inclusive'>('exclusive');
@@ -102,7 +146,8 @@ export function VatCalculator({ onOpenApp }: { onOpenApp: () => void }) {
       <CalculatorShell
         inputs={
           <>
-            <NumberField label="Amount" prefix="R" value={amount.raw} onChange={amount.setRaw} step={0.01} min={0} hint="The figure you have in hand." />
+            <CurrencyPicker value={currency} onChange={setCurrency} />
+            <NumberField label="Amount" prefix={symbol} value={amount.raw} onChange={amount.setRaw} step={0.01} min={0} hint="The figure you have in hand." />
             <NumberField label="VAT rate" suffix="%" value={rate} onChange={setRate} step={0.5} min={0} max={100} hint="South Africa's standard rate is 15%." />
             <Segmented
               label="The amount I entered is"
@@ -118,13 +163,13 @@ export function VatCalculator({ onOpenApp }: { onOpenApp: () => void }) {
         results={
           <ResultPanel
             title={mode === 'exclusive' ? 'Price including VAT' : 'Price excluding VAT'}
-            hero={zar(mode === 'exclusive' ? result.gross : result.net)}
+            hero={money(mode === 'exclusive' ? result.gross : result.net)}
             heroLabel={mode === 'exclusive' ? 'Charge the client this' : 'Your net revenue'}
-            footer={<CopyResult text={`${zar(result.net)} + ${zar(result.vat)} VAT (${result.rate}%) = ${zar(result.gross)}`} />}
+            footer={<CopyResult text={`${money(result.net)} + ${money(result.vat)} VAT (${result.rate}%) = ${money(result.gross)}`} />}
           >
-            <ResultRow label="Net (excluding VAT)" value={zar(result.net)} />
-            <ResultRow label={`VAT at ${result.rate}%`} value={zar(result.vat)} tone="accent" />
-            <ResultRow label="Gross (including VAT)" value={zar(result.gross)} emphasis />
+            <ResultRow label="Net (excluding VAT)" value={money(result.net)} />
+            <ResultRow label={`VAT at ${result.rate}%`} value={money(result.vat)} tone="accent" />
+            <ResultRow label="Gross (including VAT)" value={money(result.gross)} emphasis />
           </ResultPanel>
         }
         notes={
@@ -155,6 +200,9 @@ const newLine = (): CalcLine => ({
 });
 
 export function InvoiceTotalCalculator({ onOpenApp }: { onOpenApp: () => void }) {
+  const [currency, setCurrency] = useCurrencyChoice();
+  const symbol = getCurrency(currency).symbol;
+  const money = (n: number) => formatMoney(n, currency);
   const [lines, setLines] = useState<CalcLine[]>([newLine()]);
 
   const update = (id: string, patch: Partial<CalcLine>) =>
@@ -184,6 +232,7 @@ export function InvoiceTotalCalculator({ onOpenApp }: { onOpenApp: () => void })
       <CalculatorShell
         inputs={
           <>
+            <CurrencyPicker value={currency} onChange={setCurrency} />
             <div className="space-y-3">
               {lines.map((line, index) => (
                 <div key={line.id} className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5">
@@ -210,9 +259,9 @@ export function InvoiceTotalCalculator({ onOpenApp }: { onOpenApp: () => void })
                     />
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       <NumberField label="Qty" value={line.quantity} onChange={(v) => update(line.id, { quantity: v })} step={0.5} min={0} />
-                      <NumberField label="Rate" prefix="R" value={line.rate} onChange={(v) => update(line.id, { rate: v })} step={0.01} min={0} />
+                      <NumberField label="Rate" prefix={symbol} value={line.rate} onChange={(v) => update(line.id, { rate: v })} step={0.01} min={0} />
                       <NumberField label="Tax" suffix="%" value={line.tax} onChange={(v) => update(line.id, { tax: v })} step={1} min={0} max={100} />
-                      <NumberField label="Disc." prefix="R" value={line.discount} onChange={(v) => update(line.id, { discount: v })} step={0.01} min={0} />
+                      <NumberField label="Disc." prefix={symbol} value={line.discount} onChange={(v) => update(line.id, { discount: v })} step={0.01} min={0} />
                     </div>
                   </div>
                 </div>
@@ -229,23 +278,23 @@ export function InvoiceTotalCalculator({ onOpenApp }: { onOpenApp: () => void })
         results={
           <ResultPanel
             title="Invoice total"
-            hero={zar(totals.total)}
+            hero={money(totals.total)}
             heroLabel="Amount due"
-            footer={<CopyResult text={`Subtotal ${zar(totals.subtotal)} + tax ${zar(totals.taxTotal)} = ${zar(totals.total)}`} />}
+            footer={<CopyResult text={`Subtotal ${money(totals.subtotal)} + tax ${money(totals.taxTotal)} = ${money(totals.total)}`} />}
           >
-            <ResultRow label="Subtotal (after discounts)" value={zar(totals.subtotal)} />
+            <ResultRow label="Subtotal (after discounts)" value={money(totals.subtotal)} />
             {totals.discountTotal > 0 && (
-              <ResultRow label="Total discounts applied" value={`- ${zar(totals.discountTotal)}`} tone="negative" />
+              <ResultRow label="Total discounts applied" value={`- ${money(totals.discountTotal)}`} tone="negative" />
             )}
             {totals.taxByRate.map((t) => (
               <ResultRow
                 key={t.rate}
                 label={`Tax at ${t.rate}%`}
-                value={zar(t.tax)}
-                hint={t.rate === 0 ? 'Zero-rated' : `on ${zar(t.base)}`}
+                value={money(t.tax)}
+                hint={t.rate === 0 ? 'Zero-rated' : `on ${money(t.base)}`}
               />
             ))}
-            <ResultRow label="Total including tax" value={zar(totals.total)} emphasis />
+            <ResultRow label="Total including tax" value={money(totals.total)} emphasis />
           </ResultPanel>
         }
         notes={
@@ -264,6 +313,9 @@ export function InvoiceTotalCalculator({ onOpenApp }: { onOpenApp: () => void })
    3. HOURLY RATE CALCULATOR
    --------------------------------------------------------------------- */
 export function HourlyRateCalculator({ onOpenApp }: { onOpenApp: () => void }) {
+  const [currency, setCurrency] = useCurrencyChoice();
+  const symbol = getCurrency(currency).symbol;
+  const money = (n: number) => formatMoney(n, currency);
   const income = useNumberState(600_000);
   const overheads = useNumberState(60_000);
   const hours = useNumberState(40);
@@ -293,8 +345,9 @@ export function HourlyRateCalculator({ onOpenApp }: { onOpenApp: () => void }) {
       <CalculatorShell
         inputs={
           <>
-            <NumberField label="Annual income you want to take home" prefix="R" value={income.raw} onChange={income.setRaw} step={1000} min={0} hint="Before personal income tax - the amount you pay yourself." />
-            <NumberField label="Annual business overheads" prefix="R" value={overheads.raw} onChange={overheads.setRaw} step={1000} min={0} hint="Software, insurance, accounting, equipment, marketing." />
+            <CurrencyPicker value={currency} onChange={setCurrency} />
+            <NumberField label="Annual income you want to take home" prefix={symbol} value={income.raw} onChange={income.setRaw} step={1000} min={0} hint="Before personal income tax - the amount you pay yourself." />
+            <NumberField label="Annual business overheads" prefix={symbol} value={overheads.raw} onChange={overheads.setRaw} step={1000} min={0} hint="Software, insurance, accounting, equipment, marketing." />
             <div className="grid grid-cols-2 gap-3">
               <NumberField label="Hours worked per week" value={hours.raw} onChange={hours.setRaw} step={1} min={0} max={168} />
               <NumberField label="Weeks worked per year" value={weeks.raw} onChange={weeks.setRaw} step={1} min={0} max={52} hint="52 minus leave." />
@@ -305,15 +358,15 @@ export function HourlyRateCalculator({ onOpenApp }: { onOpenApp: () => void }) {
         results={
           <ResultPanel
             title="Rate you need to charge"
-            hero={zar(result.hourlyRate)}
+            hero={money(result.hourlyRate)}
             heroLabel="per billable hour"
-            footer={<CopyResult text={`Hourly ${zar(result.hourlyRate)} | Day ${zar(result.dayRate)} | Month ${zar(result.monthRate)}`} />}
+            footer={<CopyResult text={`Hourly ${money(result.hourlyRate)} | Day ${money(result.dayRate)} | Month ${money(result.monthRate)}`} />}
           >
             <ResultRow label="Billable hours per year" value={result.billableHoursPerYear.toLocaleString('en-ZA')} hint={`${result.effectiveUtilisationPct}% of ${(num(hours.value) * num(weeks.value)).toLocaleString('en-ZA')} working hours`} />
-            <ResultRow label="Revenue you must generate" value={zar(result.requiredRevenue)} hint="Income target plus overheads" />
-            <ResultRow label="Day rate (8 hours)" value={zar(result.dayRate)} tone="accent" />
-            <ResultRow label="Month rate (avg.)" value={zar(result.monthRate)} />
-            <ResultRow label="Required hourly rate" value={zar(result.hourlyRate)} emphasis />
+            <ResultRow label="Revenue you must generate" value={money(result.requiredRevenue)} hint="Income target plus overheads" />
+            <ResultRow label="Day rate (8 hours)" value={money(result.dayRate)} tone="accent" />
+            <ResultRow label="Month rate (avg.)" value={money(result.monthRate)} />
+            <ResultRow label="Required hourly rate" value={money(result.hourlyRate)} emphasis />
           </ResultPanel>
         }
         notes={
@@ -332,6 +385,9 @@ export function HourlyRateCalculator({ onOpenApp }: { onOpenApp: () => void }) {
    4. PROFIT MARGIN & MARKUP
    --------------------------------------------------------------------- */
 export function MarginCalculator({ onOpenApp }: { onOpenApp: () => void }) {
+  const [currency, setCurrency] = useCurrencyChoice();
+  const symbol = getCurrency(currency).symbol;
+  const money = (n: number) => formatMoney(n, currency);
   const cost = useNumberState(600);
   const [targetMargin, setTargetMargin] = useState('40');
   const [targetMarkup, setTargetMarkup] = useState('66.67');
@@ -354,7 +410,8 @@ export function MarginCalculator({ onOpenApp }: { onOpenApp: () => void }) {
       <CalculatorShell
         inputs={
           <>
-            <NumberField label="Unit cost" prefix="R" value={cost.raw} onChange={cost.setRaw} step={0.01} min={0} hint="What it costs you to deliver one unit." />
+            <CurrencyPicker value={currency} onChange={setCurrency} />
+            <NumberField label="Unit cost" prefix={symbol} value={cost.raw} onChange={cost.setRaw} step={0.01} min={0} hint="What it costs you to deliver one unit." />
             <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 space-y-3">
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Price for a target</p>
               <div className="grid grid-cols-2 gap-3">
@@ -364,15 +421,15 @@ export function MarginCalculator({ onOpenApp }: { onOpenApp: () => void }) {
               <div className="grid grid-cols-2 gap-2 text-[12px]">
                 <div className="rounded-lg bg-white border border-slate-200 px-2.5 py-2">
                   <p className="text-slate-400 text-[10px] uppercase tracking-wide">At margin</p>
-                  <p className="font-bold text-slate-900 tabular-nums">{zar(marginPrice)}</p>
+                  <p className="font-bold text-slate-900 tabular-nums">{money(marginPrice)}</p>
                 </div>
                 <div className="rounded-lg bg-white border border-slate-200 px-2.5 py-2">
                   <p className="text-slate-400 text-[10px] uppercase tracking-wide">At markup</p>
-                  <p className="font-bold text-slate-900 tabular-nums">{zar(markupPrice)}</p>
+                  <p className="font-bold text-slate-900 tabular-nums">{money(markupPrice)}</p>
                 </div>
               </div>
             </div>
-            <NumberField label="Or check an existing selling price" prefix="R" value={sellPrice.raw} onChange={sellPrice.setRaw} step={0.01} min={0} hint="See the margin and markup this price actually achieves." />
+            <NumberField label="Or check an existing selling price" prefix={symbol} value={sellPrice.raw} onChange={sellPrice.setRaw} step={0.01} min={0} hint="See the margin and markup this price actually achieves." />
           </>
         }
         results={
@@ -380,12 +437,12 @@ export function MarginCalculator({ onOpenApp }: { onOpenApp: () => void }) {
             title="At your selling price"
             hero={`${actualMargin.toFixed(2)}%`}
             heroLabel="gross margin"
-            heroHint={`${zar(profit)} profit per unit at ${zar(sellPrice.value)}`}
-            footer={<CopyResult text={`Price ${zar(sellPrice.value)} | Cost ${zar(cost.value)} | Margin ${actualMargin.toFixed(2)}% | Markup ${actualMarkup.toFixed(2)}%`} />}
+            heroHint={`${money(profit)} profit per unit at ${money(sellPrice.value)}`}
+            footer={<CopyResult text={`Price ${money(sellPrice.value)} | Cost ${money(cost.value)} | Margin ${actualMargin.toFixed(2)}% | Markup ${actualMarkup.toFixed(2)}%`} />}
           >
-            <ResultRow label="Selling price" value={zar(sellPrice.value)} />
-            <ResultRow label="Unit cost" value={zar(cost.value)} />
-            <ResultRow label="Gross profit per unit" value={zar(profit)} tone={profit >= 0 ? 'positive' : 'negative'} />
+            <ResultRow label="Selling price" value={money(sellPrice.value)} />
+            <ResultRow label="Unit cost" value={money(cost.value)} />
+            <ResultRow label="Gross profit per unit" value={money(profit)} tone={profit >= 0 ? 'positive' : 'negative'} />
             <ResultRow label="Gross margin" value={`${actualMargin.toFixed(2)}%`} hint="Profit as a share of the price" />
             <ResultRow label="Markup" value={`${actualMarkup.toFixed(2)}%`} hint="Profit as a share of the cost" tone="accent" />
           </ResultPanel>
@@ -406,6 +463,9 @@ export function MarginCalculator({ onOpenApp }: { onOpenApp: () => void }) {
    5. BREAK-EVEN
    --------------------------------------------------------------------- */
 export function BreakEvenCalculator({ onOpenApp }: { onOpenApp: () => void }) {
+  const [currency, setCurrency] = useCurrencyChoice();
+  const symbol = getCurrency(currency).symbol;
+  const money = (n: number) => formatMoney(n, currency);
   const fixed = useNumberState(50_000);
   const price = useNumberState(500);
   const variable = useNumberState(300);
@@ -429,27 +489,28 @@ export function BreakEvenCalculator({ onOpenApp }: { onOpenApp: () => void }) {
       <CalculatorShell
         inputs={
           <>
-            <NumberField label="Fixed costs (per period)" prefix="R" value={fixed.raw} onChange={fixed.setRaw} step={1000} min={0} hint="Rent, salaries, subscriptions - costs that do not change with volume." />
-            <NumberField label="Price per unit" prefix="R" value={price.raw} onChange={price.setRaw} step={0.01} min={0} />
-            <NumberField label="Variable cost per unit" prefix="R" value={variable.raw} onChange={variable.setRaw} step={0.01} min={0} hint="Materials, delivery, payment fees." />
-            <NumberField label="Target profit (optional)" prefix="R" value={targetProfit.raw} onChange={targetProfit.setRaw} step={1000} min={0} hint="Units needed to earn this much, not just break even." />
+            <CurrencyPicker value={currency} onChange={setCurrency} />
+            <NumberField label="Fixed costs (per period)" prefix={symbol} value={fixed.raw} onChange={fixed.setRaw} step={1000} min={0} hint="Rent, salaries, subscriptions - costs that do not change with volume." />
+            <NumberField label="Price per unit" prefix={symbol} value={price.raw} onChange={price.setRaw} step={0.01} min={0} />
+            <NumberField label="Variable cost per unit" prefix={symbol} value={variable.raw} onChange={variable.setRaw} step={0.01} min={0} hint="Materials, delivery, payment fees." />
+            <NumberField label="Target profit (optional)" prefix={symbol} value={targetProfit.raw} onChange={targetProfit.setRaw} step={1000} min={0} hint="Units needed to earn this much, not just break even." />
           </>
         }
         results={
           <ResultPanel
             title={impossible ? 'These economics do not break even' : 'Break-even point'}
             hero={impossible ? 'Never' : `${result.breakEvenUnits.toLocaleString('en-ZA')} units`}
-            heroLabel={impossible ? 'Each sale loses money' : `Revenue of ${zar(result.breakEvenRevenue)}`}
+            heroLabel={impossible ? 'Each sale loses money' : `Revenue of ${money(result.breakEvenRevenue)}`}
             heroHint={impossible ? 'Your price is at or below the variable cost per unit.' : undefined}
-            footer={!impossible ? <CopyResult text={`Break even at ${result.breakEvenUnits} units (${zar(result.breakEvenRevenue)})`} /> : undefined}
+            footer={!impossible ? <CopyResult text={`Break even at ${result.breakEvenUnits} units (${money(result.breakEvenRevenue)})`} /> : undefined}
           >
-            <ResultRow label="Contribution per unit" value={zar(result.contributionPerUnit)} hint="Price minus variable cost" tone={impossible ? 'negative' : 'positive'} />
+            <ResultRow label="Contribution per unit" value={money(result.contributionPerUnit)} hint="Price minus variable cost" tone={impossible ? 'negative' : 'positive'} />
             <ResultRow label="Contribution margin" value={`${result.contributionMarginPct.toFixed(2)}%`} />
             <ResultRow label="Break-even units" value={impossible ? '-' : result.breakEvenUnits.toLocaleString('en-ZA')} />
-            <ResultRow label="Break-even revenue" value={impossible ? '-' : zar(result.breakEvenRevenue)} />
+            <ResultRow label="Break-even revenue" value={impossible ? '-' : money(result.breakEvenRevenue)} />
             {num(targetProfit.value) > 0 && (
               <ResultRow
-                label={`Units for ${zar(num(targetProfit.value))} profit`}
+                label={`Units for ${money(num(targetProfit.value))} profit`}
                 value={result.unitsForTargetProfit === null ? '-' : result.unitsForTargetProfit.toLocaleString('en-ZA')}
                 emphasis
               />
@@ -472,6 +533,11 @@ export function BreakEvenCalculator({ onOpenApp }: { onOpenApp: () => void }) {
    6. PAYE / UIF / SDL PAYROLL
    --------------------------------------------------------------------- */
 export function PayeCalculator({ onOpenApp }: { onOpenApp: () => void }) {
+  // PAYE, UIF and SDL are South African statutory amounts. Rendering them in
+  // another currency would be meaningless, so this tool stays in Rand and the
+  // currency picker is deliberately hidden.
+  const symbol = 'R';
+  const money = (n: number) => formatMoney(n, 'ZAR');
   const gross = useNumberState(30_000);
   const age = useNumberState(35);
   const [uif, setUif] = useState<'yes' | 'no'>('yes');
@@ -499,7 +565,10 @@ export function PayeCalculator({ onOpenApp }: { onOpenApp: () => void }) {
       <CalculatorShell
         inputs={
           <>
-            <NumberField label="Monthly gross salary" prefix="R" value={gross.raw} onChange={gross.setRaw} step={500} min={0} />
+            <p className="text-[11.5px] text-slate-500 rounded-xl bg-slate-50 border border-slate-200/70 px-3 py-2">
+              Amounts are in South African Rand. PAYE, UIF and SDL are statutory Rand figures, so a currency switch would change nothing but the symbol.
+            </p>
+            <NumberField label="Monthly gross salary" prefix={symbol} value={gross.raw} onChange={gross.setRaw} step={500} min={0} />
             <NumberField label="Employee age" value={age.raw} onChange={age.setRaw} step={1} min={16} max={100} hint="Age affects the rebates applied to PAYE (65+ and 75+)." />
             <Segmented
               label="UIF contributions"
@@ -507,28 +576,28 @@ export function PayeCalculator({ onOpenApp }: { onOpenApp: () => void }) {
               onChange={setUif}
               options={[{ value: 'yes', label: 'Standard' }, { value: 'no', label: 'Exempt / contractor' }]}
             />
-            <NumberField label="Annual payroll (for SDL)" prefix="R" value={payroll} onChange={setPayroll} step={50_000} min={0} hint="SDL only applies once total annual payroll exceeds R500,000." />
+            <NumberField label="Annual payroll (for SDL)" prefix={symbol} value={payroll} onChange={setPayroll} step={50_000} min={0} hint="SDL only applies once total annual payroll exceeds R500,000." />
           </>
         }
         results={
           <ResultPanel
             title="Monthly take-home"
-            hero={zar(result.monthlyNet)}
+            hero={money(result.monthlyNet)}
             heroLabel="paid to the employee"
-            heroHint={`${zar(result.monthlyCostToEmployer)} total cost to the employer`}
+            heroHint={`${money(result.monthlyCostToEmployer)} total cost to the employer`}
           >
-            <ResultRow label="Gross salary" value={zar(result.monthlyGross)} />
-            <ResultRow label="PAYE" value={`- ${zar(result.paye.monthlyTax)}`} hint={`Effective ${result.paye.effectiveRatePct}%`} tone="negative" />
-            <ResultRow label="UIF (employee 1%)" value={`- ${zar(result.uifEmployee)}`} tone="negative" />
-            <ResultRow label="Net pay" value={zar(result.monthlyNet)} emphasis />
+            <ResultRow label="Gross salary" value={money(result.monthlyGross)} />
+            <ResultRow label="PAYE" value={`- ${money(result.paye.monthlyTax)}`} hint={`Effective ${result.paye.effectiveRatePct}%`} tone="negative" />
+            <ResultRow label="UIF (employee 1%)" value={`- ${money(result.uifEmployee)}`} tone="negative" />
+            <ResultRow label="Net pay" value={money(result.monthlyNet)} emphasis />
             <div className="pt-3 mt-1 border-t border-slate-200/80">
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400 mb-1">Employer view</p>
-              <ResultRow label="UIF (employer 1%)" value={zar(result.uifEmployer)} />
-              <ResultRow label="SDL (1% if applicable)" value={zar(result.sdlEmployer)} hint={result.sdlEmployer === 0 ? 'Payroll below R500k exemption' : undefined} />
-              <ResultRow label="Total monthly cost" value={zar(result.monthlyCostToEmployer)} emphasis />
+              <ResultRow label="UIF (employer 1%)" value={money(result.uifEmployer)} />
+              <ResultRow label="SDL (1% if applicable)" value={money(result.sdlEmployer)} hint={result.sdlEmployer === 0 ? 'Payroll below R500k exemption' : undefined} />
+              <ResultRow label="Total monthly cost" value={money(result.monthlyCostToEmployer)} emphasis />
             </div>
             <div className="pt-3 mt-1 border-t border-slate-200/80">
-              <ResultRow label="Annual PAYE" value={zar(result.paye.annualTax)} hint={`${zar(result.paye.taxBeforeRebates)} before rebates of ${zar(result.paye.rebates)}`} />
+              <ResultRow label="Annual PAYE" value={money(result.paye.annualTax)} hint={`${money(result.paye.taxBeforeRebates)} before rebates of ${money(result.paye.rebates)}`} />
               <ResultRow label="Marginal tax rate" value={`${result.paye.marginalRatePct}%`} />
             </div>
           </ResultPanel>
@@ -550,6 +619,9 @@ export function PayeCalculator({ onOpenApp }: { onOpenApp: () => void }) {
    7. LOAN REPAYMENT
    --------------------------------------------------------------------- */
 export function LoanCalculator({ onOpenApp }: { onOpenApp: () => void }) {
+  const [currency, setCurrency] = useCurrencyChoice();
+  const symbol = getCurrency(currency).symbol;
+  const money = (n: number) => formatMoney(n, currency);
   const principal = useNumberState(250_000);
   const rate = useNumberState(12.5);
   const months = useNumberState(36);
@@ -572,7 +644,8 @@ export function LoanCalculator({ onOpenApp }: { onOpenApp: () => void }) {
       <CalculatorShell
         inputs={
           <>
-            <NumberField label="Loan amount" prefix="R" value={principal.raw} onChange={principal.setRaw} step={5000} min={0} />
+            <CurrencyPicker value={currency} onChange={setCurrency} />
+            <NumberField label="Loan amount" prefix={symbol} value={principal.raw} onChange={principal.setRaw} step={5000} min={0} />
             <NumberField label="Annual interest rate" suffix="%" value={rate.raw} onChange={rate.setRaw} step={0.25} min={0} hint="The nominal annual rate your lender quotes." />
             <NumberField label="Term" suffix="months" value={months.raw} onChange={months.setRaw} step={1} min={1} max={480} />
           </>
@@ -581,16 +654,16 @@ export function LoanCalculator({ onOpenApp }: { onOpenApp: () => void }) {
           <>
             <ResultPanel
               title="Monthly repayment"
-              hero={zar(result.monthlyPayment)}
+              hero={money(result.monthlyPayment)}
               heroLabel={`over ${result.months} months`}
-              heroHint={`${zar(result.totalInterest)} of that total is interest`}
-              footer={<CopyResult text={`Repayment ${zar(result.monthlyPayment)}/month for ${result.months} months. Total ${zar(result.totalPaid)}, interest ${zar(result.totalInterest)}.`} />}
+              heroHint={`${money(result.totalInterest)} of that total is interest`}
+              footer={<CopyResult text={`Repayment ${money(result.monthlyPayment)}/month for ${result.months} months. Total ${money(result.totalPaid)}, interest ${money(result.totalInterest)}.`} />}
             >
-              <ResultRow label="Amount borrowed" value={zar(principal.value)} />
-              <ResultRow label="Total repaid" value={zar(result.totalPaid)} />
-              <ResultRow label="Total interest" value={zar(result.totalInterest)} tone="negative" />
+              <ResultRow label="Amount borrowed" value={money(principal.value)} />
+              <ResultRow label="Total repaid" value={money(result.totalPaid)} />
+              <ResultRow label="Total interest" value={money(result.totalInterest)} tone="negative" />
               <ResultRow label="Interest as % of loan" value={`${principal.value > 0 ? ((result.totalInterest / principal.value) * 100).toFixed(1) : '0'}%`} />
-              <ResultRow label="Monthly repayment" value={zar(result.monthlyPayment)} emphasis />
+              <ResultRow label="Monthly repayment" value={money(result.monthlyPayment)} emphasis />
             </ResultPanel>
             <button
               onClick={() => setShowSchedule((v) => !v)}
@@ -615,10 +688,10 @@ export function LoanCalculator({ onOpenApp }: { onOpenApp: () => void }) {
                       {schedule.map((row) => (
                         <tr key={row.month} className="text-slate-700">
                           <td className="px-3 py-1.5 text-slate-400">{row.month}</td>
-                          <td className="px-3 py-1.5 text-right">{zar(row.opening)}</td>
-                          <td className="px-3 py-1.5 text-right text-rose-600">{zar(row.interest)}</td>
-                          <td className="px-3 py-1.5 text-right">{zar(row.principal)}</td>
-                          <td className="px-3 py-1.5 text-right font-medium">{zar(row.closing)}</td>
+                          <td className="px-3 py-1.5 text-right">{money(row.opening)}</td>
+                          <td className="px-3 py-1.5 text-right text-rose-600">{money(row.interest)}</td>
+                          <td className="px-3 py-1.5 text-right">{money(row.principal)}</td>
+                          <td className="px-3 py-1.5 text-right font-medium">{money(row.closing)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -644,6 +717,9 @@ export function LoanCalculator({ onOpenApp }: { onOpenApp: () => void }) {
    8. CASH RUNWAY
    --------------------------------------------------------------------- */
 export function RunwayCalculator({ onOpenApp }: { onOpenApp: () => void }) {
+  const [currency, setCurrency] = useCurrencyChoice();
+  const symbol = getCurrency(currency).symbol;
+  const money = (n: number) => formatMoney(n, currency);
   const cash = useNumberState(300_000);
   const inflow = useNumberState(50_000);
   const outflow = useNumberState(90_000);
@@ -661,23 +737,24 @@ export function RunwayCalculator({ onOpenApp }: { onOpenApp: () => void }) {
       <CalculatorShell
         inputs={
           <>
-            <NumberField label="Cash on hand" prefix="R" value={cash.raw} onChange={cash.setRaw} step={10_000} min={0} hint="Money available today, not money owed to you." />
-            <NumberField label="Average monthly income" prefix="R" value={inflow.raw} onChange={inflow.setRaw} step={1000} min={0} />
-            <NumberField label="Average monthly costs" prefix="R" value={outflow.raw} onChange={outflow.setRaw} step={1000} min={0} hint="Everything that leaves the account, including salaries and tax." />
+            <CurrencyPicker value={currency} onChange={setCurrency} />
+            <NumberField label="Cash on hand" prefix={symbol} value={cash.raw} onChange={cash.setRaw} step={10_000} min={0} hint="Money available today, not money owed to you." />
+            <NumberField label="Average monthly income" prefix={symbol} value={inflow.raw} onChange={inflow.setRaw} step={1000} min={0} />
+            <NumberField label="Average monthly costs" prefix={symbol} value={outflow.raw} onChange={outflow.setRaw} step={1000} min={0} hint="Everything that leaves the account, including salaries and tax." />
           </>
         }
         results={
           <ResultPanel
             title="Runway"
             hero={result.isProfitable ? 'Cash-positive' : `${result.runwayMonths} months`}
-            heroLabel={result.isProfitable ? 'No finite runway to run out of' : `At ${zar(result.monthlyBurn)} net burn per month`}
-            heroHint={result.isProfitable ? `Surplus of ${zar(Math.abs(result.monthlyBurn))} per month` : undefined}
-            footer={<CopyResult text={`Runway: ${result.isProfitable ? 'cash-positive' : result.runwayMonths + ' months'} at ${zar(Math.abs(result.monthlyBurn))} ${result.isProfitable ? 'surplus' : 'burn'}/month`} />}
+            heroLabel={result.isProfitable ? 'No finite runway to run out of' : `At ${money(result.monthlyBurn)} net burn per month`}
+            heroHint={result.isProfitable ? `Surplus of ${money(Math.abs(result.monthlyBurn))} per month` : undefined}
+            footer={<CopyResult text={`Runway: ${result.isProfitable ? 'cash-positive' : result.runwayMonths + ' months'} at ${money(Math.abs(result.monthlyBurn))} ${result.isProfitable ? 'surplus' : 'burn'}/month`} />}
           >
-            <ResultRow label="Cash on hand" value={zar(cash.value)} />
-            <ResultRow label="Monthly income" value={zar(inflow.value)} tone="positive" />
-            <ResultRow label="Monthly costs" value={zar(outflow.value)} tone="negative" />
-            <ResultRow label={result.isProfitable ? 'Monthly surplus' : 'Monthly net burn'} value={zar(Math.abs(result.monthlyBurn))} emphasis tone={result.isProfitable ? 'positive' : 'negative'} />
+            <ResultRow label="Cash on hand" value={money(cash.value)} />
+            <ResultRow label="Monthly income" value={money(inflow.value)} tone="positive" />
+            <ResultRow label="Monthly costs" value={money(outflow.value)} tone="negative" />
+            <ResultRow label={result.isProfitable ? 'Monthly surplus' : 'Monthly net burn'} value={money(Math.abs(result.monthlyBurn))} emphasis tone={result.isProfitable ? 'positive' : 'negative'} />
           </ResultPanel>
         }
         notes={
@@ -696,6 +773,9 @@ export function RunwayCalculator({ onOpenApp }: { onOpenApp: () => void }) {
    9. QUOTE CONVERSION
    --------------------------------------------------------------------- */
 export function QuoteCalculator({ onOpenApp }: { onOpenApp: () => void }) {
+  const [currency, setCurrency] = useCurrencyChoice();
+  const symbol = getCurrency(currency).symbol;
+  const money = (n: number) => formatMoney(n, currency);
   const total = useNumberState(50_000);
   const deposit = useNumberState(30);
   const retention = useNumberState(10);
@@ -713,7 +793,8 @@ export function QuoteCalculator({ onOpenApp }: { onOpenApp: () => void }) {
       <CalculatorShell
         inputs={
           <>
-            <NumberField label="Accepted quote total" prefix="R" value={total.raw} onChange={total.setRaw} step={1000} min={0} hint="Including VAT, as the client will be invoiced." />
+            <CurrencyPicker value={currency} onChange={setCurrency} />
+            <NumberField label="Accepted quote total" prefix={symbol} value={total.raw} onChange={total.setRaw} step={1000} min={0} hint="Including VAT, as the client will be invoiced." />
             <NumberField label="Deposit requested" suffix="%" value={deposit.raw} onChange={deposit.setRaw} step={5} min={0} max={100} />
             <NumberField label="Retention held back" suffix="%" value={retention.raw} onChange={retention.setRaw} step={5} min={0} max={100} hint="Common on construction and long contracts - 5-10%." />
           </>
@@ -721,15 +802,15 @@ export function QuoteCalculator({ onOpenApp }: { onOpenApp: () => void }) {
         results={
           <ResultPanel
             title="Payment plan"
-            hero={zar(result.depositAmount)}
+            hero={money(result.depositAmount)}
             heroLabel="deposit to invoice up front"
-            heroHint={`${zar(result.balanceDue)} balances due on completion`}
-            footer={<CopyResult text={`Deposit ${zar(result.depositAmount)} | Retention ${zar(result.retentionHeld)} | Balance ${zar(result.balanceDue)}`} />}
+            heroHint={`${money(result.balanceDue)} balances due on completion`}
+            footer={<CopyResult text={`Deposit ${money(result.depositAmount)} | Retention ${money(result.retentionHeld)} | Balance ${money(result.balanceDue)}`} />}
           >
-            <ResultRow label="Quote total" value={zar(result.total)} />
-            <ResultRow label="Deposit" value={zar(result.depositAmount)} tone="positive" />
-            <ResultRow label="Retention held" value={zar(result.retentionHeld)} hint="Paid after the retention period" />
-            <ResultRow label="Balance on completion" value={zar(result.balanceDue)} emphasis />
+            <ResultRow label="Quote total" value={money(result.total)} />
+            <ResultRow label="Deposit" value={money(result.depositAmount)} tone="positive" />
+            <ResultRow label="Retention held" value={money(result.retentionHeld)} hint="Paid after the retention period" />
+            <ResultRow label="Balance on completion" value={money(result.balanceDue)} emphasis />
           </ResultPanel>
         }
         notes={
@@ -748,6 +829,9 @@ export function QuoteCalculator({ onOpenApp }: { onOpenApp: () => void }) {
    10. LATE PAYMENT RISK
    --------------------------------------------------------------------- */
 export function RiskCalculator({ onOpenApp }: { onOpenApp: () => void }) {
+  const [currency, setCurrency] = useCurrencyChoice();
+  const symbol = getCurrency(currency).symbol;
+  const money = (n: number) => formatMoney(n, currency);
   const amount = useNumberState(15_000);
   const daysOverdue = useNumberState(30);
   const priorLate = useNumberState(2);
@@ -781,7 +865,8 @@ export function RiskCalculator({ onOpenApp }: { onOpenApp: () => void }) {
       <CalculatorShell
         inputs={
           <>
-            <NumberField label="Invoice amount" prefix="R" value={amount.raw} onChange={amount.setRaw} step={1000} min={0} />
+            <CurrencyPicker value={currency} onChange={setCurrency} />
+            <NumberField label="Invoice amount" prefix={symbol} value={amount.raw} onChange={amount.setRaw} step={1000} min={0} />
             <NumberField label="Days overdue" value={daysOverdue.raw} onChange={daysOverdue.setRaw} step={1} min={0} hint="Zero if the invoice is not yet due." />
             <NumberField label="Previous late payments from this client" value={priorLate.raw} onChange={priorLate.setRaw} step={1} min={0} max={99} />
             <NumberField label="Their average days late" value={avgLate.raw} onChange={avgLate.setRaw} step={1} min={0} />
@@ -841,6 +926,9 @@ export function RiskCalculator({ onOpenApp }: { onOpenApp: () => void }) {
    11. CAPACITY PLANNER
    --------------------------------------------------------------------- */
 export function CapacityCalculator({ onOpenApp }: { onOpenApp: () => void }) {
+  const [currency, setCurrency] = useCurrencyChoice();
+  const symbol = getCurrency(currency).symbol;
+  const money = (n: number) => formatMoney(n, currency);
   const headcount = useNumberState(5);
   const hours = useNumberState(40);
   const utilisation = useNumberState(70);
@@ -863,27 +951,28 @@ export function CapacityCalculator({ onOpenApp }: { onOpenApp: () => void }) {
       <CalculatorShell
         inputs={
           <>
+            <CurrencyPicker value={currency} onChange={setCurrency} />
             <NumberField label="Team headcount" value={headcount.raw} onChange={headcount.setRaw} step={1} min={0} hint="Billable people only." />
             <div className="grid grid-cols-2 gap-3">
               <NumberField label="Hours per week" value={hours.raw} onChange={hours.setRaw} step={1} min={0} max={168} />
               <NumberField label="Weeks per year" value={weeks.raw} onChange={weeks.setRaw} step={1} min={0} max={52} />
             </div>
             <NumberField label="Billable utilisation" suffix="%" value={utilisation.raw} onChange={utilisation.setRaw} step={5} min={0} max={100} hint="Time actually invoiced, not time at a desk." />
-            <NumberField label="Average billable rate" prefix="R" value={rate.raw} onChange={rate.setRaw} step={25} min={0} hint="Per hour, blended across the team." />
+            <NumberField label="Average billable rate" prefix={symbol} value={rate.raw} onChange={rate.setRaw} step={25} min={0} hint="Per hour, blended across the team." />
           </>
         }
         results={
           <ResultPanel
             title="Annual delivery capacity"
-            hero={zar(result.annualRevenueCapacity)}
+            hero={money(result.annualRevenueCapacity)}
             heroLabel="revenue the team can support"
             heroHint={`${result.totalBillableHours.toLocaleString('en-ZA')} billable hours per year`}
-            footer={<CopyResult text={`Capacity: ${result.totalBillableHours} billable hours/year, ${zar(result.annualRevenueCapacity)} at ${zar(rate.value)}/hr`} />}
+            footer={<CopyResult text={`Capacity: ${result.totalBillableHours} billable hours/year, ${money(result.annualRevenueCapacity)} at ${money(rate.value)}/hr`} />}
           >
             <ResultRow label="Billable hours per year" value={result.totalBillableHours.toLocaleString('en-ZA')} />
             <ResultRow label="Billable hours per month" value={result.monthlyBillableHours.toLocaleString('en-ZA')} />
-            <ResultRow label="Monthly revenue capacity" value={zar(result.monthlyRevenueCapacity)} />
-            <ResultRow label="Annual revenue capacity" value={zar(result.annualRevenueCapacity)} emphasis />
+            <ResultRow label="Monthly revenue capacity" value={money(result.monthlyRevenueCapacity)} />
+            <ResultRow label="Annual revenue capacity" value={money(result.annualRevenueCapacity)} emphasis />
           </ResultPanel>
         }
         notes={
@@ -937,7 +1026,7 @@ export function ToolsIndex({ onNavigate, onOpenApp }: { onNavigate: (path: strin
           <button
             key={tool.path}
             onClick={() => onNavigate(tool.path)}
-            className="group text-left rounded-2xl border border-slate-200/80 bg-white p-4 hover:border-indigo-300 hover:shadow-[0_18px_40px_-32px_rgba(79,70,229,0.6)] hover:-translate-y-0.5 transition-all"
+            className="group text-left rounded-2xl border border-slate-200/80 bg-white p-4 hover:border-indigo-300 hover:shadow-[0_18px_40px_-32px_rgba(44, 64, 207,0.6)] hover:-translate-y-0.5 transition-all"
           >
             <div className="flex items-center gap-2.5">
               <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-50 to-cyan-50 border border-indigo-100 flex items-center justify-center">
