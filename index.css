@@ -272,7 +272,7 @@ html.dark {
   --color-indigo-900: #1f2a63;
   --color-indigo-950: #141a3d;
 
-  /* Retired violet -> cool indigo-violet, one step bluer and less pink. */
+  /* Retired violet -> bright blue, matching the GeniAI reference. */
   --color-violet-50: #eff6ff;
   --color-violet-100: #dbeafe;
   --color-violet-200: #bfdbfe;
