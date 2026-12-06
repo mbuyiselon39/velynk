@@ -1450,3 +1450,58 @@ html:not(.dark) body {
     animation-iteration-count: 1 !important;
   }
 }
+
+
+/* Preserve the optional dark appearance for people who have selected it.
+   The new GeniAI palette is the default light experience; dark mode remains
+   a deliberate, high-contrast graphite/blue variant rather than a broken mix. */
+.dark .app-shell,
+.dark .app-shell.page-aurora {
+  color: #e2e8f0;
+  color-scheme: dark;
+  background:
+    radial-gradient(880px 520px at 8% -8%,rgba(79,70,229,0.16),transparent 62%),
+    radial-gradient(760px 500px at 94% 0%,rgba(8,145,178,0.12),transparent 60%),
+    linear-gradient(180deg,#0d1424 0%,#0a1020 56%,#0b1220 100%) !important;
+}
+.dark .app-shell .cmd-bar,
+.dark .app-shell .nav-rail,
+.dark .app-shell .app-dock {
+  background: rgba(15,23,42,0.92) !important;
+  border-color: rgba(148,163,184,0.16) !important;
+}
+.dark .app-shell .rail-item { color: #aebbd0; }
+.dark .app-shell .rail-item:hover { background: rgba(96,165,250,0.12); color: #eff6ff; }
+.dark .app-shell .rail-item.is-active {
+  color: #dbeafe;
+  background: linear-gradient(105deg,rgba(79,70,229,0.24),rgba(37,99,235,0.18),rgba(8,145,178,0.12));
+  box-shadow: inset 0 0 0 1px rgba(129,140,248,0.24);
+}
+.dark .app-shell .bg-white:not([class*="bg-gradient"]),
+.dark .page-aurora:not(.app-shell) main .bg-white:not([class*="bg-gradient"]) {
+  background-color: #172033 !important;
+  background-image: linear-gradient(180deg,#172033 0%,#131d30 100%) !important;
+  border-color: #33415c !important;
+  box-shadow: 0 18px 42px -34px rgba(0,0,0,0.7);
+}
+.dark .app-shell [class*="bg-slate-50"] { background-color: #0d1422 !important; }
+.dark .app-shell [class*="border-slate-100"],
+.dark .app-shell [class*="border-slate-200"] { border-color: #33415c !important; }
+.dark .app-shell [class*="text-slate-400"] { color: #94a3b8 !important; }
+.dark .app-shell [class*="text-slate-500"] { color: #a5b1c6 !important; }
+.dark .app-shell [class*="text-slate-600"] { color: #b8c2d6 !important; }
+.dark .app-shell [class*="text-slate-700"] { color: #d1d9e6 !important; }
+.dark .app-shell [class*="text-slate-800"],
+.dark .app-shell [class*="text-slate-900"] { color: #f1f5f9 !important; }
+.dark .app-shell input:not([type="checkbox"]):not([type="radio"]),
+.dark .app-shell select,
+.dark .app-shell textarea {
+  color: #f1f5f9 !important;
+  background-color: #131a2b !important;
+  border-color: #33415c !important;
+}
+.dark .app-shell table thead tr { background: #202b40 !important; }
+.dark .app-shell table th,
+.dark .app-shell table td { color: #cbd5e1 !important; }
+.dark .app-shell .vl-console::after { opacity: 0.25; }
+.dark .app-shell .vl-console:hover { box-shadow: 0 20px 46px -34px rgba(37,99,235,0.42); }
