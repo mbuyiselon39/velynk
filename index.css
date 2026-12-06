@@ -241,11 +241,10 @@ html.dark {
    the workspace, where a violet gradient button competed with a cyan chart
    and a fuchsia accent for the same attention.
 
-   The new identity is a cobalt signal on graphite, with a single warm accent
-   reserved for money that has actually landed:
+   The new identity is a cobalt-to-blue signal with a cyan companion:
 
-     brand    deep cobalt  ->  electric cobalt   (depth and authority)
-     accent   amber        - reserved for premium / Enterprise only
+     brand    deep cobalt  ->  electric blue     (depth and authority)
+     accent   cyan         - a cool companion for highlights and gradients
      success  emerald      - unchanged, means paid / positive
      warning  amber        - unchanged, means pending / attention
      danger   red / rose   - unchanged, means overdue / destructive
@@ -299,7 +298,7 @@ html.dark {
   --color-cyan-900: #1a4470;
   --color-cyan-950: #112a4a;
 
-  /* Retired fuchsia -> warm signal accent, used sparingly for Enterprise. */
+  /* Retired fuchsia -> clear cyan companion to the cobalt signal. */
   --color-fuchsia-50: #ecfeff;
   --color-fuchsia-100: #cffafe;
   --color-fuchsia-200: #a5f3fc;
@@ -1505,3 +1504,31 @@ html:not(.dark) body {
 .dark .app-shell table td { color: #cbd5e1 !important; }
 .dark .app-shell .vl-console::after { opacity: 0.25; }
 .dark .app-shell .vl-console:hover { box-shadow: 0 20px 46px -34px rgba(37,99,235,0.42); }
+
+
+/* The Enterprise plan card used to be a near-black exception. Bring it into
+   the same bright, blue/cyan family as the other pricing cards. */
+.page-aurora:not(.app-shell) main article[class*="bg-[linear-gradient"] {
+  background: linear-gradient(150deg,#eef2ff 0%,#ffffff 64%,#ecfeff 100%) !important;
+  border: 1px solid rgba(79,70,229,0.24) !important;
+  color: #17233d !important;
+  box-shadow: 0 26px 60px -42px rgba(79,70,229,0.34);
+}
+.page-aurora:not(.app-shell) main article[class*="bg-[linear-gradient"] h2,
+.page-aurora:not(.app-shell) main article[class*="bg-[linear-gradient"] span[class*="text-white"] {
+  color: #17233d !important;
+}
+.page-aurora:not(.app-shell) main article[class*="bg-[linear-gradient"] p[class*="text-white"],
+.page-aurora:not(.app-shell) main article[class*="bg-[linear-gradient"] li[class*="text-white"] {
+  color: #526078 !important;
+}
+.page-aurora:not(.app-shell) main article[class*="bg-[linear-gradient"] p[class*="text-cyan-300"],
+.page-aurora:not(.app-shell) main article[class*="bg-[linear-gradient"] li svg[class*="text-cyan-300"] {
+  color: #2563eb !important;
+}
+.page-aurora:not(.app-shell) main article[class*="bg-[linear-gradient"] button {
+  color: #ffffff !important;
+  background-image: linear-gradient(110deg,#4f46e5 0%,#2563eb 58%,#0891b2 100%) !important;
+  border: 0 !important;
+  box-shadow: 0 14px 30px -18px rgba(79,70,229,0.52);
+}
