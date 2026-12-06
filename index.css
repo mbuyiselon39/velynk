@@ -1366,7 +1366,7 @@ html:not(.dark) body {
 .page-aurora:not(.app-shell) main h3 {
   color: #17233d;
 }
-.page-aurora:not(.app-shell) main p { color: #52627c; }
+.page-aurora:not(.app-shell) main p:not([class*="text-"]) { color: #52627c; }
 .page-aurora:not(.app-shell) main .bg-slate-50 { background: #f5f8ff; }
 .page-aurora:not(.app-shell) main input,
 .page-aurora:not(.app-shell) main select,
