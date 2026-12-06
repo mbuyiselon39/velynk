@@ -42,7 +42,7 @@ export default function AuthScreen({ onSkip, initialMode = 'signin', onClose }: 
   };
 
   return (
-    <div className="vl-landing fixed inset-0 z-[999] flex items-center justify-center overflow-hidden px-4 py-8">
+    <div className="vl-landing vl-auth-geniai fixed inset-0 z-[999] flex items-center justify-center overflow-hidden px-4 py-8">
       <div className="absolute inset-0 vl-mesh" aria-hidden="true" />
       <div className="absolute inset-0 vl-grid opacity-70" aria-hidden="true" />
       <div className="absolute top-[-8rem] left-1/2 -translate-x-1/2 w-[38rem] h-[38rem] rounded-full bg-cyan-500/12 blur-[110px] pointer-events-none" aria-hidden="true" />
