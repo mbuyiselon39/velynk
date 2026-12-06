@@ -36,7 +36,7 @@ export default function PublicInvoiceView() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="vl-public-invoice-geniai min-h-screen flex items-center justify-center bg-slate-50">
         <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
       </div>
     );
@@ -44,7 +44,7 @@ export default function PublicInvoiceView() {
 
   if (error || !data) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+      <div className="vl-public-invoice-geniai min-h-screen flex items-center justify-center bg-slate-50 px-4">
         <div className="max-w-sm text-center">
           <AlertCircle className="w-10 h-10 text-slate-300 mx-auto mb-4" />
           <h1 className="text-lg font-semibold text-slate-900 mb-1">Invoice not found</h1>
@@ -92,7 +92,7 @@ export default function PublicInvoiceView() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100">
+    <div className="vl-public-invoice-geniai min-h-screen bg-slate-100">
       <div className="sticky top-0 z-10 bg-white/90 backdrop-blur border-b border-slate-200 px-4 py-3 flex items-center justify-between">
         <span className="text-sm font-semibold text-slate-700">Invoice {data.invoiceNumber}</span>
         <button
