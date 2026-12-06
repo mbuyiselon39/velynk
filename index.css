@@ -1238,7 +1238,7 @@ html:not(.dark) body {
 .app-shell.page-aurora,
 .page-aurora:not(.app-shell) {
   background:
-    radial-gradient(880px 520px at 8% -8%, rgba(99, 102, 241, 0.09), transparent 62%),
+    radial-gradient(880px 520px at 8% -8%, rgba(79, 70, 229, 0.09), transparent 62%),
     radial-gradient(760px 500px at 94% 0%, rgba(56, 189, 248, 0.10), transparent 60%),
     linear-gradient(180deg, #fbfcff 0%, #f5f8ff 56%, #f8faff 100%) !important;
 }
