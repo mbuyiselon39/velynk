@@ -119,8 +119,8 @@ function LogoMark({ className = 'w-6 h-6' }: { className?: string }) {
   return (
     <svg viewBox="0 0 48 48" className={className} fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
-        <linearGradient id="vmFront" x1="7" y1="5" x2="42" y2="44" gradientUnits="userSpaceOnUse"><stop stopColor="#b4adff"/><stop offset=".35" stopColor="#6d80fa"/><stop offset=".7" stopColor="#6f5cf0"/><stop offset="1" stopColor="#8ed3ff"/></linearGradient>
-        <linearGradient id="vmSide" x1="12" y1="12" x2="38" y2="44" gradientUnits="userSpaceOnUse"><stop stopColor="#2c40cf"/><stop offset="1" stopColor="#195fa6"/></linearGradient>
+        <linearGradient id="vmFront" x1="7" y1="5" x2="42" y2="44" gradientUnits="userSpaceOnUse"><stop stopColor="#93c5fd"/><stop offset=".35" stopColor="#3b82f6"/><stop offset=".7" stopColor="#2563eb"/><stop offset="1" stopColor="#67e8f9"/></linearGradient>
+        <linearGradient id="vmSide" x1="12" y1="12" x2="38" y2="44" gradientUnits="userSpaceOnUse"><stop stopColor="#1d4ed8"/><stop offset="1" stopColor="#075985"/></linearGradient>
         <linearGradient id="vmShine" x1="15" y1="8" x2="32" y2="30" gradientUnits="userSpaceOnUse"><stop stopColor="#fff" stopOpacity=".95"/><stop offset="1" stopColor="#fff" stopOpacity="0"/></linearGradient>
         <filter id="vmShadow" x="-40%" y="-30%" width="180%" height="190%"><feDropShadow dx="0" dy="3" stdDeviation="2.5" floodColor="#000" floodOpacity=".35"/></filter>
       </defs>
