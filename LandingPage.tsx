@@ -197,7 +197,7 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
       ref={scrollRef as any}
       role="main"
       aria-label="Velynk - the operating system for your business"
-      className="vl-landing fixed inset-0 z-[999]"
+      className="vl-landing vl-geniai fixed inset-0 z-[999]"
     >
       <div className="vl-progress" style={{ width: `${progress}%` }} aria-hidden="true" />
 
@@ -281,30 +281,29 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
             <div className="max-w-xl">
               <div className="vl-chip">
                 <span className="vl-dot" />
-                Live · Business OS
+                THE BUSINESS FINANCE WORKSPACE
               </div>
 
               <h1 className="vl-display mt-6 text-white text-[clamp(2.6rem,7vw,4.5rem)]">
-                Invoice it.
+                Get paid faster.
                 <br />
-                Send it on
+                Run your business
                 <br />
-                <span className="vl-signal-text">WhatsApp.</span>
+                <span className="vl-signal-text">smarter.</span>
               </h1>
 
               <LiveReadout />
 
               <p className="mt-5 text-[15px] sm:text-base leading-relaxed text-white/55 max-w-lg">
-                One console for the whole business: invoices your clients actually
-                open, reminders that chase for you, statements and the VAT201
-                already worked out - plus payroll, time, projects and inventory
-                reading from the same ledger.
+                Create polished invoices, collect payments and stay ahead of cash flow.
+                Bring clients, expenses, inventory, payroll and reporting into one
+                connected workspace built for ambitious businesses.
               </p>
 
               <div className="mt-8 flex flex-col sm:flex-row gap-3">
                 <button onClick={onEnter} className="vl-btn vl-btn-primary px-6 py-3.5 text-[15px]">
                   <Rocket className="w-[18px] h-[18px]" />
-                  Launch free console
+                  Get started for free
                 </button>
                 <button onClick={onEnterInvoices} className="vl-btn vl-btn-ghost px-6 py-3.5 text-[15px]">
                   Create an invoice
@@ -356,11 +355,12 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
                   </div>
                   <div className="flex items-center gap-1.5 kicker text-[9px] text-white/35">
                     <Terminal className="w-3 h-3" />
-                    velynk · console
+                    velynk · financial overview
                   </div>
                 </div>
 
                 <div className="rounded-2xl bg-[#080b14]/85 border border-white/8 p-4 space-y-3">
+                  <p className="text-[9px] text-white/35 text-right">Illustrative product preview</p>
                   {/* HUD status rail */}
                   <div className="flex items-center justify-between gap-2 pb-2.5 mb-0.5 border-b border-white/6">
                     <div className="flex items-center gap-1.5 overflow-hidden">
@@ -434,7 +434,7 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
               <div className="hidden sm:flex absolute -right-4 bottom-16 vl-glass px-3 py-2 items-center gap-2 vl-float" style={{ animationDelay: '2.4s', animationDuration: '7.5s' }}>
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
                 <div>
-                  <p className="kicker text-[7.5px] text-white/40">risk engine</p>
+                  <p className="kicker text-[7.5px] text-white/40">attention needed · example</p>
                   <p className="text-[11px] text-white font-medium leading-tight">2 flagged</p>
                 </div>
               </div>
