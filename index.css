@@ -274,17 +274,17 @@ html.dark {
   --color-indigo-950: #141a3d;
 
   /* Retired violet -> cool indigo-violet, one step bluer and less pink. */
-  --color-violet-50: #f2f1ff;
-  --color-violet-100: #e8e6ff;
-  --color-violet-200: #d4d0ff;
-  --color-violet-300: #b4adff;
-  --color-violet-400: #8f83fb;
-  --color-violet-500: #6f5cf0;
-  --color-violet-600: #5b45d6;
-  --color-violet-700: #4a37ad;
-  --color-violet-800: #3d2f89;
-  --color-violet-900: #352b6b;
-  --color-violet-950: #201944;
+  --color-violet-50: #eff6ff;
+  --color-violet-100: #dbeafe;
+  --color-violet-200: #bfdbfe;
+  --color-violet-300: #93c5fd;
+  --color-violet-400: #60a5fa;
+  --color-violet-500: #3b82f6;
+  --color-violet-600: #2563eb;
+  --color-violet-700: #1d4ed8;
+  --color-violet-800: #1e40af;
+  --color-violet-900: #1e3a8a;
+  --color-violet-950: #172554;
 
   /* Retired cyan -> glacier blue. No longer teal, no longer a second brand. */
   --color-cyan-50: #eef8ff;
@@ -300,17 +300,17 @@ html.dark {
   --color-cyan-950: #112a4a;
 
   /* Retired fuchsia -> warm signal accent, used sparingly for Enterprise. */
-  --color-fuchsia-50: #fff5f0;
-  --color-fuchsia-100: #ffe8dc;
-  --color-fuchsia-200: #ffcdb4;
-  --color-fuchsia-300: #ffab84;
-  --color-fuchsia-400: #fd8355;
-  --color-fuchsia-500: #f26330;
-  --color-fuchsia-600: #e04a1c;
-  --color-fuchsia-700: #b93a17;
-  --color-fuchsia-800: #933217;
-  --color-fuchsia-900: #772d16;
-  --color-fuchsia-950: #401509;
+  --color-fuchsia-50: #ecfeff;
+  --color-fuchsia-100: #cffafe;
+  --color-fuchsia-200: #a5f3fc;
+  --color-fuchsia-300: #67e8f9;
+  --color-fuchsia-400: #38bdf8;
+  --color-fuchsia-500: #0ea5e9;
+  --color-fuchsia-600: #0284c7;
+  --color-fuchsia-700: #0369a1;
+  --color-fuchsia-800: #075985;
+  --color-fuchsia-900: #0c4a6e;
+  --color-fuchsia-950: #082f49;
 
   /* Neutrals - cool graphite rather than blue-grey, so panels sit in the
      same temperature as the cobalt brand instead of fighting it. */
@@ -1198,5 +1198,255 @@ html.dark {
     animation-iteration-count:1 !important;
     scroll-behavior:auto !important;
     transition-duration:.01ms !important;
+  }
+}
+
+
+/* ================================================================
+   VELYNK · GENIAI WORKSPACE SYSTEM
+   Shared visual language for the authenticated workspace, public
+   inner pages, dialogs and authentication. Functionality is untouched.
+   ================================================================ */
+:root {
+  --vl-cyan: #0891b2;
+  --vl-violet: #4f46e5;
+  --vl-fuchsia: #2563eb;
+  --vl-void: #f8faff;
+  --vl-deep: #f3f7ff;
+  --vl-panel: #ffffff;
+  --vl-line: rgba(100, 116, 139, 0.16);
+  --vl-signal: linear-gradient(110deg, #4f46e5 0%, #2563eb 56%, #0891b2 100%);
+  --vl-hud-line: rgba(79, 70, 229, 0.10);
+  --vl-hud-line-strong: rgba(79, 70, 229, 0.26);
+  --vl-glow-soft: 0 14px 38px -22px rgba(79, 70, 229, 0.24);
+  --vl-glow-strong: 0 18px 42px -22px rgba(37, 99, 235, 0.38);
+  --vl-bracket: rgba(79, 70, 229, 0.28);
+  --vl-radius: 22px;
+}
+
+html:not(.dark) body {
+  background: #f8faff;
+  color: #1e293b;
+}
+
+.app-shell {
+  color: #1e293b;
+  background: #f8faff;
+  color-scheme: light;
+}
+
+.app-shell.page-aurora,
+.page-aurora:not(.app-shell) {
+  background:
+    radial-gradient(880px 520px at 8% -8%, rgba(99, 102, 241, 0.09), transparent 62%),
+    radial-gradient(760px 500px at 94% 0%, rgba(56, 189, 248, 0.10), transparent 60%),
+    linear-gradient(180deg, #fbfcff 0%, #f5f8ff 56%, #f8faff 100%) !important;
+}
+
+/* The top bar and navigation use the same translucent white surface as
+   the GeniAI reference, with a quiet blue edge instead of a dark console. */
+.app-shell .cmd-bar,
+.page-aurora:not(.app-shell) header {
+  background: rgba(255, 255, 255, 0.86) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18) !important;
+  box-shadow: 0 12px 34px -30px rgba(30, 41, 59, 0.34) !important;
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+}
+
+.app-shell .cmd-bar::after { opacity: 0.55; }
+
+.app-shell .nav-rail {
+  background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(247,250,255,0.98)) !important;
+  border-right: 1px solid rgba(148,163,184,0.2) !important;
+  box-shadow: 12px 0 38px -34px rgba(30,41,59,0.26);
+}
+
+.app-shell .rail-item {
+  border-radius: 14px;
+  color: #526078;
+}
+.app-shell .rail-item:hover {
+  background: rgba(79,70,229,0.065);
+  color: #273b68;
+}
+.app-shell .rail-item.is-active {
+  color: #3730a3;
+  background: linear-gradient(105deg, rgba(79,70,229,0.10), rgba(37,99,235,0.075), rgba(8,145,178,0.055));
+  box-shadow: inset 0 0 0 1px rgba(79,70,229,0.12), 0 8px 22px -18px rgba(79,70,229,0.35);
+}
+.app-shell .rail-item.is-active::before {
+  background: linear-gradient(180deg,#4f46e5,#0891b2);
+  box-shadow: 0 0 10px rgba(79,70,229,0.28);
+}
+.app-shell .app-dock {
+  background: rgba(255,255,255,0.92) !important;
+  border-top: 1px solid rgba(148,163,184,0.2) !important;
+  box-shadow: 0 -12px 34px -30px rgba(30,41,59,0.32);
+}
+.app-shell .dock-item.is-active { color: #4338ca; }
+.app-shell .dock-pill {
+  background: linear-gradient(110deg,rgba(79,70,229,0.11),rgba(37,99,235,0.09),rgba(8,145,178,0.08));
+}
+
+/* Clean product cards: white, softly lifted, with no dark-console chrome. */
+.app-shell .bg-white:not([class*="bg-gradient"]),
+.page-aurora:not(.app-shell) main .bg-white:not([class*="bg-gradient"]) {
+  background-color: #ffffff !important;
+  background-image: linear-gradient(180deg,#ffffff 0%,#fcfdff 100%) !important;
+  border-color: #e6ebf5 !important;
+  box-shadow: 0 16px 42px -34px rgba(30,41,59,0.30);
+}
+
+.app-shell [class*="bg-slate-50"] {
+  background-color: #f5f8ff;
+}
+.app-shell [class*="border-slate-100"],
+.app-shell [class*="border-slate-200"] {
+  border-color: #e6ebf5;
+}
+.app-shell [class*="text-slate-400"] { color: #71809a; }
+.app-shell [class*="text-slate-500"] { color: #5c6b84; }
+.app-shell [class*="text-slate-600"] { color: #465670; }
+.app-shell [class*="text-slate-700"] { color: #34435d; }
+.app-shell [class*="text-slate-800"],
+.app-shell [class*="text-slate-900"] { color: #18243d; }
+
+/* Replace the old indigo-to-violet button treatment with the reference's
+   cobalt-to-sky-to-cyan signal. Status colours remain semantic. */
+.app-shell button[class*="from-indigo-500"][class*="to-violet-"],
+.app-shell a[class*="from-indigo-500"][class*="to-violet-"],
+.app-shell [class*="from-cyan-400"][class*="to-violet-"] {
+  background-image: linear-gradient(110deg,#4f46e5 0%,#2563eb 58%,#0891b2 100%) !important;
+}
+.app-shell button[class*="from-indigo-500"][class*="to-violet-"],
+.app-shell button[class*="from-cyan-400"][class*="to-violet-"] {
+  color: #ffffff !important;
+  box-shadow: 0 14px 30px -18px rgba(79,70,229,0.56);
+}
+.app-shell button[class*="from-indigo-500"][class*="to-violet-"]:hover,
+.app-shell button[class*="from-cyan-400"][class*="to-violet-"]:hover {
+  box-shadow: 0 18px 34px -18px rgba(37,99,235,0.52);
+  transform: translateY(-1px);
+}
+
+.app-shell input:not([type="checkbox"]):not([type="radio"]),
+.app-shell select,
+.app-shell textarea {
+  color: #1e293b;
+  background-color: #ffffff;
+  border-color: #dce4f1;
+  border-radius: 13px;
+}
+.app-shell input::placeholder,
+.app-shell textarea::placeholder { color: #8491a7; }
+.app-shell input:focus,
+.app-shell select:focus,
+.app-shell textarea:focus {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 3px rgba(79,70,229,0.10);
+  outline: none;
+}
+
+.app-shell table thead tr { background: #f5f8ff; }
+.app-shell table th { color: #687791; }
+.app-shell table td { color: #465670; }
+.app-shell .vl-console::before { opacity: 0.4; }
+.app-shell .vl-console::after { opacity: 0.12; }
+.app-shell .vl-console:hover {
+  box-shadow: 0 20px 46px -34px rgba(79,70,229,0.28);
+}
+
+/* Public inner pages share the same card, text and control palette. */
+.page-aurora:not(.app-shell) main {
+  color: #24324b;
+}
+.page-aurora:not(.app-shell) main h1,
+.page-aurora:not(.app-shell) main h2,
+.page-aurora:not(.app-shell) main h3 {
+  color: #17233d;
+}
+.page-aurora:not(.app-shell) main p { color: #52627c; }
+.page-aurora:not(.app-shell) main .bg-slate-50 { background: #f5f8ff; }
+.page-aurora:not(.app-shell) main input,
+.page-aurora:not(.app-shell) main select,
+.page-aurora:not(.app-shell) main textarea {
+  background: #fff;
+  border-color: #dce4f1;
+  border-radius: 13px;
+}
+.page-aurora:not(.app-shell) footer {
+  background: linear-gradient(135deg,#172554,#1e3a8a 58%,#164e63) !important;
+  color: #eaf2ff;
+}
+.page-aurora:not(.app-shell) footer [class*="text-white/"] { color: rgba(239,246,255,0.76) !important; }
+
+/* Authentication is an inner product screen too: bright glass panel,
+   readable navy copy, and the same blue/cyan halo as the public site. */
+.vl-auth-geniai {
+  background: #f7f9ff !important;
+  color: #1e293b;
+}
+.vl-auth-geniai .vl-mesh {
+  background:
+    radial-gradient(760px 480px at 12% 0%,rgba(79,70,229,0.14),transparent 64%),
+    radial-gradient(700px 460px at 92% 8%,rgba(56,189,248,0.16),transparent 62%),
+    linear-gradient(180deg,#fbfcff,#f3f7ff) !important;
+}
+.vl-auth-geniai .vl-grid {
+  background-image: linear-gradient(to right,rgba(100,116,139,0.055) 1px,transparent 1px),linear-gradient(to bottom,rgba(100,116,139,0.055) 1px,transparent 1px);
+}
+.vl-auth-geniai .vl-noise { opacity: 0.012; }
+.vl-auth-geniai .vl-glass {
+  color: #24324b;
+  background: rgba(255,255,255,0.88) !important;
+  border: 1px solid rgba(148,163,184,0.24) !important;
+  box-shadow: 0 30px 80px -48px rgba(30,41,59,0.38), inset 0 1px 0 #fff;
+  backdrop-filter: blur(24px);
+}
+.vl-auth-geniai .vl-glass h2,
+.vl-auth-geniai .vl-glass label { color: #17233d !important; }
+.vl-auth-geniai .vl-glass p { color: #5b6a83; }
+.vl-auth-geniai .vl-glass input {
+  background: #fff;
+  color: #1e293b;
+  border: 1px solid #dce4f1;
+}
+.vl-auth-geniai .vl-glass input::placeholder { color: #8491a7; }
+.vl-auth-geniai .vl-glass button:not([class*="bg-gradient"]) { color: #40516e; }
+.vl-auth-geniai .vl-glass button[class*="bg-gradient"] {
+  background-image: linear-gradient(110deg,#4f46e5,#2563eb 58%,#0891b2) !important;
+}
+.vl-auth-geniai .vl-glass .text-white\/60,
+.vl-auth-geniai .vl-glass .text-white\/50,
+.vl-auth-geniai .vl-glass .text-white\/40 { color: #64748b !important; }
+.vl-auth-geniai .vl-glass .text-white { color: #17233d; }
+.vl-auth-geniai .vl-glass button.bg-gradient-to-r,
+.vl-auth-geniai .vl-glass button[class*="from-indigo-"] { color: #fff !important; }
+
+/* Focus, motion and mobile refinements. */
+.app-shell button:focus-visible,
+.app-shell a:focus-visible,
+.page-aurora:not(.app-shell) button:focus-visible,
+.page-aurora:not(.app-shell) a:focus-visible,
+.vl-auth-geniai button:focus-visible,
+.vl-auth-geniai a:focus-visible {
+  outline: 3px solid rgba(79,70,229,0.72);
+  outline-offset: 3px;
+}
+@media (max-width: 767px) {
+  .app-shell .nav-rail { box-shadow: 18px 0 44px -30px rgba(30,41,59,0.34); }
+  .app-shell .page-enter { padding-top: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell *,
+  .app-shell *::before,
+  .app-shell *::after,
+  .vl-auth-geniai *,
+  .vl-auth-geniai *::before,
+  .vl-auth-geniai *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
