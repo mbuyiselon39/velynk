@@ -1532,3 +1532,32 @@ html:not(.dark) body {
   border: 0 !important;
   box-shadow: 0 14px 30px -18px rgba(79,70,229,0.52);
 }
+
+
+/* Customer-facing invoice portal: the chrome follows the same bright
+   GeniAI-inspired shell while the actual invoice document remains untouched. */
+.vl-public-invoice-geniai {
+  min-height: 100vh;
+  color: #1e293b;
+  background:
+    radial-gradient(820px 500px at 8% -8%,rgba(79,70,229,0.10),transparent 62%),
+    radial-gradient(760px 480px at 94% 0%,rgba(56,189,248,0.10),transparent 60%),
+    linear-gradient(180deg,#fbfcff 0%,#f4f7ff 58%,#f8faff 100%) !important;
+}
+.vl-public-invoice-geniai > .sticky {
+  background: rgba(255,255,255,0.88) !important;
+  border-color: rgba(148,163,184,0.2) !important;
+  box-shadow: 0 12px 34px -30px rgba(30,41,59,0.34);
+  backdrop-filter: blur(24px) saturate(160%);
+}
+.vl-public-invoice-geniai > .sticky > span { color: #34435d; }
+.vl-public-invoice-geniai > .sticky button {
+  background-image: linear-gradient(110deg,#4f46e5 0%,#2563eb 58%,#0891b2 100%) !important;
+  box-shadow: 0 14px 30px -18px rgba(79,70,229,0.52);
+}
+.vl-public-invoice-geniai > .max-w-3xl > .bg-white {
+  border: 1px solid #e6ebf5;
+  box-shadow: 0 26px 70px -48px rgba(30,41,59,0.32);
+}
+.vl-public-invoice-geniai .text-slate-400 { color: #71809a; }
+.vl-public-invoice-geniai .text-slate-500 { color: #5c6b84; }
