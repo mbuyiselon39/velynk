@@ -2672,7 +2672,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
 
                       {/* Price */}
                       <div className="flex items-baseline gap-1">
-                        <span className={`text-4xl font-extrabold tracking-tight ${isPro ? 'text-white' : 'text-slate-900'}`}>{formatZAR(p.priceZAR)}</span>
+                        <span className={`text-4xl font-extrabold tracking-tight ${isPro ? 'text-white' : 'text-slate-900'}`}>{p.priceZAR === 0 ? 'Free' : formatZAR(p.priceZAR)}</span>
                         {p.priceZAR > 0 && <span className={`text-xs ${isPro ? 'text-slate-400' : 'text-slate-400'}`}>/ month</span>}
                       </div>
                       <p className={`text-xs mt-1 mb-5 font-medium ${isPro ? 'text-amber-300' : isFeatured ? 'text-indigo-600' : 'text-slate-600'}`}>{p.tagline}</p>
