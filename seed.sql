@@ -13,12 +13,12 @@ insert into public.plan_limits (
   allow_advanced_reports, allow_data_export, features
 ) values
 (
-  'free', 'Free', 0, 3, 0, 5, 1, 10, false, false, false, true,
+  'free', 'Starter Pack', 0, 3, 0, 5, 1, 10, false, false, false, true,
   '["Professional invoicing for up to 3 clients","5 invoices + 3 estimates per month","Expense & income tracking","2 invoice templates","Local device storage (50 MB)","PDF & CSV export","Public invoice viewing"]'::jsonb
 ),
 (
   'growth', 'Starter', 99, null, 5, null, 25, 250, true, false, true, true,
-  '["Everything in Free","Unlimited clients, invoices & estimates","Recurring invoices + automated payment reminders","Custom branding & 7 professional templates","Time, GPS attendance & payroll for up to 5 employees","Projects, tasks, expenses & receipt capture","Inventory with low-stock alerts (250 items)","P&L + VAT/tax reporting","Secure account sync (5 GB)","CSV/PDF reporting exports"]'::jsonb
+  '["Everything in Starter Pack","Unlimited clients, invoices & estimates","Recurring invoices + automated payment reminders","Custom branding & 7 professional templates","Time, GPS attendance & payroll for up to 5 employees","Projects, tasks, expenses & receipt capture","Inventory with low-stock alerts (250 items)","P&L + VAT/tax reporting","Secure account sync (5 GB)","CSV/PDF reporting exports"]'::jsonb
 ),
 (
   'pro', 'Pro', 249, null, null, null, null, null, true, true, true, true,
