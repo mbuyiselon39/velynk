@@ -54,6 +54,7 @@ const required = [
   "functions/api/paystack-verify.ts",
   "functions/api/paystack-webhook.ts",
   "functions/api/paystack-manage-link.ts",
+  "supabase-migration-mfa.sql",
   "OtpCodeInput.tsx",
   "MfaSettings.tsx",
   "PaystackManageSubscription.tsx",
