@@ -78,14 +78,15 @@ export async function verifyUser(request: Request, env: any): Promise<VerifiedUs
       return null;
     }
     if (assuranceLevel !== 'aal2') {
-      const factorsResponse = await fetch(`${env.SUPABASE_URL}/auth/v1/factors`, {
+      const factorsResponse = await fetch(`${env.SUPABASE_URL}/rest/v1/auth/factors?select=factor_type,status`, {
         headers: { Authorization: `Bearer ${token}`, apikey: env.SUPABASE_ANON_KEY },
         signal: AbortSignal.timeout(8000),
       });
       if (!factorsResponse.ok) return null;
       const factors = await factorsResponse.json();
-      const verifiedFactor = [...(factors?.totp || []), ...(factors?.phone || [])]
-        .some((factor: any) => factor.status === 'verified');
+      const verifiedFactor = Array.isArray(factors) && factors.some((factor: any) =>
+        factor.status === 'verified' && (factor.factor_type === 'totp' || factor.factor_type === 'phone')
+      );
       if (verifiedFactor) return null;
     }
 
