@@ -367,6 +367,13 @@ export const PLANS: Record<SubscriptionTier, PlanLimits> = {
   enterprise: ENTERPRISE,
 };
 
+/** Paystack charge amounts are derived from the published ZAR plan prices. */
+export const PAYSTACK_PLAN_AMOUNTS = {
+  growth: PLANS.growth.priceZAR * 100,
+  pro: PLANS.pro.priceZAR * 100,
+  enterprise: PLANS.enterprise.priceZAR * 100,
+} as const;
+
 export const PLAN_ORDER: SubscriptionTier[] = ['free', 'growth', 'pro', 'enterprise'];
 
 /** Tiers that require a paid Paystack checkout. */
@@ -396,7 +403,7 @@ export function hasCapability(tier: SubscriptionTier, cap: keyof PlanCapabilitie
 
 export function formatZAR(amount: number): string {
   if (amount === 0) return 'Free';
-  return `ZAR ${amount.toFixed(0)}`;
+  return `R${amount.toFixed(0)}`;
 }
 
 export interface FeatureRow {
@@ -410,7 +417,7 @@ export const FEATURE_MATRIX: FeatureRow[] = [
   { category: 'Invoicing & Estimates', label: 'Active clients', values: { free: '3', growth: 'Unlimited', pro: 'Unlimited', enterprise: 'Unlimited' } },
   { category: 'Invoicing & Estimates', label: 'Invoices per month', values: { free: '5', growth: 'Unlimited', pro: 'Unlimited', enterprise: 'Unlimited' } },
   { category: 'Invoicing & Estimates', label: 'Estimates per month', values: { free: '3', growth: 'Unlimited', pro: 'Unlimited', enterprise: 'Unlimited' } },
-  { category: 'Invoicing & Estimates', label: 'Invoice templates', values: { free: '2', growth: '7', pro: 'All 10', enterprise: 'All 10 + custom' } },
+  { category: 'Invoicing & Estimates', label: 'Invoice templates', values: { free: '2', growth: '7', pro: 'All 10', enterprise: 'All 10' } },
   { category: 'Invoicing & Estimates', label: 'Recurring invoices', values: { free: false, growth: true, pro: true, enterprise: true } },
   { category: 'Invoicing & Estimates', label: 'Automated payment reminders', values: { free: false, growth: true, pro: true, enterprise: true } },
   { category: 'Invoicing & Estimates', label: 'Custom branding & logo', values: { free: false, growth: true, pro: true, enterprise: true } },
