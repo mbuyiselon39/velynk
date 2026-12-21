@@ -32,6 +32,26 @@ export async function onRequestPost(context: any): Promise<Response> {
     const planCode = env[plan.planEnv];
     if (!planCode) return json({ success: false, error: `${plan.name} Paystack plan is not configured.` }, 503);
 
+    // Paystack ignores the transaction amount when a recurring plan code is
+    // supplied. Fetch the plan first so a stale dashboard plan can never
+    // charge a different price from the one shown in Velynk.
+    const planResponse = await fetch(`https://api.paystack.co/plan/${encodeURIComponent(planCode)}`, {
+      headers: { Authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}` },
+      signal: AbortSignal.timeout(12_000),
+    });
+    const planResult = await planResponse.json().catch(() => ({}));
+    const configuredPlan = planResult?.data;
+    if (
+      !planResponse.ok ||
+      !planResult?.status ||
+      Number(configuredPlan?.amount) !== plan.amount ||
+      configuredPlan?.currency !== 'ZAR' ||
+      configuredPlan?.interval !== 'monthly'
+    ) {
+      console.error('Paystack plan configuration does not match Velynk pricing', planTier);
+      return json({ success: false, error: `The ${plan.name} recurring plan is not configured at the current Velynk price. Update its Paystack plan code in Cloudflare before checkout.` }, 503);
+    }
+
     const origin = new URL(request.url).origin;
     const reference = `velynk_${planTier}_${crypto.randomUUID().replace(/-/g, '')}`;
     const response = await fetch('https://api.paystack.co/transaction/initialize', {
