@@ -691,6 +691,33 @@ export default function App() {
     }
   };
 
+  // The marketing landing page is the public front door. Do not mount the
+  // workspace shell, navigation, dashboard or data-heavy sections underneath
+  // it: doing so previously placed the hero after the app in document order.
+  // Keep these hidden bridge buttons mounted so PublicSite can still hand off
+  // to the workspace through main.tsx without changing the router contract.
+  if (showHero) {
+    return (
+      <>
+        <button data-vel-enter hidden onClick={enterApp} aria-hidden="true" tabIndex={-1} />
+        <button
+          data-vel-signin
+          hidden
+          aria-hidden="true"
+          tabIndex={-1}
+          onClick={() => { enterApp(); setAuthInitialMode('signin'); setShowManualAuth(true); }}
+        />
+        <LandingPage
+          onEnter={enterApp}
+          onEnterInvoices={() => { enterApp(); setActiveTab('invoices'); }}
+          onSignIn={() => { enterApp(); setAuthInitialMode('signin'); setShowManualAuth(true); }}
+          onSignUp={() => { enterApp(); setAuthInitialMode('signup'); setShowManualAuth(true); }}
+          onNavigate={(path) => window.location.assign(path)}
+        />
+      </>
+    );
+  }
+
   if (needsAuthGate) {
     return <AuthScreen onSkip={skipAuth} />;
   }
@@ -834,31 +861,7 @@ export default function App() {
         <div key={activeTab} className="page-enter py-5">{renderTab()}</div>
       </div>
 
-      {/* Router entry hooks: main.tsx dispatches to these after navigating home */}
-      <button data-vel-enter hidden onClick={enterApp} aria-hidden="true" tabIndex={-1} />
-      <button
-        data-vel-signin
-        hidden
-        aria-hidden="true"
-        tabIndex={-1}
-        onClick={() => { enterApp(); setAuthInitialMode('signin'); setShowManualAuth(true); }}
-      />
 
-      {/* Futuristic landing surface */}
-      {showHero && (
-        <LandingPage
-          onEnter={enterApp}
-          onEnterInvoices={() => { enterApp(); setActiveTab('invoices'); }}
-          onSignIn={() => { enterApp(); setAuthInitialMode('signin'); setShowManualAuth(true); }}
-          onSignUp={() => { enterApp(); setAuthInitialMode('signup'); setShowManualAuth(true); }}
-          onNavigate={(path) => {
-            // Leave the app and hand the URL to the public-site router. A full
-            // navigation is correct here: the workspace and the marketing site
-            // are separate React roots with different document metadata.
-            window.location.assign(path);
-          }}
-        />
-      )}
 
       {/* Desktop sidebar */}
       <div className="hidden lg:flex flex-col fixed left-0 top-16 bottom-0 w-64 nav-rail z-20 no-print">
