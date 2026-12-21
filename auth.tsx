@@ -48,8 +48,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     let active = true;
     supabase.auth.getSession().then(async ({ data }) => {
-      const activeSession = data.session;
-      if (activeSession) {
+      let resolvedSession = data.session;
+      if (resolvedSession) {
         setAuthPending(true);
         try {
           const factorId = await resolveRequiredMfaFactor();
@@ -60,11 +60,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch {
           // Fail closed: do not restore an AAL1 session when a second factor is required.
           await supabase.auth.signOut();
+          resolvedSession = null;
         }
       }
       if (active) {
-        setSession(activeSession);
-        setUser(activeSession?.user ?? null);
+        setSession(resolvedSession);
+        setUser(resolvedSession?.user ?? null);
         setAuthPending(false);
         setLoading(false);
       }
