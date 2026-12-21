@@ -26,24 +26,66 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [authPending, setAuthPending] = useState(false);
   const [mfaFactorId, setMfaFactorId] = useState<string | null>(null);
 
+  const resolveRequiredMfaFactor = async (): Promise<string | null> => {
+    if (!supabase) return null;
+    const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (assuranceError) throw assuranceError;
+    if (assurance?.currentLevel !== 'aal2' && assurance?.nextLevel === 'aal2') {
+      const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors();
+      if (factorsError) throw factorsError;
+      const factor = factors?.totp?.find((item) => item.status === 'verified');
+      if (!factor) throw new Error('A second factor is required, but no verified authenticator is available.');
+      return factor.id;
+    }
+    return null;
+  };
+
   useEffect(() => {
     if (!supabase) {
       setLoading(false);
       return;
     }
 
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setUser(data.session?.user ?? null);
-      setLoading(false);
+    let active = true;
+    supabase.auth.getSession().then(async ({ data }) => {
+      const activeSession = data.session;
+      if (activeSession) {
+        setAuthPending(true);
+        try {
+          const factorId = await resolveRequiredMfaFactor();
+          if (active) {
+            setMfaFactorId(factorId);
+            setMfaRequired(Boolean(factorId));
+          }
+        } catch {
+          // Fail closed: do not restore an AAL1 session when a second factor is required.
+          await supabase.auth.signOut();
+        }
+      }
+      if (active) {
+        setSession(activeSession);
+        setUser(activeSession?.user ?? null);
+        setAuthPending(false);
+        setLoading(false);
+      }
+    }).catch(() => {
+      if (active) { setAuthPending(false); setLoading(false); }
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, newSession) => {
       setSession(newSession);
       setUser(newSession?.user ?? null);
+      if (event === 'SIGNED_OUT' || !newSession) {
+        setMfaRequired(false);
+        setMfaFactorId(null);
+        setAuthPending(false);
+      }
     });
 
-    return () => listener.subscription.unsubscribe();
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
   }, []);
 
   const signUp: AuthContextValue['signUp'] = async (email, password, businessName) => {
@@ -67,16 +109,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { error: error.message };
     }
     try {
-      const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-      if (assuranceError) throw assuranceError;
-      if (assurance?.currentLevel !== 'aal2' && assurance?.nextLevel === 'aal2') {
-        const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors();
-        if (factorsError) throw factorsError;
-        const factor = factors?.totp?.find((item) => item.status === 'verified');
-        if (!factor) throw new Error('A second factor is required, but no verified authenticator is available. Contact support to recover account access.');
-        setMfaFactorId(factor.id);
-        setMfaRequired(true);
-      }
+      const factorId = await resolveRequiredMfaFactor();
+      setMfaFactorId(factorId);
+      setMfaRequired(Boolean(factorId));
       setAuthPending(false);
       return { error: null };
     } catch (checkError) {
