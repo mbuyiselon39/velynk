@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict';
 import {
   PLANS, PLAN_ORDER, PAID_TIERS, FEATURED_TIER, UNSOLD_CAPABILITIES, planLabel,
-  formatZAR, withinLimit, hasCapability, getPlan, FEATURE_MATRIX,
+  formatZAR, withinLimit, hasCapability, getPlan, FEATURE_MATRIX, PAYSTACK_PLAN_AMOUNTS,
   type SubscriptionTier, type PlanCapabilities,
 } from '../plans.ts';
 
@@ -70,6 +70,10 @@ test('Enterprise is R499 per month', () => {
   assert.equal(PLANS.enterprise.name, 'Enterprise');
 });
 
+test('Paystack charge amounts match the published monthly plan prices', () => {
+  assert.deepEqual(PAYSTACK_PLAN_AMOUNTS, { growth: 9900, pro: 24900, enterprise: 49900 });
+});
+
 test('prices increase strictly across the tiers', () => {
   for (let i = 1; i < PLAN_ORDER.length; i++) {
     const prev = PLANS[PLAN_ORDER[i - 1]].priceZAR;
@@ -89,9 +93,9 @@ test('the featured tier is a paid SME tier', () => {
 
 test('formatZAR renders each price as a customer-facing label', () => {
   assert.equal(formatZAR(0), 'Free');
-  assert.equal(formatZAR(99), 'ZAR 99');
-  assert.equal(formatZAR(249), 'ZAR 249');
-  assert.equal(formatZAR(499), 'ZAR 499');
+  assert.equal(formatZAR(99), 'R99');
+  assert.equal(formatZAR(249), 'R249');
+  assert.equal(formatZAR(499), 'R499');
 });
 
 test('planLabel combines the plan name with its segment', () => {
