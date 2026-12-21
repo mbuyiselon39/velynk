@@ -41,13 +41,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    if (!supabase) {
+    const client = supabase;
+    if (!client) {
       setLoading(false);
       return;
     }
 
     let active = true;
-    supabase.auth.getSession().then(async ({ data }) => {
+    client.auth.getSession().then(async ({ data }) => {
       let resolvedSession = data.session;
       if (resolvedSession) {
         setAuthPending(true);
@@ -59,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         } catch {
           // Fail closed: do not restore an AAL1 session when a second factor is required.
-          await supabase.auth.signOut();
+          await client.auth.signOut();
           resolvedSession = null;
         }
       }
@@ -73,7 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (active) { setAuthPending(false); setLoading(false); }
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((event, newSession) => {
+    const { data: listener } = client.auth.onAuthStateChange((event, newSession) => {
       setSession(newSession);
       setUser(newSession?.user ?? null);
       if (event === 'SIGNED_OUT' || !newSession) {
