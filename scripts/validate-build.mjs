@@ -53,6 +53,10 @@ const required = [
   "functions/api/paystack-initialize.ts",
   "functions/api/paystack-verify.ts",
   "functions/api/paystack-webhook.ts",
+  "functions/api/paystack-manage-link.ts",
+  "OtpCodeInput.tsx",
+  "MfaSettings.tsx",
+  "PaystackManageSubscription.tsx",
   "functions/api/public-invoice.ts",
   // Currency registry and its tests
   "currencies.ts",
@@ -106,15 +110,18 @@ for (const [tier, value] of Object.entries(prices)) {
   if (value === null) fail(`plans.ts does not declare a priceZAR for ${tier}.`);
 }
 const charged = readFileSync(resolve(root, "functions/api/paystack-initialize.ts"), "utf8");
-const centsFor = (key) => {
-  const match = new RegExp(`${key}: \\{ amount: (\\d+)`).exec(charged);
-  return match ? Number(match[1]) : null;
-};
+const verified = readFileSync(resolve(root, "functions/api/paystack-verify.ts"), "utf8");
+const amountCatalogue = /export const PAYSTACK_PLAN_AMOUNTS = \\{([\\s\\S]*?)\\}/.exec(planSource)?.[1] || "";
 for (const [tier, value] of Object.entries(prices)) {
   const expected = value * 100;
-  const actual = centsFor(tier);
-  if (actual !== expected) {
-    fail(`paystack-initialize.ts charges ${actual} cents for ${tier} but plans.ts publishes R${value} (${expected} cents).`);
+  if (!amountCatalogue.includes(`${tier}: PLANS.${tier}.priceZAR * 100`)) {
+    fail(`plans.ts must derive the ${tier} Paystack amount from its published priceZAR.`);
+  }
+  if (!charged.includes(`${tier}: { amount: PAYSTACK_PLAN_AMOUNTS.${tier}`)) {
+    fail(`paystack-initialize.ts does not use the canonical ${tier} charge amount (${expected} cents).`);
+  }
+  if (!verified.includes(`${tier}: { amount: PAYSTACK_PLAN_AMOUNTS.${tier}`)) {
+    fail(`paystack-verify.ts does not verify against the canonical ${tier} charge amount (${expected} cents).`);
   }
 }
 const published = readFileSync(resolve(root, "index.html"), "utf8");
