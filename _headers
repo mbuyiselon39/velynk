@@ -54,3 +54,13 @@
 /*.html
   Cache-Control: public, max-age=0, must-revalidate
   X-Content-Type-Options: nosniff
+
+
+# Always revalidate the application shell and service worker so releases
+# cannot remain hidden behind a stale PWA entry point.
+/ 
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/sw.js
+  Cache-Control: no-store, no-cache, must-revalidate
+  Service-Worker-Allowed: /
