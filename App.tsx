@@ -15,6 +15,7 @@ import {
 import { useAuth } from './auth';
 import AuthScreen from './AuthScreen';
 import MfaSettings from './MfaSettings';
+import PaystackManageSubscription from './PaystackManageSubscription';
 import LandingPage from './LandingPage';
 import CommandPalette, { type CommandItem } from './CommandPalette';
 import CalcSection from './CalcSection';
@@ -2689,13 +2690,11 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                           >
                             {'\u2713 Current Plan'}
                           </button>
+                          {tKey !== 'free' && <PaystackManageSubscription />}
                         ) : tKey === 'free' ? (
-                          <button
-                            onClick={() => { onChangeTier('free'); showToast('Switched to Free Tier'); }}
-                            className="w-full py-3 rounded-2xl text-sm font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-slate-400 active:scale-[0.98] transition-all"
-                          >
-                            Downgrade to Free
-                          </button>
+                          <div className="rounded-xl border border-slate-200/70 bg-slate-50/70 p-3 text-[11px] leading-5 text-slate-500 dark:border-white/10 dark:bg-white/[.03]">
+                            To move to Starter Pack, first cancel your recurring paid plan using the management link on your current plan.
+                          </div>
                         ) : (
                           // Real Paystack Checkout - onApprove upgrades the account
                           // to this tier and shows a confirmation toast.
