@@ -1713,3 +1713,56 @@ html:not(.dark) body {
   .vl-checkout-button { width: 100%; }
 }
 html.dark body { background-color: #070a12; }
+
+
+/* =====================================================
+   VELYNK · GLASSY LOGIN (CodeXr-inspired treatment)
+   Blue silk motion, a frosted glass sign-in surface and
+   restrained cobalt highlights. Auth logic remains native.
+   ===================================================== */
+.vl-auth-geniai { background: #061326; }
+.vl-auth-silk {
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 75% 55% at 12% 18%, rgba(36, 105, 208, 0.48), transparent 70%),
+    radial-gradient(ellipse 70% 65% at 88% 78%, rgba(53, 76, 190, 0.42), transparent 68%),
+    radial-gradient(ellipse 55% 50% at 52% 48%, rgba(20, 91, 166, 0.28), transparent 70%),
+    linear-gradient(145deg, #061326 0%, #0a1d38 46%, #080f25 100%);
+}
+.vl-auth-silk::before {
+  content: '';
+  position: absolute;
+  inset: -35%;
+  background:
+    repeating-linear-gradient(128deg, transparent 0 48px, rgba(132, 185, 255, 0.045) 49px 51px, transparent 52px 104px),
+    linear-gradient(125deg, transparent 24%, rgba(87, 151, 255, 0.12) 39%, rgba(178, 207, 255, 0.055) 44%, transparent 60%);
+  filter: blur(1px);
+  transform: rotate(-8deg);
+  animation: vl-silk-drift 22s ease-in-out infinite alternate;
+}
+.vl-auth-silk::after {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(115deg, transparent 32%, rgba(101, 157, 255, 0.08) 46%, rgba(201, 221, 255, 0.055) 49%, transparent 64%);
+  filter: blur(18px);
+  animation: vl-silk-glide 16s ease-in-out infinite alternate;
+}
+@keyframes vl-silk-drift {
+  from { transform: translate3d(-2%, -1%, 0) rotate(-8deg) scale(1); }
+  to { transform: translate3d(2%, 2%, 0) rotate(-4deg) scale(1.05); }
+}
+@keyframes vl-silk-glide {
+  from { transform: translateX(-4%) rotate(-4deg); opacity: .45; }
+  to { transform: translateX(4%) rotate(3deg); opacity: .9; }
+}
+.vl-auth-geniai .vl-glass {
+  border: 1px solid rgba(191, 213, 255, 0.2);
+  background: linear-gradient(145deg, rgba(19, 37, 65, 0.78), rgba(9, 20, 39, 0.68));
+  box-shadow: 0 32px 100px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(30px) saturate(150%);
+  -webkit-backdrop-filter: blur(30px) saturate(150%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .vl-auth-silk::before, .vl-auth-silk::after { animation: none; }
+}
