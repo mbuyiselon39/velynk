@@ -111,7 +111,7 @@ for (const [tier, value] of Object.entries(prices)) {
 }
 const charged = readFileSync(resolve(root, "functions/api/paystack-initialize.ts"), "utf8");
 const verified = readFileSync(resolve(root, "functions/api/paystack-verify.ts"), "utf8");
-const amountCatalogue = /export const PAYSTACK_PLAN_AMOUNTS = \\{([\\s\\S]*?)\\}/.exec(planSource)?.[1] || "";
+const amountCatalogue = planSource.split("export const PAYSTACK_PLAN_AMOUNTS = {")[1]?.split("}")[0] || "";
 for (const [tier, value] of Object.entries(prices)) {
   const expected = value * 100;
   if (!amountCatalogue.includes(`${tier}: PLANS.${tier}.priceZAR * 100`)) {
