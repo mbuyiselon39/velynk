@@ -1722,6 +1722,7 @@ html.dark body { background-color: #070a12; }
    ===================================================== */
 .vl-auth-geniai { background: #061326; }
 .vl-auth-silk {
+  pointer-events: none;
   overflow: hidden;
   background:
     radial-gradient(ellipse 75% 55% at 12% 18%, rgba(36, 105, 208, 0.48), transparent 70%),
