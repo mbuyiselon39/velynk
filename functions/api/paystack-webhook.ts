@@ -37,7 +37,33 @@ export async function onRequestPost(context: any): Promise<Response> {
       const tier = data?.metadata?.plan_tier;
       const userId = data?.metadata?.user_id;
       if (userId && (tier === 'growth' || tier === 'pro' || tier === 'enterprise') && Number(data.amount) === PAYSTACK_PLAN_AMOUNTS[tier] && data.currency === 'ZAR') {
-        sub = { user_id: userId, tier, status: 'active' };
+        // First-charge webhooks can arrive before the browser callback. Upsert
+        // the subscription here so provider codes are persisted for billing management.
+        const upsert = await fetch(`${env.SUPABASE_URL}/rest/v1/subscriptions?on_conflict=user_id`, {
+          method: 'POST',
+          headers: {
+            apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+            Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+            'Content-Type': 'application/json',
+            Prefer: 'resolution=merge-duplicates',
+          },
+          body: JSON.stringify({
+            user_id: userId,
+            tier,
+            status: 'active',
+            unlocked_templates: PLANS[tier].unlockedTemplates,
+            provider: 'paystack',
+            provider_reference: data.reference,
+            provider_customer_code: customerCode || null,
+            provider_subscription_code: code || null,
+            cancel_at_period_end: false,
+          }),
+        });
+        if (!upsert.ok) {
+          console.error('Paystack subscription upsert failed', upsert.status);
+          return new Response('Subscription update failed', { status: 500 });
+        }
+        return new Response('ok', { status: 200 });
       }
     }
 
@@ -61,14 +87,18 @@ export async function onRequestPost(context: any): Promise<Response> {
       subscriptionPatch.unlocked_templates = PLANS.free.unlockedTemplates;
       subscriptionPatch.cancel_at_period_end = false;
     }
-    await fetch(`${env.SUPABASE_URL}/rest/v1/subscriptions?user_id=eq.${encodeURIComponent(sub.user_id)}`, {
+    const update = await fetch(`${env.SUPABASE_URL}/rest/v1/subscriptions?user_id=eq.${encodeURIComponent(sub.user_id)}`, {
       method: 'PATCH',
       headers,
       body: JSON.stringify(subscriptionPatch),
     });
+    if (!update.ok) {
+      console.error('Paystack subscription status update failed', update.status);
+      return new Response('Subscription update failed', { status: 500 });
+    }
     return new Response('ok', { status: 200 });
   } catch (error) {
     console.error('paystack-webhook error', error);
-    return new Response('ok', { status: 200 });
+    return new Response('Webhook processing failed', { status: 500 });
   }
 }
