@@ -128,4 +128,4 @@ Every push to `main` should trigger the connected Cloudflare Pages production de
 
 ### Payments after the pricing change
 
-The Paystack checkout and server-side verification amounts are now R59 and R149. The existing Cloudflare/Supabase environment variables named `PAYSTACK_GROWTH_PLAN_CODE` and `PAYSTACK_PRO_PLAN_CODE` must point to Paystack recurring plans created with the new amounts before paid checkout is enabled in production. No secret values are committed to this repository.
+The Paystack checkout and server-side verification now derive their charge amounts from the canonical plan catalogue: Starter R99/month, Pro R249/month and Enterprise R499/month. The Cloudflare environment variables `PAYSTACK_GROWTH_PLAN_CODE`, `PAYSTACK_PRO_PLAN_CODE` and `PAYSTACK_ENTERPRISE_PLAN_CODE` must each point to a Paystack recurring plan configured at the matching amount before paid checkout is enabled in production. No secret values are committed to this repository.
