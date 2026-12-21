@@ -2618,9 +2618,9 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                   <h3 className="text-2xl sm:text-3xl font-extrabold mt-3 tracking-tight">Grow at your own pace.</h3>
                   <p className="text-sm text-white/70 mt-1 max-w-xl">Start free. Upgrade the moment your business needs more. Downgrade anytime. No lock-in, no hidden fees.</p>
                   <div className="flex flex-wrap items-center gap-4 mt-4 text-[11px] text-white/60">
-                    <span className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-emerald-400" /> Try the full workflow before you upgrade</span>
+                    <span className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-emerald-400" /> Explore the core workflow before you upgrade</span>
                     <span className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-emerald-400" /> Cancel or switch anytime</span>
-                    <span className="flex items-center gap-1.5"><Shield className="w-3.5 h-3.5 text-emerald-400" /> Bank-grade security</span>
+                    <span className="flex items-center gap-1.5"><Shield className="w-3.5 h-3.5 text-emerald-400" /> Protected account access</span>
                   </div>
                 </div>
               </div>
@@ -2635,10 +2635,10 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                   return (
                     <div key={tKey} className={`relative rounded-3xl p-6 border-2 flex flex-col ${
                       isFeatured
-                        ? 'border-indigo-400/70 bg-gradient-to-b from-indigo-50/90 via-white to-white shadow-[0_30px_70px_-40px_rgba(44, 64, 207,0.85)] scale-[1.02]'
+                        ? 'border-indigo-400/70 bg-white dark:border-indigo-400/60 dark:bg-[#17233a] shadow-[0_30px_70px_-40px_rgba(44,64,207,0.45)] scale-[1.02]'
                         : isPro
                         ? 'border-white/10 bg-[linear-gradient(160deg,#0d1120,#0c0f19)] text-white shadow-[0_30px_70px_-45px_rgba(0,0,0,0.9)]'
-                        : 'border-slate-200 bg-white'
+                        : 'border-slate-200 bg-white dark:border-white/10 dark:bg-[#141d2d]'
                     }`}>
                       {isFeatured && (
                         <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-cyan-400 via-indigo-400 to-violet-400 text-[#080a12] kicker text-[9px] px-4 py-1 rounded-full shadow-[0_10px_26px_-12px_rgba(63, 143, 232,0.9)]">
