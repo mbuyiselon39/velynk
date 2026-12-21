@@ -2699,7 +2699,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                           </div>
                         ) : tier !== 'free' ? (
                           <div className="rounded-xl border border-slate-200/70 bg-slate-50/70 p-3 text-[11px] leading-5 text-slate-500 dark:border-white/10 dark:bg-white/[.03]">
-                            Manage or cancel your current paid subscription before switching plans. This prevents overlapping recurring charges.
+                            Cancel your current paid subscription before switching plans. This prevents overlapping recurring charges.
                           </div>
                         ) : (
                           <PaystackCheckout
