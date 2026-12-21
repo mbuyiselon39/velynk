@@ -1,4 +1,4 @@
-const CACHE_NAME = 'velynk-cache-v2';
+const CACHE_NAME = 'velynk-cache-v3';
 const CORE_ASSETS = ['/', '/manifest.json', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
