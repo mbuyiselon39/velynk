@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from './auth';
 import AuthScreen from './AuthScreen';
+import MfaSettings from './MfaSettings';
 import LandingPage from './LandingPage';
 import CommandPalette, { type CommandItem } from './CommandPalette';
 import CalcSection from './CalcSection';
@@ -297,7 +298,7 @@ function StatCard({ title, value, icon: Icon, trend, color, subtitle, onClick }:
 
 // ========= MAIN APP =========
 export default function App() {
-  const { user, loading: authLoading, signOut } = useAuth();
+  const { user, loading: authLoading, mfaRequired, authPending, signOut } = useAuth();
   const [activeTab, setActiveTabRaw] = useState(() => loadJSON(STORAGE.ACTIVE_TAB, 'dashboard'));
   // Every tab change starts at the top of the new page. Without this, a long
   // invoice list leaves you halfway down the Clients screen.
@@ -323,7 +324,7 @@ export default function App() {
   // Show the sign-in / sign-up gate once the user leaves the hero screen,
   // only when this deployment is actually wired up to a Supabase project,
   // and only until they either authenticate or explicitly choose local mode.
-  const needsAuthGate = !showHero && isSupabaseConfigured && !user && !skippedAuth && !authLoading;
+  const needsAuthGate = !showHero && isSupabaseConfigured && (!user || mfaRequired || authPending) && (mfaRequired || !skippedAuth) && !authLoading;
 
   const [business, setBusiness] = useState<any>(() => loadJSON(STORAGE.BUSINESS, { businessName: '', logo: '', address: '', email: '', phone: '', website: '', taxId: '', currency: 'ZAR', dateFormat: 'DD/MM/YYYY', timezone: 'Africa/Johannesburg', industry: '', registrationNumber: '' }));
   const [clients, setClients] = useState<any[]>(() => loadJSON(STORAGE.CLIENTS, []));
@@ -339,7 +340,16 @@ export default function App() {
   const [tier, setTier] = useState<SubscriptionTier>(() => loadJSON(STORAGE.SUBSCRIPTION, 'free' as SubscriptionTier));
   const [unlockedTemplates, setUnlockedTemplates] = useState<string[]>(() => loadJSON(STORAGE.TEMPLATES, PLANS[loadJSON(STORAGE.SUBSCRIPTION, 'free' as SubscriptionTier)].unlockedTemplates));
   const [selectedTemplate, setSelectedTemplate] = useState(() => loadJSON('velynk_selected_template', 'classic-ledger'));
-  const [darkMode, setDarkMode] = useState(() => loadJSON(STORAGE.THEME, false));
+  const [darkMode, setDarkMode] = useState(() => {
+    try {
+      if (localStorage.getItem('velynk_theme_migrated') !== 'v2') {
+        localStorage.setItem('velynk_theme_migrated', 'v2');
+        localStorage.setItem(STORAGE.THEME, 'true');
+        return true;
+      }
+      return loadJSON(STORAGE.THEME, true);
+    } catch { return true; }
+  });
   const [showInvoiceBuilder, setShowInvoiceBuilder] = useState(false);
   const [showManualAuth, setShowManualAuth] = useState(false);
   const [showPalette, setShowPalette] = useState(false);
@@ -2801,6 +2811,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                     <div className="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white font-bold">{(user.email || '?').charAt(0).toUpperCase()}</div>
                     <div><p className="text-sm font-semibold text-slate-900">{user.email}</p><p className="text-xs text-emerald-600 flex items-center gap-1"><Cloud className="w-3 h-3" /> Synced with your Velynk account</p></div>
                   </div>
+                  <MfaSettings />
                   <button onClick={onSignOut} className="w-full rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-2"><LogOut className="w-4 h-4" /> Sign Out</button>
                 </div>
               ) : (
