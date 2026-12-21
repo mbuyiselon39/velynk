@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Mail, Lock, Building2, ArrowRight, Shield, Loader2, CheckCircle, X } from 'lucide-react';
 import { useAuth } from './auth';
+import OtpCodeInput from './OtpCodeInput';
 
 interface AuthScreenProps {
   onSkip: () => void;
@@ -9,7 +10,7 @@ interface AuthScreenProps {
 }
 
 export default function AuthScreen({ onSkip, initialMode = 'signin', onClose }: AuthScreenProps) {
-  const { signUp, signIn, resetPassword } = useAuth();
+  const { signUp, signIn, resetPassword, mfaRequired, authPending, verifyMfa } = useAuth();
   const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -17,6 +18,7 @@ export default function AuthScreen({ onSkip, initialMode = 'signin', onClose }: 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [otpCode, setOtpCode] = useState('');
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,7 +26,11 @@ export default function AuthScreen({ onSkip, initialMode = 'signin', onClose }: 
     setMessage('');
     setLoading(true);
     try {
-      if (mode === 'signup') {
+      if (mfaRequired) {
+        const { error } = await verifyMfa(otpCode);
+        if (error) setError(error);
+        else setMessage('Identity verified. Your secure workspace is ready.');
+      } else if (mode === 'signup') {
         const { error } = await signUp(email, password, businessName);
         if (error) setError(error);
         else setMessage('Account created! Check your inbox to confirm your email, then sign in.');
@@ -66,10 +72,10 @@ export default function AuthScreen({ onSkip, initialMode = 'signin', onClose }: 
               <Shield className="relative w-7 h-7 text-[#080a12]" />
             </div>
             <h2 className="vl-display text-2xl text-white">
-              {mode === 'signup' ? 'Create your account' : mode === 'reset' ? 'Reset your password' : 'Welcome back'}
+              {mfaRequired ? 'Verify it’s you' : mode === 'signup' ? 'Create your account' : mode === 'reset' ? 'Reset your password' : 'Welcome back'}
             </h2>
             <p className="text-[13px] text-white/45 mt-1.5">
-              {mode === 'signup'
+              {mfaRequired ? 'Enter the six-digit code from your authenticator app to finish signing in.' : mode === 'signup'
                 ? 'Set up secure, private access to your business data'
                 : mode === 'reset'
                 ? "We'll email you a reset link"
@@ -89,7 +95,12 @@ export default function AuthScreen({ onSkip, initialMode = 'signin', onClose }: 
           )}
 
           <form onSubmit={submit} className="space-y-3">
-            {mode === 'signup' && (
+            {mfaRequired ? (
+              <div className="space-y-4 py-2">
+                <div className="flex justify-center"><OtpCodeInput value={otpCode} onChange={setOtpCode} disabled={loading || authPending} /></div>
+                <p className="text-center text-[11px] leading-5 text-white/45">Open your authenticator app and enter the current six-digit Velynk code.</p>
+              </div>
+            ) : mode === 'signup' && (
               <div className="relative">
                 <Building2 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
                 <input
@@ -107,7 +118,7 @@ export default function AuthScreen({ onSkip, initialMode = 'signin', onClose }: 
                 className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-white/25 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400/30 focus:border-cyan-400/50 transition-all"
               />
             </div>
-            {mode !== 'reset' && (
+            {!mfaRequired && mode !== 'reset' && (
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
                 <input
@@ -119,19 +130,19 @@ export default function AuthScreen({ onSkip, initialMode = 'signin', onClose }: 
             )}
 
             <button
-              type="submit" disabled={loading}
+              type="submit" disabled={loading || authPending || (mfaRequired && otpCode.length !== 6)}
               className="vl-btn vl-btn-primary w-full gap-2 mt-3 px-6 py-3.5 text-sm disabled:opacity-60"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : (
                 <>
-                  {mode === 'signup' ? 'Create account' : mode === 'reset' ? 'Send reset link' : 'Sign in'}
+                  {mfaRequired ? 'Verify & continue' : mode === 'signup' ? 'Create account' : mode === 'reset' ? 'Send reset link' : 'Sign in'}
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
             </button>
           </form>
 
-          <div className="mt-5 flex items-center justify-between kicker text-[10px] text-white/35">
+          {!mfaRequired && <div className="mt-5 flex items-center justify-between kicker text-[10px] text-white/35">
             {mode === 'signin' && (
               <>
                 <button onClick={() => { setMode('signup'); setError(''); setMessage(''); }} className="hover:text-white/70 transition-colors">Create an account</button>
@@ -144,12 +155,12 @@ export default function AuthScreen({ onSkip, initialMode = 'signin', onClose }: 
             {mode === 'reset' && (
               <button onClick={() => { setMode('signin'); setError(''); setMessage(''); }} className="hover:text-white/70 transition-colors">Back to sign in</button>
             )}
-          </div>
+          </div>}
         </div>
 
-        <button onClick={onSkip} className="w-full text-center kicker text-[10px] text-white/30 hover:text-cyan-300/80 mt-6 transition-colors">
+        {!mfaRequired && <button onClick={onSkip} className="w-full text-center kicker text-[10px] text-white/30 hover:text-cyan-300/80 mt-6 transition-colors">
           Continue without an account (local-only mode) &rarr;
-        </button>
+        </button>}
       </div>
     </div>
   );
