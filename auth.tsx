@@ -81,6 +81,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setMfaRequired(false);
         setMfaFactorId(null);
         setAuthPending(false);
+      } else if (event === 'TOKEN_REFRESHED') {
+        // Check outside the auth callback to avoid awaiting Supabase from
+        // inside onAuthStateChange (which can deadlock the auth lock).
+        setAuthPending(true);
+        Promise.resolve().then(async () => {
+          try {
+            const factorId = await resolveRequiredMfaFactor();
+            if (active) {
+              setMfaFactorId(factorId);
+              setMfaRequired(Boolean(factorId));
+            }
+          } catch {
+            await client.auth.signOut();
+          } finally {
+            if (active) setAuthPending(false);
+          }
+        });
       }
     });
 
