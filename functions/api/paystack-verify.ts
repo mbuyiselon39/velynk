@@ -54,7 +54,13 @@ export async function onRequestGet(context: any): Promise<Response> {
       'Content-Type': 'application/json',
       Prefer: 'resolution=merge-duplicates,return=representation',
     };
-    const upsert = await fetch(`${env.SUPABASE_URL}/rest/v1/subscriptions`, {
+    const existingResponse = await fetch(`${env.SUPABASE_URL}/rest/v1/subscriptions?user_id=eq.${encodeURIComponent(user.id)}&select=provider_subscription_code,provider_customer_code&limit=1`, { headers });
+    const existingRows = existingResponse.ok ? await existingResponse.json() : [];
+    const existing = existingRows?.[0] || {};
+    const providerSubscriptionCode = tx.subscription_code || tx.plan_object?.subscription_code || existing.provider_subscription_code || null;
+    const providerCustomerCode = tx.customer?.customer_code || existing.provider_customer_code || null;
+
+    const upsert = await fetch(`${env.SUPABASE_URL}/rest/v1/subscriptions?on_conflict=user_id`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -64,8 +70,9 @@ export async function onRequestGet(context: any): Promise<Response> {
         unlocked_templates: expected.templates,
         provider: 'paystack',
         provider_reference: reference,
-        provider_customer_code: tx.customer?.customer_code || null,
-        provider_subscription_code: tx.plan_object?.subscription_code || tx.subscription_code || null,
+        provider_customer_code: providerCustomerCode,
+        provider_subscription_code: providerSubscriptionCode,
+        cancel_at_period_end: false,
         current_period_start: new Date().toISOString(),
       }),
     });
