@@ -8,7 +8,7 @@ type TotpFactor = { id: string; friendly_name?: string | null; status: string; c
 export default function MfaSettings() {
   const [factors, setFactors] = useState<TotpFactor[]>([]);
   const [enrollment, setEnrollment] = useState<{ id: string; qrCode: string; secret: string } | null>(null);
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState<string[]>(Array(6).fill(''));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -32,7 +32,7 @@ export default function MfaSettings() {
       });
       if (enrollError) throw enrollError;
       setEnrollment({ id: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret });
-      setCode('');
+      setCode(Array(6).fill(''));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not start authenticator setup.');
     } finally { setLoading(false); }
@@ -40,7 +40,8 @@ export default function MfaSettings() {
 
   const verifyEnrollment = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!supabase || !enrollment || !/^\d{6}$/.test(code)) return;
+    const cleanCode = code.join('');
+    if (!supabase || !enrollment || !/^\d{6}$/.test(cleanCode)) return;
     setLoading(true); setError(''); setNotice('');
     try {
       const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: enrollment.id });
@@ -48,10 +49,10 @@ export default function MfaSettings() {
       const { error: verifyError } = await supabase.auth.mfa.verify({
         factorId: enrollment.id,
         challengeId: challenge.id,
-        code,
+        code: cleanCode,
       });
       if (verifyError) throw verifyError;
-      setEnrollment(null); setCode('');
+      setEnrollment(null); setCode(Array(6).fill(''));
       setNotice('Two-factor authentication is enabled for this account.');
       await refreshFactors();
     } catch (e) {
@@ -96,7 +97,7 @@ export default function MfaSettings() {
           <div className="mx-auto flex w-fit rounded-xl bg-white p-3"><img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(enrollment.qrCode)}`} alt="Authenticator setup QR code" className="h-40 w-40" /></div>
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-3"><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Can't scan? Enter this setup key</p><code className="mt-1 block break-all text-xs font-semibold text-slate-800">{enrollment.secret}</code></div>
           <div className="flex justify-center"><OtpCodeInput value={code} onChange={setCode} disabled={loading} /></div>
-          <div className="flex flex-wrap gap-2"><button type="submit" disabled={loading || code.length !== 6} className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-50">{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4" />} Verify and enable</button><button type="button" onClick={() => { setEnrollment(null); setCode(''); }} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</button></div>
+          <div className="flex flex-wrap gap-2"><button type="submit" disabled={loading || code.join('').length !== 6} className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-50">{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4" />} Verify and enable</button><button type="button" onClick={() => { setEnrollment(null); setCode(''); }} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</button></div>
         </form>
       ) : (
         <div className="mt-4">
