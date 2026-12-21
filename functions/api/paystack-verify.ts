@@ -1,4 +1,5 @@
 import { verifyUser, unauthorized, json as jsonResponse, rateLimit, tooManyRequests } from './_auth';
+import { PAYSTACK_PLAN_AMOUNTS } from '../../plans';
 
 // The verified amount must match what initialize charged, which is why this
 // table is duplicated here rather than trusted from the client or metadata.
@@ -6,9 +7,9 @@ const ALL_TEMPLATES = ['classic-ledger','mono-typewriter','mageplaza-bold','go-r
 const STARTER_TEMPLATES = ALL_TEMPLATES.slice(0, 7);
 
 const PLANS = {
-  growth: { amount: 7900, tier: 'growth', templates: STARTER_TEMPLATES },
-  pro: { amount: 14900, tier: 'pro', templates: ALL_TEMPLATES },
-  enterprise: { amount: 29900, tier: 'enterprise', templates: ALL_TEMPLATES },
+  growth: { amount: PAYSTACK_PLAN_AMOUNTS.growth, tier: 'growth', templates: STARTER_TEMPLATES },
+  pro: { amount: PAYSTACK_PLAN_AMOUNTS.pro, tier: 'pro', templates: ALL_TEMPLATES },
+  enterprise: { amount: PAYSTACK_PLAN_AMOUNTS.enterprise, tier: 'enterprise', templates: ALL_TEMPLATES },
 } as const;
 
 export async function onRequestGet(context: any): Promise<Response> {
@@ -44,7 +45,7 @@ export async function onRequestGet(context: any): Promise<Response> {
 
     const metadataUser = tx.metadata?.user_id;
     const amount = Number(tx.amount);
-    if (metadataUser !== user.id || amount !== expected.amount || tx.currency !== 'ZAR') {
+    if (metadataUser !== user.id || amount !== expected.amount || tx.currency !== 'ZAR' || !reference.startsWith(`velynk_${tier}_`)) {
       return json({ success: false, error: 'Payment details did not match this account.' }, 403);
     }
 
