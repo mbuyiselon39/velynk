@@ -16,6 +16,15 @@ alter type subscription_tier add value if not exists 'enterprise';
 -- 2. Reprice Starter to R99 and refresh the plan catalogue.
 update public.plan_limits
    set price_zar = 99,
+       max_clients = null,
+       max_employees = 5,
+       max_invoices = null,
+       max_projects = 25,
+       max_inventory_items = 250,
+       allow_recurring = true,
+       allow_multi_currency = false,
+       allow_advanced_reports = true,
+       allow_data_export = true,
        features = '["Everything in Starter Pack","Unlimited clients, invoices & estimates","Recurring invoices + automated payment reminders","Custom branding & 7 professional templates","Time, GPS attendance & payroll for up to 5 employees","Projects, tasks, expenses & receipt capture","Inventory with low-stock alerts (250 items)","P&L + VAT/tax reporting","VAT201 worksheet + SARS deadline calendar","Client statements, receivables ageing & credit notes","Late fees and 6-step reminder schedule","100 AI actions a month (receipt scan + drafting)","Full calculator suite: VAT, margin, break-even, PAYE","Secure account sync (5 GB) & team access"]'::jsonb
  where tier = 'growth';
 
@@ -23,6 +32,15 @@ update public.plan_limits
 -- 3. Reprice Pro and keep its feature list aligned with plans.ts.
 update public.plan_limits
    set price_zar = 249,
+       max_clients = null,
+       max_employees = null,
+       max_invoices = null,
+       max_projects = null,
+       max_inventory_items = null,
+       allow_recurring = true,
+       allow_multi_currency = true,
+       allow_advanced_reports = true,
+       allow_data_export = true,
        features = '["Everything in Starter","Unlimited employees, projects, clients & inventory","Barcode / SKU inventory controls","Multi-currency invoicing","Advanced VAT/tax, P&L & cash-flow forecasting","Cash runway, capacity & growth planning tools","Bulk data exports (CSV / PDF)","All 10 professional invoice templates","300 AI actions a month, across scanning and drafting","Bank statement import (CSV / OFX) for reconciliation","Priority support + team access","25 GB cloud storage"]'::jsonb
  where tier = 'pro';
 
