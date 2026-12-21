@@ -18,7 +18,7 @@ export default function AuthScreen({ onSkip, initialMode = 'signin', onClose }: 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  const [otpCode, setOtpCode] = useState('');
+  const [otpCode, setOtpCode] = useState<string[]>(Array(6).fill(''));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,7 +27,7 @@ export default function AuthScreen({ onSkip, initialMode = 'signin', onClose }: 
     setLoading(true);
     try {
       if (mfaRequired) {
-        const { error } = await verifyMfa(otpCode);
+        const { error } = await verifyMfa(otpCode.join(''));
         if (error) setError(error);
         else setMessage('Identity verified. Your secure workspace is ready.');
       } else if (mode === 'signup') {
@@ -130,7 +130,7 @@ export default function AuthScreen({ onSkip, initialMode = 'signin', onClose }: 
             )}
 
             <button
-              type="submit" disabled={loading || authPending || (mfaRequired && otpCode.length !== 6)}
+              type="submit" disabled={loading || authPending || (mfaRequired && otpCode.join('').length !== 6)}
               className="vl-btn vl-btn-primary w-full gap-2 mt-3 px-6 py-3.5 text-sm disabled:opacity-60"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : (
