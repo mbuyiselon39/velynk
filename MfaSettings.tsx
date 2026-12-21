@@ -26,6 +26,13 @@ export default function MfaSettings() {
     if (!supabase) return;
     setLoading(true); setError(''); setNotice('');
     try {
+      const { data: existingFactors, error: listError } = await supabase.auth.mfa.listFactors();
+      if (listError) throw listError;
+      const incomplete = (existingFactors?.totp || []).filter((factor) => factor.status === 'unverified');
+      for (const factor of incomplete) {
+        const { error: cleanupError } = await supabase.auth.mfa.unenroll({ factorId: factor.id });
+        if (cleanupError) throw cleanupError;
+      }
       const { data, error: enrollError } = await supabase.auth.mfa.enroll({
         factorType: 'totp',
         friendlyName: 'Velynk authenticator',
@@ -97,7 +104,15 @@ export default function MfaSettings() {
           <div className="mx-auto flex w-fit rounded-xl bg-white p-3"><img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(enrollment.qrCode)}`} alt="Authenticator setup QR code" className="h-40 w-40" /></div>
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-3"><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Can't scan? Enter this setup key</p><code className="mt-1 block break-all text-xs font-semibold text-slate-800">{enrollment.secret}</code></div>
           <div className="flex justify-center"><OtpCodeInput value={code} onChange={setCode} disabled={loading} /></div>
-          <div className="flex flex-wrap gap-2"><button type="submit" disabled={loading || code.join('').length !== 6} className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-50">{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4" />} Verify and enable</button><button type="button" onClick={() => { setEnrollment(null); setCode(Array(6).fill('')); }} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</button></div>
+          <div className="flex flex-wrap gap-2"><button type="submit" disabled={loading || code.join('').length !== 6} className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-50">{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4" />} Verify and enable</button><button type="button" onClick={async () => {
+            if (supabase && enrollment) {
+              setLoading(true);
+              const { error: cancelError } = await supabase.auth.mfa.unenroll({ factorId: enrollment.id });
+              if (cancelError) setError(cancelError.message);
+              setLoading(false);
+            }
+            setEnrollment(null); setCode(Array(6).fill(''));
+          }} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</button></div>
         </form>
       ) : (
         <div className="mt-4">
