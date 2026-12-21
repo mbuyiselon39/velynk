@@ -1767,3 +1767,101 @@ html.dark body { background-color: #070a12; }
 @media (prefers-reduced-motion: reduce) {
   .vl-auth-silk::before, .vl-auth-silk::after { animation: none; }
 }
+
+
+/* =====================================================
+   VELYNK · AUTH / SECURITY VISUAL SYSTEM + STICKY NAV
+   Final cascade intentionally overrides earlier light-theme
+   experiments so the glass UI remains consistently legible.
+   ===================================================== */
+.vl-auth-geniai {
+  position: fixed;
+  isolation: isolate;
+  background: #061326 !important;
+  color: #f8fafc !important;
+}
+.vl-auth-geniai .vl-auth-silk { z-index: 0; }
+.vl-auth-geniai > .vl-grid,
+.vl-auth-geniai > .vl-noise { pointer-events: none; z-index: 1; }
+.vl-auth-geniai > .relative { z-index: 2; }
+.vl-auth-geniai .vl-glass {
+  color: #e8f0ff !important;
+  background: linear-gradient(145deg, rgba(17,35,62,.94), rgba(8,19,38,.92)) !important;
+  border: 1px solid rgba(147,190,255,.24) !important;
+  box-shadow: 0 34px 100px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.1) !important;
+  backdrop-filter: blur(30px) saturate(155%);
+  -webkit-backdrop-filter: blur(30px) saturate(155%);
+}
+.vl-auth-geniai .vl-glass h2 { color: #f8fbff !important; }
+.vl-auth-geniai .vl-glass p { color: #9fb1cc !important; }
+.vl-auth-geniai .vl-glass input {
+  color: #f8fbff !important;
+  background: rgba(255,255,255,.055) !important;
+  border: 1px solid rgba(169,194,232,.2) !important;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.12);
+}
+.vl-auth-geniai .vl-glass input::placeholder { color: #8295b3 !important; }
+.vl-auth-geniai .vl-glass input:focus {
+  border-color: rgba(117,165,255,.8) !important;
+  box-shadow: 0 0 0 3px rgba(80,125,245,.17) !important;
+}
+.vl-auth-geniai .vl-glass button:not(.vl-btn-primary):not([class*="bg-gradient"]) {
+  color: #b9c9e3 !important;
+}
+.vl-auth-geniai .vl-glass button:not(.vl-btn-primary):not([class*="bg-gradient"]):hover {
+  color: #fff !important;
+}
+.vl-auth-geniai .vl-glass .vl-btn-primary,
+.vl-auth-geniai .vl-glass button[class*="bg-gradient"] {
+  color: #fff !important;
+}
+.vl-auth-geniai .vl-glass .text-white,
+.vl-auth-geniai .vl-glass .text-white\/60,
+.vl-auth-geniai .vl-glass .text-white\/50,
+.vl-auth-geniai .vl-glass .text-white\/40 { color: #aebed8 !important; }
+.vl-auth-geniai .vl-glass .text-white\/45 { color: #aebed8 !important; }
+.vl-auth-geniai .vl-glass .text-white\/35 { color: #94a8c8 !important; }
+.vl-auth-geniai .vl-glass .text-white\/30 { color: #8fa3c2 !important; }
+.vl-auth-geniai .vl-glass .text-white\/25 { color: #8195b5 !important; }
+.vl-auth-geniai .vl-glass .text-white\/10 { color: #dbeafe !important; }
+.vl-auth-geniai .vl-glass .bg-white\/10 { background: rgba(255,255,255,.1) !important; }
+.vl-auth-geniai .vl-glass button:disabled { cursor: not-allowed; }
+.vl-auth-geniai .vl-glass button:focus-visible,
+.vl-auth-geniai .vl-glass input:focus-visible {
+  outline: 2px solid #8bb8ff;
+  outline-offset: 3px;
+}
+.vl-auth-geniai .vl-glass .vl-otp-form { background: rgba(4,13,29,.58); }
+.vl-auth-geniai .vl-glass .vl-otp-input {
+  color: #f8fbff !important;
+  background: rgba(255,255,255,.06) !important;
+  border-color: rgba(160,190,235,.3) !important;
+}
+.vl-auth-geniai .vl-glass .vl-otp-title { color: #c7d9f5 !important; }
+
+/* Security settings follow the same blue-silk glass language. */
+.vl-security-card { color-scheme: dark; }
+.vl-security-card input { color: #f8fafc; }
+.vl-security-card .vl-otp-form { background: rgba(4,13,29,.58); }
+.vl-security-card .vl-otp-input { color: #f8fbff !important; }
+
+/* Keep every primary navigation bar visible while the document scrolls.
+   Sticky positioning preserves normal document flow and avoids overlaying
+   the page content as a fixed header would. */
+.app-shell > header.cmd-bar,
+.page-aurora header.cmd-bar,
+.vl-nav,
+#root header[aria-label="Velynk site navigation"],
+#root > header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 100 !important;
+}
+.app-shell > header.cmd-bar,
+.page-aurora header.cmd-bar {
+  isolation: isolate;
+}
+@media (max-width: 420px) {
+  .vl-auth-geniai { overflow-y: auto !important; align-items: flex-start !important; }
+  .vl-auth-geniai > .relative { margin-top: auto; margin-bottom: auto; }
+}
