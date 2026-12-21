@@ -1,8 +1,7 @@
 import { verifyUser, unauthorized, json as jsonResponse, rateLimit, tooManyRequests } from './_auth';
 import { PAYSTACK_PLAN_AMOUNTS } from '../../plans';
 
-// The verified amount must match what initialize charged, which is why this
-// table is duplicated here rather than trusted from the client or metadata.
+// The verified amount is sourced from the canonical plans catalogue, never from client input.
 const ALL_TEMPLATES = ['classic-ledger','mono-typewriter','mageplaza-bold','go-receipt','rimiti-elegant','spr-statement','kimai-timesheet','usgc-federal','edison-pro','anvil-letter'];
 const STARTER_TEMPLATES = ALL_TEMPLATES.slice(0, 7);
 
