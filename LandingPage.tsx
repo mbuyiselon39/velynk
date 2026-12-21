@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowRight, ArrowUpRight, Check, ChevronDown, Menu, X, ShieldCheck,
+  ArrowRight, ArrowUpRight, Check, Menu, X, ShieldCheck,
   FileText, Wallet, Users, Clock3, Package, BarChart3, Sparkles,
   LockKeyhole, Calculator, TrendingUp, Receipt, Briefcase,
   Layers3, Workflow, Zap, CircleCheck, ArrowDown, ArrowUp, CalendarDays, FileSpreadsheet,
