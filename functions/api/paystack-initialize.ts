@@ -32,6 +32,17 @@ export async function onRequestPost(context: any): Promise<Response> {
     const planCode = env[plan.planEnv];
     if (!planCode) return json({ success: false, error: `${plan.name} Paystack plan is not configured.` }, 503);
 
+    const currentResponse = await fetch(
+      `${env.SUPABASE_URL}/rest/v1/subscriptions?user_id=eq.${encodeURIComponent(user.id)}&select=tier,status&limit=1`,
+      { headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` } },
+    );
+    if (!currentResponse.ok) return json({ success: false, error: 'Unable to confirm your current subscription. Please try again.' }, 502);
+    const currentRows = await currentResponse.json();
+    const currentSubscription = currentRows?.[0];
+    if (currentSubscription?.tier && currentSubscription.tier !== 'free' && currentSubscription.status !== 'canceled') {
+      return json({ success: false, error: 'You already have a paid subscription. Manage or cancel it before starting another plan to avoid duplicate billing.' }, 409);
+    }
+
     // Paystack ignores the transaction amount when a recurring plan code is
     // supplied. Fetch the plan first so a stale dashboard plan can never
     // charge a different price from the one shown in Velynk.
