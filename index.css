@@ -1611,8 +1611,8 @@ html:not(.dark) body {
 }
 .vl-otp-input:focus {
   border-color: #8b9cff;
-  background: rgba(99, 102, 241, 0.12);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18), 0 0 22px rgba(99, 102, 241, 0.12);
+  background: rgba(63, 87, 232, 0.12);
+  box-shadow: 0 0 0 3px rgba(63, 87, 232, 0.18), 0 0 22px rgba(63, 87, 232, 0.12);
   transform: translateY(-1px);
 }
 .vl-otp-input:disabled { cursor: not-allowed; opacity: 0.55; }
