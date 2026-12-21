@@ -19,8 +19,8 @@ This repository contains the Velynk SaaS frontend, Supabase data layer and Cloud
      someone signs up), automatic `clients.total_billed` recalculation
      when invoices are paid, and audit logging on sensitive tables
    - A `dashboard_stats` view for fast aggregate reads on the Dashboard tab
-4. Paste and run `seed.sql`. This loads the three pricing tiers into
-   `plan_limits` (Free / Growth / Pro) and defines an optional
+4. Paste and run `seed.sql`. This loads all four pricing tiers into
+   `plan_limits` (Starter Pack / Starter / Pro / Enterprise) and defines an optional
    `seed_demo_data(user_id)` helper you can call for any test account.
 
 ## 2. Configure authentication
@@ -105,9 +105,10 @@ Velynk now uses a simpler value ladder designed for freelancers and growing busi
 
 | Plan | Monthly price | Positioning |
 |---|---:|---|
-| Free | R0 | Useful starter workspace with limited clients/invoices |
-| Starter | R59 | Full small-business workflow with automation, time/attendance, payroll, expenses and cloud backup |
-| Pro | R149 | Unlimited business operations, advanced reporting, multi-currency, API and priority support |
+| Starter Pack | R0 | Freelancers and sole traders - up to 3 clients, 5 invoices and 3 estimates per month |
+| Starter | R99/month | Small businesses - recurring billing, reminders, payroll for up to 5 staff, projects, inventory and VAT tools |
+| Pro | R249/month | Growing teams - unlimited employees/projects/inventory, multi-currency, bank statement import, advanced reporting and 300 AI actions |
+| Enterprise | R499/month | Larger organisations - up to 10 entities, consolidated reporting, role-based access, approval workflows, audit logs, SSO and sandbox environment |
 
 The pricing refresh was benchmarked against current published South African pricing and feature sets from Zoho Books, Xero and QuickBooks, plus Invoice Ninja and FreshBooks. The product direction also incorporates benchmark patterns such as recurring billing, automated reminders, receipt capture, project/time tracking, client portals, team/accountant collaboration, inventory controls, exports and financial forecasting.
 
