@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight, ArrowUpRight, Check, ChevronDown, Menu, X, ShieldCheck,
   FileText, Wallet, Users, Clock3, Package, BarChart3, Sparkles,
-  Globe2, LockKeyhole, Calculator, TrendingUp, Receipt, Briefcase,
-  Layers3, Workflow, Zap, CircleCheck, ArrowDown,
+  LockKeyhole, Calculator, TrendingUp, Receipt, Briefcase,
+  Layers3, Workflow, Zap, CircleCheck, ArrowDown, ArrowUp, CalendarDays, FileSpreadsheet,
+  BellRing, ClipboardCheck, UsersRound,
 } from 'lucide-react';
 import { PLANS, PLAN_ORDER } from './plans';
 
@@ -14,13 +15,6 @@ interface LandingPageProps {
   onSignUp: () => void;
   onNavigate: (path: string) => void;
 }
-
-const languages = [
-  { code: 'EN', label: 'English' }, { code: 'IS', label: 'Icelandic' },
-  { code: 'KO', label: 'Korean' }, { code: 'ZH', label: 'Chinese' },
-  { code: 'ES', label: 'Spanish' }, { code: 'FR', label: 'French' },
-  { code: 'DE', label: 'German' },
-];
 
 const stages = [
   {
@@ -66,6 +60,12 @@ const featureCards = [
   { icon: Wallet, title: 'A clearer cash position', text: 'Track income, expenses and receivables, then review cash-flow scenarios where your plan supports them.' },
   { icon: Users, title: 'People and payroll workflows', text: 'Bring time entries, attendance and payroll tasks into one business workspace.' },
   { icon: Package, title: 'Operations in context', text: 'Manage projects, tasks, stock and expenses without losing sight of the bigger picture.' },
+  { icon: Receipt, title: 'Recurring billing and receivables', text: 'Keep repeat billing, payment follow-ups and outstanding balances visible so fewer items fall through the cracks.' },
+  { icon: FileSpreadsheet, title: 'Accounting-ready records', text: 'Keep transaction details and exportable records organised for review, reconciliation and your accounting workflow.' },
+  { icon: CalendarDays, title: 'Projects, schedules and time', text: 'Coordinate assigned work, project progress, time entries and attendance from a shared operational view.' },
+  { icon: ClipboardCheck, title: 'Team access and oversight', text: 'Bring employees and approved accountant or adviser collaboration into a more controlled workspace.' },
+  { icon: BellRing, title: 'Reminders and follow-ups', text: 'Make it easier to keep invoices, tasks and operational follow-ups moving with built-in reminders and communication workflows.' },
+  { icon: UsersRound, title: 'Client relationship records', text: 'Keep client details, estimates, invoices and activity connected rather than maintaining disconnected contact lists.' },
 ];
 
 function useCountUp(target: number, active: boolean, duration = 900) {
@@ -93,10 +93,31 @@ function Metric({ value, suffix = '', label, active }: { value: number; suffix?:
 
 export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSignUp, onNavigate }: LandingPageProps) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [languageOpen, setLanguageOpen] = useState(false);
   const [activeMetrics, setActiveMetrics] = useState(false);
+  const [showBackToTop, setShowBackToTop] = useState(false);
+  const [contactStatus, setContactStatus] = useState('');
   const heroMetrics = useRef<HTMLDivElement>(null);
   const go = (path: string) => { setMenuOpen(false); onNavigate(path); };
+
+  useEffect(() => {
+    const updateScroll = () => setShowBackToTop(window.scrollY > 560);
+    updateScroll();
+    window.addEventListener('scroll', updateScroll, { passive: true });
+    return () => window.removeEventListener('scroll', updateScroll);
+  }, []);
+
+  const submitContact = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const name = String(data.get('name') || '').trim();
+    const email = String(data.get('email') || '').trim();
+    const topic = String(data.get('topic') || 'General enquiry');
+    const message = String(data.get('message') || '').trim();
+    const subject = encodeURIComponent(`Velynk enquiry: ${topic}`);
+    const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\nTopic: ${topic}\n\n${message}`);
+    setContactStatus('Your email application is opening with your message. Please review and send it there.');
+    window.location.href = `mailto:help@velynk.app?subject=${subject}&body=${body}`;
+  };
 
   useEffect(() => {
     const node = heroMetrics.current;
@@ -125,17 +146,13 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
       <header className="sticky top-0 z-50 border-b border-white/[.07] bg-[#080b12]/90 backdrop-blur-xl">
         <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-5 px-5 sm:px-8">
           <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="flex items-center gap-2.5" aria-label="Velynk home">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#8d82ff] to-[#4f46e5] text-white shadow-lg shadow-indigo-950/50"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M3 5l8 14 3-6 3 6 4-14"/></svg></span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#8d82ff] to-[#4f46e5] text-white shadow-lg shadow-indigo-950/50"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5l6.7 13.2a1.5 1.5 0 0 0 2.6 0L20 5"/></svg></span>
             <span className="text-xl font-bold tracking-[-.06em]">velynk<span className="va-accent">.</span></span>
           </button>
           <nav className="hidden items-center gap-8 lg:flex" aria-label="Primary navigation">
             <a href="#workflow" className="text-sm text-slate-400 transition hover:text-white">Workflow</a>
             <a href="#features" className="text-sm text-slate-400 transition hover:text-white">Features</a>
             <a href="#products" className="text-sm text-slate-400 transition hover:text-white">Plans</a>
-            <div className="relative">
-              <button onClick={() => setLanguageOpen(v => !v)} className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-white" aria-expanded={languageOpen}><Globe2 className="h-4 w-4"/> English <ChevronDown className="h-3.5 w-3.5"/></button>
-              {languageOpen && <div className="absolute right-0 top-9 z-50 w-48 rounded-xl border border-white/10 bg-[#151a27] p-2 shadow-2xl"><p className="px-2 py-1 text-[10px] uppercase tracking-wider text-slate-500">Interface language</p>{languages.map(lang=><div key={lang.code} className={`flex justify-between rounded-lg px-2 py-2 text-sm ${lang.code==='EN'?'bg-indigo-500/15 text-indigo-200':'text-slate-500'}`}><span>{lang.label}</span>{lang.code==='EN'&&<Check className="h-4 w-4"/>}</div>)}<p className="px-2 pt-2 text-[10px] leading-relaxed text-slate-500">English is currently available in the interface.</p></div>}
-            </div>
             <a href="#contact" className="text-sm text-slate-400 transition hover:text-white">Contact</a>
           </nav>
           <div className="hidden items-center gap-3 sm:flex"><button onClick={onSignIn} className="px-3 py-2 text-sm font-semibold text-slate-300 hover:text-white">Log in</button><button onClick={onSignUp} className="inline-flex items-center gap-2 rounded-full bg-[#786bff] px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-950/40 transition hover:-translate-y-0.5 hover:bg-[#897eff]">Get started <ArrowUpRight className="h-4 w-4"/></button></div>
@@ -189,9 +206,30 @@ export default function LandingPage({ onEnter, onEnterInvoices, onSignIn, onSign
 
       <section className="border-y border-white/[.06] bg-[#0d121d] py-20 sm:py-24"><div className="mx-auto max-w-6xl px-5 sm:px-8"><div className="rounded-3xl border border-indigo-300/15 bg-[radial-gradient(ellipse_at_top_right,rgba(120,107,255,.22),transparent_48%),#111722] px-6 py-12 text-center sm:px-14"><p className="va-mono text-[10px] uppercase tracking-[.2em] text-teal-300">Straightforward plans</p><h2 className="mt-4 text-3xl font-semibold tracking-[-.04em] sm:text-4xl">Start with what you need. Grow from there.</h2><p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-slate-400">Choose the workspace that fits your business today and explore additional capabilities as you grow.</p><div className="mt-8 flex flex-wrap justify-center gap-3">{PLAN_ORDER.slice(0,3).map(tier=><div key={tier} className="min-w-[145px] rounded-xl border border-white/10 bg-white/[.04] px-4 py-3 text-left"><p className="text-xs text-slate-400">{PLANS[tier].name}</p><p className="mt-1 text-xl font-bold">R{PLANS[tier].priceZAR}<span className="text-[10px] font-normal text-slate-500">{PLANS[tier].priceZAR?'/mo':' forever'}</span></p></div>)}</div><button onClick={()=>go('/pricing')} className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#786bff] px-5 py-3 text-sm font-semibold text-white hover:bg-[#897eff]">View all plans <ArrowRight className="h-4 w-4"/></button></div></div></section>
 
-      <section id="contact" className="bg-[#080b12] py-14"><div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 sm:px-8 md:flex-row md:items-center md:justify-between"><div><p className="va-mono text-[10px] uppercase tracking-[.2em] text-indigo-300">Talk to our team</p><h2 className="mt-2 text-2xl font-semibold">Ready to bring your workflow together?</h2><p className="mt-2 text-sm text-slate-400">Contact the Velynk team at help@velynk.app.</p></div><div className="flex flex-wrap gap-3"><button onClick={onSignIn} className="rounded-full border border-white/15 px-5 py-3 text-sm font-semibold text-slate-200 hover:bg-white/[.05]">Log in</button><button onClick={onSignUp} className="rounded-full bg-[#786bff] px-5 py-3 text-sm font-semibold text-white hover:bg-[#897eff]">Get started</button></div></div></section>
+      <section id="contact" className="border-t border-white/[.07] bg-[#0d121d] py-20 sm:py-24">
+        <div className="mx-auto grid max-w-7xl gap-10 px-5 sm:px-8 lg:grid-cols-[.8fr_1.2fr] lg:gap-16">
+          <div className="max-w-lg">
+            <p className="va-mono text-[10px] uppercase tracking-[.2em] text-indigo-300">Talk to our team</p>
+            <h2 className="mt-4 text-3xl font-semibold tracking-[-.045em] sm:text-4xl">Let’s make work flow better.</h2>
+            <p className="mt-4 text-sm leading-7 text-slate-400">Tell us what your business needs. Whether you have a product question, need help choosing a plan or want to discuss a team workflow, we’ll help you find the right next step.</p>
+            <a href="mailto:help@velynk.app" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-indigo-200 hover:text-white">help@velynk.app <ArrowUpRight className="h-4 w-4"/></a>
+            <div className="mt-8 rounded-2xl border border-white/[.08] bg-white/[.025] p-5"><p className="text-sm font-semibold text-white">Prefer to explore first?</p><p className="mt-2 text-xs leading-6 text-slate-400">Review the plans or open the workspace to see how Velynk brings business activity together.</p><div className="mt-4 flex flex-wrap gap-3"><button onClick={()=>go('/pricing')} className="rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-white/[.06]">Compare plans</button><button onClick={onEnter} className="rounded-full bg-[#786bff] px-4 py-2 text-xs font-semibold text-white hover:bg-[#897eff]">Open workspace</button></div></div>
+          </div>
+          <form onSubmit={submitContact} className="va-panel rounded-2xl p-5 sm:p-7">
+            <div className="grid gap-5 sm:grid-cols-2">
+              <label className="block text-xs font-semibold text-slate-300">Your name<input name="name" required autoComplete="name" maxLength={100} placeholder="Full name" className="mt-2 w-full rounded-xl border border-white/10 bg-[#0b101a] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-indigo-400"/></label>
+              <label className="block text-xs font-semibold text-slate-300">Work email<input name="email" type="email" required autoComplete="email" maxLength={254} placeholder="you@company.com" className="mt-2 w-full rounded-xl border border-white/10 bg-[#0b101a] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-indigo-400"/></label>
+              <label className="block text-xs font-semibold text-slate-300 sm:col-span-2">What can we help with?<select name="topic" className="mt-2 w-full rounded-xl border border-white/10 bg-[#0b101a] px-4 py-3 text-sm text-white outline-none focus:border-indigo-400"><option>General enquiry</option><option>Product support</option><option>Plans and pricing</option><option>Team and enterprise</option><option>Partnerships</option></select></label>
+              <label className="block text-xs font-semibold text-slate-300 sm:col-span-2">Your message<textarea name="message" required minLength={10} maxLength={4000} rows={5} placeholder="Tell us a little about what you need..." className="mt-2 w-full resize-y rounded-xl border border-white/10 bg-[#0b101a] px-4 py-3 text-sm leading-6 text-white outline-none transition placeholder:text-slate-500 focus:border-indigo-400"/></label>
+            </div>
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><p className="max-w-sm text-[11px] leading-5 text-slate-500">Submitting opens your email application with the details filled in. Your message is sent only when you press Send in that application.</p><button type="submit" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#786bff] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#897eff]">Prepare message <ArrowRight className="h-4 w-4"/></button></div>
+            {contactStatus && <p role="status" className="mt-4 text-xs text-teal-300">{contactStatus}</p>}
+          </form>
+        </div>
+      </section>
 
       <footer className="border-t border-white/[.07] bg-[#06080e] text-white"><div className="mx-auto max-w-7xl px-5 py-12 sm:px-8"><div className="grid gap-9 sm:grid-cols-2 lg:grid-cols-4"><div><div className="flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500 font-bold">V</span><span className="text-lg font-bold">velynk.</span></div><p className="mt-4 max-w-xs text-sm leading-6 text-slate-500">A connected workspace for business finance and operations.</p></div><div><h3 className="va-mono text-[10px] uppercase tracking-wider text-indigo-300">Product</h3><div className="mt-4 flex flex-col gap-3 text-sm text-slate-500"><button onClick={()=>go('/pricing')} className="text-left hover:text-white">Pricing</button><button onClick={()=>go('/tools')} className="text-left hover:text-white">Free tools</button><button onClick={onEnter} className="text-left hover:text-white">Open workspace</button></div></div><div><h3 className="va-mono text-[10px] uppercase tracking-wider text-indigo-300">Company</h3><div className="mt-4 flex flex-col gap-3 text-sm text-slate-500"><button onClick={()=>go('/about')} className="text-left hover:text-white">About</button><button onClick={()=>go('/security')} className="text-left hover:text-white">Security</button><a href="mailto:help@velynk.app" className="hover:text-white">Contact</a></div></div><div><h3 className="va-mono text-[10px] uppercase tracking-wider text-indigo-300">Legal</h3><div className="mt-4 flex flex-col gap-3 text-sm text-slate-500"><button onClick={()=>go('/privacy')} className="text-left hover:text-white">Privacy policy</button><button onClick={()=>go('/terms')} className="text-left hover:text-white">Terms of service</button><button onClick={()=>go('/security')} className="text-left hover:text-white">Data protection</button></div></div></div><div className="mt-10 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-slate-600 sm:flex-row sm:items-center sm:justify-between"><span>© {new Date().getFullYear()} Velynk. A Vertex Stream Group product.</span><span>South Africa · Built for teams worldwide</span></div></div></footer>
+      {showBackToTop && <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Back to top" title="Back to top" className="fixed bottom-6 right-5 z-[60] flex h-12 w-12 items-center justify-center rounded-full border border-indigo-300/30 bg-[#786bff] text-white shadow-[0_12px_36px_rgba(0,0,0,.45)] transition hover:-translate-y-1 hover:bg-[#897eff] focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:ring-offset-2 focus:ring-offset-[#080b12] sm:bottom-8 sm:right-8"><ArrowUp className="h-5 w-5"/></button>}
     </main>
   );
 }
