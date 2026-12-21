@@ -62,7 +62,34 @@ export async function verifyUser(request: Request, env: any): Promise<VerifiedUs
     });
     if (!res.ok) return null;
     const user = await res.json();
-    return user?.id ? { id: user.id, email: user.email ?? null } : null;
+    if (!user?.id) return null;
+
+    // Server-side companion to the client MFA challenge. The token has
+    // already been verified by Supabase; inspect its AAL claim, and only
+    // query factor enrollment for AAL1 sessions. This protects Pages
+    // Functions that use service-role access and would bypass table RLS.
+    const jwtPayload = token.split('.')[1];
+    let assuranceLevel = 'aal1';
+    try {
+      const base64 = jwtPayload.replace(/-/g, '+').replace(/_/g, '/');
+      const decoded = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')));
+      assuranceLevel = decoded?.aal || 'aal1';
+    } catch {
+      return null;
+    }
+    if (assuranceLevel !== 'aal2') {
+      const factorsResponse = await fetch(`${env.SUPABASE_URL}/auth/v1/factors`, {
+        headers: { Authorization: `Bearer ${token}`, apikey: env.SUPABASE_ANON_KEY },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!factorsResponse.ok) return null;
+      const factors = await factorsResponse.json();
+      const verifiedFactor = [...(factors?.totp || []), ...(factors?.phone || [])]
+        .some((factor: any) => factor.status === 'verified');
+      if (verifiedFactor) return null;
+    }
+
+    return { id: user.id, email: user.email ?? null };
   } catch {
     return null;
   }
