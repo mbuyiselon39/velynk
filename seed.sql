@@ -6,7 +6,7 @@
 -- database instead of hardcoding them client-side.
 -- =====================================================================
 
--- Pricing catalogue (September 2026). Keep this in sync with plans.ts.
+-- Pricing catalogue (December 2026). Feature descriptions mirror plans.ts.
 insert into public.plan_limits (
   tier, display_name, price_zar, max_clients, max_employees, max_invoices,
   max_projects, max_inventory_items, allow_recurring, allow_multi_currency,
@@ -14,19 +14,19 @@ insert into public.plan_limits (
 ) values
 (
   'free', 'Starter Pack', 0, 3, 0, 5, 1, 10, false, false, false, true,
-  '["Professional invoicing for up to 3 clients","5 invoices + 3 estimates per month","Expense & income tracking","2 invoice templates","Local device storage (50 MB)","PDF & CSV export","Public invoice viewing"]'::jsonb
+  '["Professional invoicing for up to 3 clients","5 invoices + 3 estimates per month","Expense & income tracking","2 invoice templates","Local device storage (50 MB)","PDF & CSV export","Public invoice sharing links","Send invoices on WhatsApp with one tap","SARS deadline calendar","Basic quote-to-invoice calculators"]'::jsonb
 ),
 (
   'growth', 'Starter', 99, null, 5, null, 25, 250, true, false, true, true,
-  '["Everything in Starter Pack","Unlimited clients, invoices & estimates","Recurring invoices + automated payment reminders","Custom branding & 7 professional templates","Time, GPS attendance & payroll for up to 5 employees","Projects, tasks, expenses & receipt capture","Inventory with low-stock alerts (250 items)","P&L + VAT/tax reporting","Secure account sync (5 GB)","CSV/PDF reporting exports"]'::jsonb
+  '["Everything in Starter Pack","Unlimited clients, invoices & estimates","Recurring invoices + automated payment reminders","Custom branding & 7 professional templates","Time, GPS attendance & payroll for up to 5 employees","Projects, tasks, expenses & receipt capture","Inventory with low-stock alerts (250 items)","P&L + VAT/tax reporting","VAT201 worksheet + SARS deadline calendar","Client statements, receivables ageing & credit notes","Late fees and 6-step reminder schedule","100 AI actions a month (receipt scan + drafting)","Full calculator suite: VAT, margin, break-even, PAYE","Secure account sync (5 GB) & team access"]'::jsonb
 ),
 (
   'pro', 'Pro', 249, null, null, null, null, null, true, true, true, true,
-  '["Everything in Starter","Unlimited employees, projects, clients & inventory","Barcode/SKU inventory controls","Multi-currency + live FX support","Advanced VAT/tax, P&L & cash-flow forecasting","Cash runway, capacity & growth planning","Bulk data exports (CSV / PDF)","All 10 professional invoice templates","Priority support + team access","25 GB cloud storage"]'::jsonb
+  '["Everything in Starter","Unlimited employees, projects, clients & inventory","Barcode / SKU inventory controls","Multi-currency invoicing","Advanced VAT/tax, P&L & cash-flow forecasting","Cash runway, capacity & growth planning tools","Bulk data exports (CSV / PDF)","All 10 professional invoice templates","300 AI actions a month, across scanning and drafting","Bank statement import (CSV / OFX) for reconciliation","Priority support + team access","25 GB cloud storage"]'::jsonb
 ),
 (
   'enterprise', 'Enterprise', 499, null, null, null, null, null, true, true, true, true,
-  '["Everything in Pro","Up to 10 legal entities / branches","Consolidated group reporting","Role-based access control with granular permissions","Configurable invoice approval workflows","Full audit trail, filterable and export-ready","Single sign-on (SAML / OIDC)","Sandbox company for training and change testing","Scheduled automated exports","Named success manager + uptime SLA"]'::jsonb
+  '["Everything in Pro","Up to 10 legal entities / branches in one workspace","Consolidated group reporting across entities","Role-based access control with granular permissions","Configurable invoice approval workflows","Full audit trail, filterable and export-ready","Single sign-on (SAML / OIDC)","Sandbox company for training and change testing","Scheduled automated exports","Unlimited AI actions and WhatsApp delivery volume","Named success manager + uptime SLA"]'::jsonb
 )
 on conflict (tier) do update set
   display_name = excluded.display_name,
