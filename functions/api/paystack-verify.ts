@@ -55,7 +55,11 @@ export async function onRequestGet(context: any): Promise<Response> {
       Prefer: 'resolution=merge-duplicates,return=representation',
     };
     const existingResponse = await fetch(`${env.SUPABASE_URL}/rest/v1/subscriptions?user_id=eq.${encodeURIComponent(user.id)}&select=provider_subscription_code,provider_customer_code&limit=1`, { headers });
-    const existingRows = existingResponse.ok ? await existingResponse.json() : [];
+    if (!existingResponse.ok) {
+      console.error('Unable to read existing subscription identifiers', existingResponse.status);
+      return json({ success: false, error: 'Payment was verified, but subscription details could not be reconciled yet. Please retry shortly.' }, 502);
+    }
+    const existingRows = await existingResponse.json();
     const existing = existingRows?.[0] || {};
     const providerSubscriptionCode = tx.subscription_code || tx.plan_object?.subscription_code || existing.provider_subscription_code || null;
     const providerCustomerCode = tx.customer?.customer_code || existing.provider_customer_code || null;
