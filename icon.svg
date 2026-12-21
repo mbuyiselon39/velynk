@@ -39,7 +39,7 @@
   <rect x="19" y="19" width="474" height="474" rx="117" fill="none" stroke="#ffffff" stroke-opacity=".09" stroke-width="2"/>
 
   <!-- Deep extrusion: the linked V continues behind the face to create a 3D edge. -->
-  <path d="M91 118 L221 388 Q256 447 291 388 L421 118"
+  <path d="M104 112 L220 378 Q256 450 292 378 L408 112"
         fill="none" stroke="url(#side)" stroke-width="72" stroke-linecap="round" stroke-linejoin="round"
         transform="translate(0 18)" opacity=".95" filter="url(#shadow)"/>
 
@@ -49,11 +49,11 @@
         filter="url(#shadow)"/>
 
   <!-- Faceted inner link -->
-  <path d="M151 118 L256 304 L361 118"
+  <path d="M160 118 L256 292 L352 118"
         fill="none" stroke="url(#shine)" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
 
   <!-- Gloss edge -->
-  <path d="M99 116 L224 378 Q256 432 288 378 L413 116"
+  <path d="M112 112 L224 370 Q256 432 288 370 L400 112"
         fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="7" stroke-linecap="round"/>
 
   <!-- Connection node -->
