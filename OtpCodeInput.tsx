@@ -4,8 +4,8 @@
 import { useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
 
 interface OtpCodeInputProps {
-  value: string;
-  onChange: (value: string) => void;
+  value: string[];
+  onChange: (value: string[]) => void;
   disabled?: boolean;
 }
 
@@ -15,24 +15,24 @@ export default function OtpCodeInput({ value, onChange, disabled = false }: OtpC
   const updateDigit = (index: number, raw: string) => {
     const digits = raw.replace(/\D/g, '');
     if (!digits) {
-      const next = value.split('');
+      const next = Array.from({ length: 6 }, (_, slot) => value[slot] || '');
       next[index] = '';
-      onChange(next.join('').slice(0, 6));
+      onChange(next);
       return;
     }
-    const next = value.split('');
+    const next = Array.from({ length: 6 }, (_, slot) => value[slot] || '');
     const incoming = digits.slice(-6);
     incoming.split('').forEach((digit, offset) => {
       if (index + offset < 6) next[index + offset] = digit;
     });
-    onChange(next.join('').slice(0, 6));
+    onChange(next);
     refs.current[Math.min(index + incoming.length, 5)]?.focus();
   };
 
   const handlePaste = (event: ClipboardEvent<HTMLDivElement>) => {
     event.preventDefault();
     const digits = event.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
-    onChange(digits);
+    onChange(Array.from({ length: 6 }, (_, index) => digits[index] || ''));
     refs.current[Math.min(digits.length, 5)]?.focus();
   };
 
