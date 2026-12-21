@@ -1,3 +1,5 @@
+import { PAYSTACK_PLAN_AMOUNTS } from '../../plans';
+
 async function verifySignature(rawBody: string, signature: string, secret: string) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-512' }, false, ['sign']);
   const digest = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(rawBody));
@@ -34,7 +36,7 @@ export async function onRequestPost(context: any): Promise<Response> {
     if (event.event === 'charge.success' && data.status === 'success') {
       const tier = data?.metadata?.plan_tier;
       const userId = data?.metadata?.user_id;
-      if (userId && (tier === 'growth' || tier === 'pro' || tier === 'enterprise')) {
+      if (userId && (tier === 'growth' || tier === 'pro' || tier === 'enterprise') && Number(data.amount) === PAYSTACK_PLAN_AMOUNTS[tier] && data.currency === 'ZAR') {
         sub = { user_id: userId, tier, status: 'active' };
       }
     }
