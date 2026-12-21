@@ -12,8 +12,8 @@ This repository contains the Velynk SaaS frontend, Supabase data layer and Cloud
      payrolls, payroll_deductions, projects, tasks, expenses,
      inventory_items, audit_logs, plan_limits)
    - Every enum type used by the app
-   - **Row Level Security (RLS)** on every business-data table, scoped to
-     `auth.uid() = user_id` - a user can only ever read/write their own rows
+   - **Row Level Security (RLS)** on every private business-data table, scoped
+     to ownership/collaborator rules and an optional verified-MFA AAL2 gate
    - Triggers: `updated_at` maintenance, new-user bootstrap
      (auto-creates a `profiles` row + a `free` subscription the moment
      someone signs up), automatic `clients.total_billed` recalculation
