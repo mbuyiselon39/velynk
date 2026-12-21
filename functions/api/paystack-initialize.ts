@@ -28,6 +28,7 @@ export async function onRequestPost(context: any): Promise<Response> {
     // Paystack requires a genuine email; never forward an empty or garbled one.
     if (!isEmail(user.email)) return json({ success: false, error: 'Your account needs a valid email address before checkout.' }, 400);
     if (!env.PAYSTACK_SECRET_KEY) return json({ success: false, error: 'Paystack is not configured.' }, 503);
+    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return json({ success: false, error: 'Subscription storage is not configured.' }, 503);
 
     const planCode = env[plan.planEnv];
     if (!planCode) return json({ success: false, error: `${plan.name} Paystack plan is not configured.` }, 503);
