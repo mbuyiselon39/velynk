@@ -28,7 +28,7 @@ export default function MfaSettings() {
     try {
       const { data: existingFactors, error: listError } = await supabase.auth.mfa.listFactors();
       if (listError) throw listError;
-      const incomplete = (existingFactors?.totp || []).filter((factor) => factor.status === 'unverified');
+      const incomplete = (existingFactors?.all || []).filter((factor) => factor.status === 'unverified');
       for (const factor of incomplete) {
         const { error: cleanupError } = await supabase.auth.mfa.unenroll({ factorId: factor.id });
         if (cleanupError) throw cleanupError;
