@@ -25,10 +25,10 @@ This repository contains the Velynk SaaS frontend, Supabase data layer and Cloud
 
 ## 2. Configure authentication
 
-In **Authentication -> Providers**, email/password sign-up is enabled by
-default. You can additionally enable Google/GitHub/Magic Link if desired -
-no schema changes are required, since `handle_new_user()` fires for any
-provider.
+Velynk's current authentication screen supports email/password sign-up,
+sign-in and password reset. Google, GitHub and Magic Link buttons are not
+wired into the UI yet; enabling those providers in Supabase alone will not
+make them appear.
 
 In **Authentication -> URL Configuration**, set your production URL
 (your Cloudflare Pages domain) as the Site URL and add it to the redirect
