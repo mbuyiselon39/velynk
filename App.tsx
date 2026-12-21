@@ -728,6 +728,17 @@ export default function App() {
     );
   }
 
+  if (!showHero && isSupabaseConfigured && authLoading) {
+    return (
+      <div className="vl-landing fixed inset-0 z-[999] flex items-center justify-center bg-[#080a12] text-white">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="h-7 w-7 animate-spin text-indigo-300" />
+          <p className="text-xs font-medium tracking-wide text-white/60">Checking your secure session…</p>
+        </div>
+      </div>
+    );
+  }
+
   if (needsAuthGate) {
     return <AuthScreen onSkip={skipAuth} />;
   }
