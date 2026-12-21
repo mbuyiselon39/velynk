@@ -124,7 +124,7 @@ Production is configured for a Git-connected Cloudflare Pages project:
 - Wrangler Pages config: `wrangler.toml`
 - Pages Functions: `/functions`
 
-Every push to `main` should trigger the connected Cloudflare Pages production deployment. The repository CI also runs `npm ci`, TypeScript validation and the Vite production build.
+Every push to `main` should trigger the connected Cloudflare Pages production deployment. The repository CI runs `npm ci`, TypeScript validation, the Vite production build, the finance/plan/currency/receivables tests and route verification.
 
 ### Payments after the pricing change
 
