@@ -42,6 +42,8 @@ export default function AuthScreen({ onSkip, initialMode = 'signin', onClose }: 
         if (error) setError(error);
         else setMessage('Password reset email sent - check your inbox.');
       }
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : 'Unable to complete this request. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -49,10 +51,10 @@ export default function AuthScreen({ onSkip, initialMode = 'signin', onClose }: 
 
   return (
     <div className="vl-landing vl-auth-geniai fixed inset-0 z-[999] flex items-center justify-center overflow-hidden px-4 py-8">
-      <div className="absolute inset-0 vl-mesh" aria-hidden="true" />
-      <div className="absolute inset-0 vl-grid opacity-70" aria-hidden="true" />
-      <div className="absolute top-[-8rem] left-1/2 -translate-x-1/2 w-[38rem] h-[38rem] rounded-full bg-cyan-500/12 blur-[110px] pointer-events-none" aria-hidden="true" />
-      <div className="absolute bottom-[-10rem] right-[-6rem] w-[32rem] h-[32rem] rounded-full bg-fuchsia-500/12 blur-[110px] pointer-events-none" aria-hidden="true" />
+      <div className="absolute inset-0 vl-auth-silk" aria-hidden="true" />
+      <div className="absolute inset-0 vl-grid opacity-20" aria-hidden="true" />
+      <div className="absolute top-[-8rem] left-1/2 -translate-x-1/2 w-[38rem] h-[38rem] rounded-full bg-blue-400/15 blur-[110px] pointer-events-none" aria-hidden="true" />
+      <div className="absolute bottom-[-10rem] right-[-6rem] w-[32rem] h-[32rem] rounded-full bg-indigo-500/20 blur-[110px] pointer-events-none" aria-hidden="true" />
       <div className="vl-noise" aria-hidden="true" />
 
       <div className="relative z-10 w-full max-w-md">
@@ -67,10 +69,11 @@ export default function AuthScreen({ onSkip, initialMode = 'signin', onClose }: 
         )}
         <div className="vl-glass vl-hud p-8 animate-scaleIn">
           <div className="text-center mb-6">
-            <div className="relative inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500 shadow-[0_18px_45px_-18px_rgba(63, 143, 232,0.9)] mb-4">
-              <span className="absolute inset-0 rounded-2xl blur-lg bg-gradient-to-br from-cyan-400 to-fuchsia-500 opacity-45" aria-hidden="true" />
-              <Shield className="relative w-7 h-7 text-[#080a12]" />
+            <div className="relative inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-300 via-indigo-500 to-blue-700 shadow-[0_18px_45px_-18px_rgba(63,87,232,0.8)] mb-4">
+              <span className="absolute inset-0 rounded-2xl blur-lg bg-gradient-to-br from-blue-300 to-indigo-500 opacity-45" aria-hidden="true" />
+              <svg className="relative h-8 w-8" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M5 6.5 13.4 25a2.8 2.8 0 0 0 5.2 0L27 6.5" stroke="#071426" strokeWidth="4.1" strokeLinecap="round" strokeLinejoin="round"/></svg>
             </div>
+            <p className="mb-2 text-[9px] font-bold uppercase tracking-[.24em] text-blue-200/60">Velynk · Secure business access</p>
             <h2 className="vl-display text-2xl text-white">
               {mfaRequired ? 'Verify it’s you' : mode === 'signup' ? 'Create your account' : mode === 'reset' ? 'Reset your password' : 'Welcome back'}
             </h2>
@@ -106,25 +109,25 @@ export default function AuthScreen({ onSkip, initialMode = 'signin', onClose }: 
                 <input
                   type="text" required value={businessName} onChange={(e) => setBusinessName(e.target.value)}
                   placeholder="Business name"
-                  className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-white/25 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400/30 focus:border-cyan-400/50 transition-all"
+                  className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-white/25 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400/30 focus:border-indigo-300/60 transition-all"
                 />
               </div>
             )}
             {!mfaRequired && (<div className="relative">
               <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
               <input
-                type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
+                type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@company.com"
-                className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-white/25 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400/30 focus:border-cyan-400/50 transition-all"
+                className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-white/25 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400/30 focus:border-indigo-300/60 transition-all"
               />
             </div>)}
             {!mfaRequired && mode !== 'reset' && (
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
                 <input
-                  type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)}
+                  type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)}
                   placeholder="Password"
-                  className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-white/25 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400/30 focus:border-cyan-400/50 transition-all"
+                  className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-white/25 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400/30 focus:border-indigo-300/60 transition-all"
                 />
               </div>
             )}
@@ -158,7 +161,7 @@ export default function AuthScreen({ onSkip, initialMode = 'signin', onClose }: 
           </div>}
         </div>
 
-        {!mfaRequired && <button onClick={onSkip} className="w-full text-center kicker text-[10px] text-white/30 hover:text-cyan-300/80 mt-6 transition-colors">
+        {!mfaRequired && <button onClick={onSkip} className="w-full text-center kicker text-[10px] text-white/30 hover:text-blue-200 mt-6 transition-colors">
           Continue without an account (local-only mode) &rarr;
         </button>}
       </div>
