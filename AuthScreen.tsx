@@ -110,14 +110,14 @@ export default function AuthScreen({ onSkip, initialMode = 'signin', onClose }: 
                 />
               </div>
             )}
-            <div className="relative">
+            {!mfaRequired && (<div className="relative">
               <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
               <input
                 type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@company.com"
                 className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-white/25 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400/30 focus:border-cyan-400/50 transition-all"
               />
-            </div>
+            </div>)}
             {!mfaRequired && mode !== 'reset' && (
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
