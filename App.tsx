@@ -2680,6 +2680,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                       {/* CTA - real Paystack checkout for paid tiers, plain toggle for Free */}
                       <div className="mb-5">
                         {isCurrent ? (
+                          <>
                           <button
                             disabled
                             className={`w-full py-3 rounded-2xl text-sm font-semibold cursor-default ${
@@ -2691,6 +2692,7 @@ function SettingsSection({ business, setBusiness, tier, onChangeTier, unlockedTe
                             {'\u2713 Current Plan'}
                           </button>
                           {tKey !== 'free' && <PaystackManageSubscription />}
+                          </>
                         ) : tKey === 'free' ? (
                           <div className="rounded-xl border border-slate-200/70 bg-slate-50/70 p-3 text-[11px] leading-5 text-slate-500 dark:border-white/10 dark:bg-white/[.03]">
                             To move to Starter Pack, first cancel your recurring paid plan using the management link on your current plan.
