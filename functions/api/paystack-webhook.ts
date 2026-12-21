@@ -1,4 +1,4 @@
-import { PAYSTACK_PLAN_AMOUNTS } from '../../plans';
+import { PAYSTACK_PLAN_AMOUNTS, PLANS } from '../../plans';
 
 async function verifySignature(rawBody: string, signature: string, secret: string) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-512' }, false, ['sign']);
@@ -54,10 +54,17 @@ export async function onRequestPost(context: any): Promise<Response> {
       'Content-Type': 'application/json',
       Prefer: 'resolution=merge-duplicates',
     };
+    const subscriptionPatch: Record<string, unknown> = { status, provider: 'paystack' };
+    if (event.event === 'subscription.not_renew') subscriptionPatch.cancel_at_period_end = true;
+    if (event.event === 'subscription.disable') {
+      subscriptionPatch.tier = 'free';
+      subscriptionPatch.unlocked_templates = PLANS.free.unlockedTemplates;
+      subscriptionPatch.cancel_at_period_end = false;
+    }
     await fetch(`${env.SUPABASE_URL}/rest/v1/subscriptions?user_id=eq.${encodeURIComponent(sub.user_id)}`, {
       method: 'PATCH',
       headers,
-      body: JSON.stringify({ status, provider: 'paystack' }),
+      body: JSON.stringify(subscriptionPatch),
     });
     return new Response('ok', { status: 200 });
   } catch (error) {
