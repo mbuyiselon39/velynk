@@ -1,11 +1,12 @@
-import { verifyUser, unauthorized, json as jsonResponse, rateLimit, clientKey, tooManyRequests, readJsonBody, isEmail } from './_auth';
+import { verifyUser, unauthorized, json as jsonResponse, rateLimit, tooManyRequests, readJsonBody, isEmail } from './_auth';
+import { PAYSTACK_PLAN_AMOUNTS } from '../../plans';
 
 // Amounts are in the smallest currency unit (cents), matching Paystack's API.
 // Keep these in lockstep with plans.ts priceZAR.
 const PLANS = {
-  growth: { amount: 9900, planEnv: 'PAYSTACK_GROWTH_PLAN_CODE', name: 'Starter Plan' },
-  pro: { amount: 24900, planEnv: 'PAYSTACK_PRO_PLAN_CODE', name: 'Pro Plan' },
-  enterprise: { amount: 49900, planEnv: 'PAYSTACK_ENTERPRISE_PLAN_CODE', name: 'Enterprise Plan' },
+  growth: { amount: PAYSTACK_PLAN_AMOUNTS.growth, planEnv: 'PAYSTACK_GROWTH_PLAN_CODE', name: 'Starter' },
+  pro: { amount: PAYSTACK_PLAN_AMOUNTS.pro, planEnv: 'PAYSTACK_PRO_PLAN_CODE', name: 'Pro' },
+  enterprise: { amount: PAYSTACK_PLAN_AMOUNTS.enterprise, planEnv: 'PAYSTACK_ENTERPRISE_PLAN_CODE', name: 'Enterprise' },
 } as const;
 
 export async function onRequestPost(context: any): Promise<Response> {
